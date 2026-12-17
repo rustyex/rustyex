@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { app, buildSections, matchesChip, openDialog, selectRoom, statusOf, toggleSection, type Chip } from "./state.svelte";
+  import { app, buildSections, currentSort, matchesChip, openDialog, selectRoom, statusOf, toggleSection, type Chip } from "./state.svelte";
+  import { ROOM_SORTS } from "./state/roomSort";
+  import { moveRoom, setRoomSort, stepRoom } from "./state/roomOrder.svelte";
   import { openPersonMenu, refFromRoom } from "./personActions";
   import type { RoomView } from "./types";
   import Icon from "./Icon.svelte";
@@ -15,7 +17,54 @@
   onMount(() => { void loadDrafts(); });
   import { formatShort, plainText } from "./util";
 
-  const sections = $derived(buildSections(app.rooms, app.roomFilter, app.chip, filters.folder, filters.emptyFolders));
+  const sort = $derived(currentSort());
+  const sections = $derived(buildSections(app.rooms, app.roomFilter, app.chip, filters.folder, filters.emptyFolders, sort));
+  const sortItems = $derived(ROOM_SORTS.map((m) => ({ label: m.label, icon: sort.mode === m.id ? ("check" as const) : undefined, run: () => setRoomSort(m.id) })));
+
+  // Drag and drop in the manual order. Pointer events work in the webview whatever the window does with file drops.
+  let pending: { id: string; group: string[]; x: number; y: number } | null = null;
+  let drag = $state<{ id: string; group: string[]; over: string | null; after: boolean } | null>(null);
+  let suppressClick = false;
+  function dragDown(e: PointerEvent, room: RoomView, group: RoomView[]) {
+    if (sort.mode !== "manual" || e.button !== 0 || group.length < 2) return;
+    pending = { id: room.id, group: group.map((r) => r.id), x: e.clientX, y: e.clientY };
+    window.addEventListener("pointermove", dragMove);
+    window.addEventListener("pointerup", dragEnd);
+    window.addEventListener("pointercancel", dragCancel);
+    window.addEventListener("keydown", dragKey, true);
+  }
+  function dragMove(e: PointerEvent) {
+    if (!pending) return;
+    if (!drag) {
+      if (Math.hypot(e.clientX - pending.x, e.clientY - pending.y) < 5) return;
+      drag = { id: pending.id, group: pending.group, over: null, after: false };
+    }
+    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-room-id]");
+    const id = el?.dataset.roomId;
+    if (el && id && id !== drag.id && drag.group.includes(id)) {
+      const b = el.getBoundingClientRect();
+      drag.over = id;
+      drag.after = e.clientY > b.top + b.height / 2;
+    } else drag.over = null;
+  }
+  function dragStop() {
+    window.removeEventListener("pointermove", dragMove);
+    window.removeEventListener("pointerup", dragEnd);
+    window.removeEventListener("pointercancel", dragCancel);
+    window.removeEventListener("keydown", dragKey, true);
+    pending = null;
+    if (drag) { suppressClick = true; setTimeout(() => (suppressClick = false), 0); }
+  }
+  function dragEnd() {
+    const d = drag;
+    dragStop();
+    drag = null;
+    if (d?.over) moveRoom(d.group, d.id, d.over, d.after);
+  }
+  function dragCancel() { dragStop(); drag = null; }
+  function dragKey(e: KeyboardEvent) { if (e.key === "Escape") { e.stopPropagation(); dragCancel(); } }
+  function openRoom(id: string) { if (!suppressClick) void selectRoom(id); }
+
   const current = $derived(activeFilter());
   const canSave = $derived(canSaveFilter());
 
@@ -82,7 +131,15 @@
   }
 
   /** Shift+F10 or the Menu key opens the room menu below the row. */
-  function rowKey(e: KeyboardEvent, room: RoomView) {
+  function rowKey(e: KeyboardEvent, room: RoomView, group: RoomView[]) {
+    // Alt+Shift+Up and Down move the room in the manual order.
+    if (sort.mode === "manual" && e.altKey && e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+      e.preventDefault();
+      e.stopPropagation();
+      stepRoom(group.map((r) => r.id), room.id, e.key === "ArrowUp" ? -1 : 1);
+      void tick().then(() => document.querySelector<HTMLElement>('[data-room-id="' + room.id + '"] .room')?.focus());
+      return;
+    }
     if (!((e.key === "F10" && e.shiftKey) || e.key === "ContextMenu")) return;
     e.preventDefault();
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -120,6 +177,7 @@
           { label: "Create a folder", icon: "folder", run: startNewFolder },
         ]}
       />
+      <Dropdown label="Sort rooms: {ROOM_SORTS.find((m) => m.id === sort.mode)?.label}" icon="list" placement="down-left" items={sortItems} />
     </div>
   </header>
 
@@ -205,16 +263,24 @@
               {#if g.rooms.length === 0}<p class="emptyf">Empty. Use Move to folder on a space.</p>{/if}
             {:else if g.title}<div class="group">{g.title}</div>{/if}
             {#each g.rooms as room (room.id)}
-              <div class="rowwrap">
+              <div
+                class="rowwrap"
+                data-room-id={room.id}
+                class:dragging={drag?.id === room.id}
+                class:drop-before={drag?.over === room.id && !drag.after}
+                class:drop-after={drag?.over === room.id && drag.after}
+              >
               <button
                 class="room"
+                class:manual={sort.mode === "manual" && g.rooms.length > 1}
                 class:selected={room.id === app.selectedId && app.view === "messaging"}
                 class:muted={room.muted}
                 class:unread={room.unreadCount > 0}
                 aria-current={room.id === app.selectedId ? "true" : undefined}
-                onclick={() => selectRoom(room.id)}
+                onclick={() => openRoom(room.id)}
                 oncontextmenu={(e) => menu(e, room)}
-                onkeydown={(e) => rowKey(e, room)}
+                onpointerdown={(e) => dragDown(e, room, g.rooms)}
+                onkeydown={(e) => rowKey(e, room, g.rooms)}
               >
                 <PersonLink person={room.isDirect ? refFromRoom(room) : null} kind="avatar" roomId={room.id}><Avatar name={room.title} id={room.id} src={room.avatar} square={!room.isDirect} status={room.isDirect ? statusOf(room.personId) : null} /></PersonLink>
                 <span class="main">
@@ -288,6 +354,12 @@
   .count { margin-left: auto; font-weight: 400; }
   .group { padding: var(--s2) var(--s2) 2px var(--s6); font-size: 11px; color: var(--fg-muted); font-weight: 600; }
   .rowwrap { position: relative; }
+  .rowwrap.dragging { opacity: 0.5; }
+  .rowwrap.drop-before::before, .rowwrap.drop-after::after { content: ""; position: absolute; left: var(--s2); right: var(--s2); height: 2px; border-radius: 1px; background: var(--accent); z-index: 2; pointer-events: none; }
+  .rowwrap.drop-before::before { top: -1px; }
+  .rowwrap.drop-after::after { bottom: -1px; }
+  .room.manual { cursor: grab; }
+  .rowwrap.dragging .room { cursor: grabbing; user-select: none; -webkit-user-select: none; }
   .rowdots { position: absolute; right: 6px; top: 6px; opacity: 0; background: var(--bg-side); transition: opacity 0.1s; }
   .rowwrap:hover .rowdots, .rowdots:focus-visible { opacity: 1; }
   .rowwrap:hover .time { visibility: hidden; }

@@ -76,6 +76,10 @@ All screenshots show demo mode with fake data.
 - Announcement mode. Moderators turn it on in the space menu. Members then see a note instead of the composer. Moderators can also try to delete messages of other people.
 - A People view with a local contacts list. You group your contacts and see their presence. The list stays on your Mac.
 - A status text and a scheduled out of office. Both stay on your Mac because the public Webex API has no field for them. The avatar shows a plane during the schedule. An automatic reply in direct spaces is off until you turn it on.
+- Launch at login. Settings, General has a switch, off by default. It uses the official Tauri autostart plugin.
+- Keep running after the window closes. The close button hides the window and rustyex stays in the menu bar. A click on the dock icon shows it again. Cmd+Q and Quit in the menu bar end the app. The setting is on by default and you can turn it off in Settings, General.
+- Repair local data. Settings, Advanced rebuilds the search index, counts unread again from the cache, compares the read state with Webex and shows the result of each step. A second action clears the message cache after a confirmation.
+- Sort options for the room list. A button next to New offers recent activity, unread first, name and manual order. In manual order you drag a space to a new place inside its group, or press Alt+Shift+Up or Down. rustyex remembers the choice.
 - A command palette and keyboard shortcuts.
 - A split view to read two spaces side by side. Open it from the space menu, the command palette or Cmd+Backslash. Each pane has its own header, messages and composer. You can drag the divider, and the app remembers the split.
 - Undo send. A new text message waits a few seconds in the outbox. You can change the delay or turn it off in Settings.
@@ -116,6 +120,7 @@ All screenshots show demo mode with fake data.
 - Light and dark themes that follow the system.
 - Four color themes called copper, soft, midnight and catppuccin.
 - Comfortable and compact density and an adjustable text size.
+- An optional translucent sidebar with the window material of macOS, and an option to use the system accent color. Both are off by default.
 
 ## Getting started
 

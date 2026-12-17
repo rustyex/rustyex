@@ -47,4 +47,14 @@ export interface Settings {
   quietEnd?: string;
   /** System wide shortcut as a Tauri accelerator. Empty turns it off. Missing means the default. */
   globalHotkey?: string;
+  /** Closing the window hides it and the app keeps running in the menu bar. Missing means on. */
+  keepRunning?: boolean;
+  /** Sort of the room list. Missing means "activity". */
+  roomSort?: "activity" | "unread" | "name" | "manual" | string;
+  /** Room ids in the order that the user set by drag and drop. Used by the sort "manual". */
+  roomOrder?: string[];
+  /** Translucent window material behind the sidebar. macOS only. Missing means off. */
+  windowVibrancy?: boolean;
+  /** Use the accent color of the system. Missing means off. */
+  systemAccent?: boolean;
 }

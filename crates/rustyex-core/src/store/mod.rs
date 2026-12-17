@@ -23,6 +23,7 @@ mod people;
 mod prefs;
 mod reactions;
 mod read;
+pub mod repair;
 mod rooms;
 mod saved;
 mod search;

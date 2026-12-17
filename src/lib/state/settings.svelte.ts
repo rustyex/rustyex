@@ -1,4 +1,4 @@
-import { api } from "../api";
+import { api, isTauri } from "../api";
 import type { Settings } from "../types";
 import { errText } from "../util";
 import { app, notify } from "./core.svelte";
@@ -16,9 +16,30 @@ export function applyTheme() {
   root.dataset.theme = ["light", "dark"].includes(app.settings.theme) ? app.settings.theme : "system";
   root.dataset.palette = PALETTES.includes(app.settings.palette) ? app.settings.palette : "copper";
   root.dataset.density = app.settings.density === "compact" ? "compact" : "comfortable";
+  root.dataset.accent = app.settings.systemAccent ? "system" : "theme";
+  void applyVibrancy(!!app.settings.windowVibrancy);
   const tf = app.settings.timeFormat;
   timePref.fmt = tf === "12h" || tf === "24h" ? (tf as TimeFormat) : "system";
   void detectSystemClock();
+}
+
+let vibrancyApplied = false;
+
+/** Asks the window for the translucent sidebar material. The page turns transparent only after the window agrees. */
+async function applyVibrancy(on: boolean) {
+  if (vibrancyApplied === on) return;
+  vibrancyApplied = on;
+  const root = document.documentElement;
+  try {
+    await api.setWindowVibrancy(on);
+    root.dataset.vibrancy = on ? "on" : "off";
+    // A browser has no window material. The demo shows a backdrop instead.
+    if (!isTauri) root.dataset.vibrancyPreview = "";
+  } catch (e) {
+    vibrancyApplied = false;
+    root.dataset.vibrancy = "off";
+    notify(errText(e));
+  }
 }
 
 /** Apply settings at once and save them in the background. */

@@ -25,6 +25,8 @@ import { llmMock } from "./llm";
 import { sdkMock } from "./sdk";
 import { exportMock } from "./export";
 import { shellMock } from "./shell";
+import { windowMock } from "./window";
+import { repairMock } from "./repair";
 import { calendarMock } from "./calendar";
 import { linkPreviewMock } from "./linkpreview";
 
@@ -54,6 +56,8 @@ export const mockApi: Api = {
   ...sdkMock,
   ...exportMock,
   ...shellMock,
+  ...windowMock,
+  ...repairMock,
   ...calendarMock,
   ...linkPreviewMock,
 };

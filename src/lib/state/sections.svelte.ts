@@ -3,26 +3,24 @@ import { app } from "./core.svelte";
 import type { Chip } from "./core.svelte";
 import { allFolders, chipMatches } from "./filters";
 import { filters } from "./filters.svelte";
+import { DEFAULT_SORT, roomSortOf, sortRooms, type RoomSort } from "./roomSort";
 
 // ---------- sections ----------
 
 export interface RoomGroup { title: string; rooms: RoomView[] }
 export interface Section { key: string; title: string; groups: RoomGroup[]; count: number }
 
-const byActivity = (a: RoomView, b: RoomView) => (b.lastActivity ?? "").localeCompare(a.lastActivity ?? "");
-
 export function matchesChip(r: RoomView, chip: Chip): boolean {
   return chipMatches(r, chip);
 }
 
 /** emptyFolders are shown as empty groups when no filter is on. */
-export function buildSections(rooms: RoomView[], filter: string, chip: Chip = "all", folder: string | null = null, emptyFolders: string[] = []): Section[] {
+export function buildSections(rooms: RoomView[], filter: string, chip: Chip = "all", folder: string | null = null, emptyFolders: string[] = [], sort: RoomSort = DEFAULT_SORT): Section[] {
   const q = filter.trim().toLowerCase();
-  const list = rooms
+  const list = sortRooms(rooms
     .filter((r) => matchesChip(r, chip))
     .filter((r) => !folder || r.folder === folder)
-    .filter((r) => !q || r.title.toLowerCase().includes(q) || (r.teamName ?? "").toLowerCase().includes(q) || (r.folder ?? "").toLowerCase().includes(q))
-    .sort(byActivity);
+    .filter((r) => !q || r.title.toLowerCase().includes(q) || (r.teamName ?? "").toLowerCase().includes(q) || (r.folder ?? "").toLowerCase().includes(q)), sort);
   const pinned = list.filter((r) => r.pinned);
   const rest = list.filter((r) => !r.pinned);
   const foldered = rest.filter((r) => r.folder);
@@ -56,9 +54,14 @@ export function buildSections(rooms: RoomView[], filter: string, chip: Chip = "a
   return defs.filter((s) => s.count > 0 || (s.key === "folders" && s.groups.length > 0));
 }
 
+/** The sort of the room list, from the settings. */
+export function currentSort(): RoomSort {
+  return roomSortOf(app.settings);
+}
+
 /** Rooms in the order that the room list shows them. Collapsed sections are skipped. */
 export function visibleRooms(): RoomView[] {
-  return buildSections(app.rooms, app.roomFilter, app.chip, filters.folder, filters.emptyFolders)
+  return buildSections(app.rooms, app.roomFilter, app.chip, filters.folder, filters.emptyFolders, currentSort())
     .filter((s) => !app.collapsed[s.key])
     .flatMap((s) => s.groups.flatMap((g) => g.rooms));
 }

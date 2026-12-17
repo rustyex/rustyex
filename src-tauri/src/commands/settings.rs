@@ -42,5 +42,6 @@ pub async fn save_settings(mut settings: Settings) -> CmdResult<()> {
         }
     }
     settings.oauth_client_secret = None;
+    crate::window::set_keep_running(settings.keep_running);
     settings.save().map_err(err)
 }

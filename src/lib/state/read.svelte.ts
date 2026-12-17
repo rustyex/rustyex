@@ -36,6 +36,15 @@ export function stopReadBridge() {
   unlisten = null;
 }
 
+/** Reads the read markers from Webex again. "off" means the setting is off. "unavailable" means no SDK. */
+export async function syncServerReadState(): Promise<{ status: "off" | "unavailable" | "done"; moved: number }> {
+  if (!bridgeEnabled()) return { status: "off", moved: 0 };
+  if (!bridge) await startReadBridge();
+  if (!bridge) return { status: "unavailable", moved: 0 };
+  const r = await bridge.syncAll();
+  return r.available ? { status: "done", moved: r.moved } : { status: "unavailable", moved: 0 };
+}
+
 /** Id of the first unread message of the room, or null. */
 export function firstUnreadId(roomId: string): Promise<string | null> {
   return api.firstUnread(roomId).catch(() => null);

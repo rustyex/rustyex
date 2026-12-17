@@ -329,6 +329,44 @@ kbd {
   .glass::before, .glass.bar::before { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
+/* System accent color. It replaces the accent of the color theme. Without the keyword the theme stays. */
+@supports ((color: AccentColor) or (color: -apple-system-control-accent)) {
+  :root[data-accent="system"] { --sys-accent: AccentColor; }
+}
+@supports ((color: -apple-system-control-accent) and (not (color: AccentColor))) {
+  :root[data-accent="system"] { --sys-accent: -apple-system-control-accent; }
+}
+@supports ((color: AccentColor) or (color: -apple-system-control-accent)) {
+  :root[data-accent="system"] {
+    --accent: var(--sys-accent);
+    --accent-fg: #ffffff;
+    --accent-soft: color-mix(in srgb, var(--sys-accent) 18%, var(--bg));
+    --accent-hi: color-mix(in srgb, var(--sys-accent) 86%, white);
+    --accent-lo: color-mix(in srgb, var(--sys-accent) 86%, black);
+    --bg-active: color-mix(in srgb, var(--sys-accent) 20%, var(--bg-side));
+    --focus: var(--sys-accent);
+  }
+}
+
+/* Window material. The page turns transparent behind the rail and the room list, so the sidebar
+   material of macOS shows through. The attribute is set only after the window accepted the material. */
+:root[data-vibrancy="on"] body { background: transparent; }
+:root[data-vibrancy="on"] .rail { background: color-mix(in srgb, var(--bg-rail) 28%, transparent); }
+:root[data-vibrancy="on"] .side.glass::before {
+  background: color-mix(in srgb, var(--bg-side) 32%, transparent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-vibrancy="on"] body { background: var(--ambient), var(--bg-rail); }
+  :root[data-vibrancy="on"] .rail { background: transparent; }
+  :root[data-vibrancy="on"] .side.glass::before { background: var(--glass-solid); }
+}
+/* A browser shows a fake desktop behind the page. */
+:root[data-vibrancy="on"][data-vibrancy-preview] {
+  background: linear-gradient(135deg, light-dark(#c9d6ee, #1d2a44), light-dark(#e7d3e8, #2c2142) 55%, light-dark(#f2dfc9, #3a2a20));
+}
+
 * { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 
 ::selection { background: var(--accent-soft); }

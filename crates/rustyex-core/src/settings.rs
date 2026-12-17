@@ -66,6 +66,17 @@ pub struct Settings {
     /// Optional OAuth scopes that the login asks for besides the base scopes, for example
     /// "meeting:transcripts_read". The integration must have them, or Webex rejects the login.
     pub oauth_optional_scopes: Vec<String>,
+    /// Closing the window hides it and the app keeps running in the menu bar. Cmd+Q and the
+    /// menu bar Quit end the app.
+    pub keep_running: bool,
+    /// Sort of the room list. "activity", "unread", "name" or "manual".
+    pub room_sort: String,
+    /// Room ids in the order that the user set by drag and drop. Used by the sort "manual".
+    pub room_order: Vec<String>,
+    /// Translucent window material behind the sidebar. macOS only.
+    pub window_vibrancy: bool,
+    /// Use the accent color of the system instead of the color of the theme.
+    pub system_accent: bool,
 }
 
 impl Default for Settings {
@@ -99,6 +110,11 @@ impl Default for Settings {
             quiet_end: "07:00".into(),
             global_hotkey: "CommandOrControl+Shift+Space".into(),
             oauth_optional_scopes: Vec::new(),
+            keep_running: true,
+            room_sort: "activity".into(),
+            room_order: Vec::new(),
+            window_vibrancy: false,
+            system_accent: false,
         }
     }
 }
@@ -192,6 +208,11 @@ mod tests {
         assert_eq!(loaded.quiet_start, "22:00");
         assert_eq!(loaded.quiet_end, "07:00");
         assert_eq!(loaded.global_hotkey, "CommandOrControl+Shift+Space");
+        assert!(loaded.keep_running);
+        assert_eq!(loaded.room_sort, "activity");
+        assert!(loaded.room_order.is_empty());
+        assert!(!loaded.window_vibrancy);
+        assert!(!loaded.system_accent);
         let dev = Settings {
             mic_device_id: Some("mic1".into()),
             camera_device_id: Some("cam1".into()),
@@ -207,6 +228,11 @@ mod tests {
             quiet_start: "20:30".into(),
             quiet_end: "06:15".into(),
             global_hotkey: String::new(),
+            keep_running: false,
+            room_sort: "manual".into(),
+            room_order: vec!["r2".into(), "r1".into()],
+            window_vibrancy: true,
+            system_accent: true,
             ..Settings::default()
         };
         dev.save_to(&p).unwrap();

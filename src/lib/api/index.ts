@@ -25,6 +25,8 @@ import { llmApi } from "./llm";
 import { sdkApi } from "./sdk";
 import { exportApi } from "./export";
 import { shellApi } from "./shell";
+import { windowApi } from "./window";
+import { repairApi } from "./repair";
 import { calendarApi } from "./calendar";
 import { linkPreviewApi } from "./linkpreview";
 import { mockApi } from "../mock";
@@ -56,6 +58,8 @@ const real = {
   ...sdkApi,
   ...exportApi,
   ...shellApi,
+  ...windowApi,
+  ...repairApi,
   ...calendarApi,
   ...linkPreviewApi,
 };

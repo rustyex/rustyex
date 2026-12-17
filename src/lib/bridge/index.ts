@@ -21,8 +21,8 @@ export interface BridgeDeps {
 }
 
 export interface Bridge {
-  /** Reads the markers of all spaces. */
-  syncAll: () => Promise<void>;
+  /** Reads the markers of all spaces. Returns false in "available" when the SDK is missing, and the count of markers that moved. */
+  syncAll: () => Promise<{ available: boolean; moved: number }>;
   /** Handles a core event. Ignores events that are not about read markers. */
   handle: (e: CoreEvent) => void;
   stop: () => void;
@@ -61,17 +61,19 @@ export function createBridge(deps: BridgeDeps): Bridge {
   }
 
   async function syncAll() {
+    if (!(await sdkOrNull())) return { available: false, moved: 0 };
     const ids = deps.roomIds();
-    let moved = false;
+    let moved = 0;
     let next = 0;
     const worker = async () => {
       while (!stopped && next < ids.length) {
         const id = ids[next++];
-        if (await pull(id)) moved = true;
+        if (await pull(id)) moved++;
       }
     };
     await Promise.all(Array.from({ length: Math.min(PARALLEL, ids.length) }, worker));
-    if (moved && !stopped) deps.onMoved();
+    if (moved > 0 && !stopped) deps.onMoved();
+    return { available: true, moved };
   }
 
   function push(roomId: string, messageId: string) {

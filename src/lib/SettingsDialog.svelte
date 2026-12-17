@@ -15,10 +15,15 @@
   import RulesSettings from "./RulesSettings.svelte";
   import { linkPreviews, setLinkPreviews, clearLinkPreviews } from "./state/linkPreviews.svelte";
   import HotkeyField from "./HotkeyField.svelte";
+  import LaunchSettings from "./LaunchSettings.svelte";
+  import RepairSettings from "./RepairSettings.svelte";
+  import { isTauri } from "./api";
   import { DEFAULT_HOTKEY } from "./hotkey";
   import { DAY_NAMES, DAY_ORDER, quietConfigOf, toggleDay } from "./quietHours";
   import { errText } from "./util";
 
+  // The window material needs macOS. The demo in a browser shows a preview.
+  const canVibrancy = !isTauri || /Mac/.test(navigator.platform || navigator.userAgent);
   const quiet = $derived(quietConfigOf(app.settings));
   const hotkey = $derived(app.settings.globalHotkey ?? DEFAULT_HOTKEY);
   /** Registers the shortcut first. Settings keep it only when macOS accepts it. */
@@ -89,6 +94,7 @@
       </div>
       <div class="panel" id="setpanel" role="tabpanel" aria-labelledby="settab-{settingsNav.tab}">
         {#if settingsNav.tab === "general"}
+        <LaunchSettings />
         <div class="row">
           <label for="set-time">Time format</label>
           <select id="set-time" value={app.settings.timeFormat ?? "system"} onchange={(e) => updateSettings({ timeFormat: e.currentTarget.value })}>
@@ -136,6 +142,22 @@
             <button class="btn small ghost" onclick={() => setSize(null)} disabled={ext.fontSize == null}>Reset</button>
           </span>
         </div>
+        {#if canVibrancy}
+        <label class="check">
+          <input type="checkbox" checked={app.settings.windowVibrancy === true} onchange={(e) => updateSettings({ windowVibrancy: e.currentTarget.checked })} />
+          <span>
+            Translucent sidebar
+            <small class="muted">Lets the desktop show through the room list, like other Mac apps. macOS turns it off when Reduce transparency is on.</small>
+          </span>
+        </label>
+        {/if}
+        <label class="check">
+          <input type="checkbox" checked={app.settings.systemAccent === true} onchange={(e) => updateSettings({ systemAccent: e.currentTarget.checked })} />
+          <span>
+            Use the system accent color
+            <small class="muted">Buttons, selection and links follow the accent color of System Settings. The color theme keeps its other colors.</small>
+          </span>
+        </label>
         {/if}
         {#if settingsNav.tab === "notifications"}
         <label class="check">
@@ -255,6 +277,7 @@
         {/if}
         {#if settingsNav.tab === "advanced"}
         <LlmSettings />
+        <RepairSettings />
         <div class="row stack">
           <label for="set-oauth-id">Webex integration client ID</label>
           <input id="set-oauth-id" autocomplete="off" spellcheck="false" placeholder="From developer.webex.com" value={app.settings.oauthClientId ?? ""} onchange={(e) => updateSettings({ oauthClientId: e.currentTarget.value.trim() || null })} />

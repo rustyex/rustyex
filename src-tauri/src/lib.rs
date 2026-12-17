@@ -9,6 +9,7 @@ mod notify;
 mod reply;
 mod shell;
 mod state;
+mod window;
 
 pub fn run() {
     tracing_subscriber::fmt()
@@ -22,9 +23,11 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_autostart::Builder::new().build())
         .manage(state::AppState::default())
         .manage(commands::transcribe::TranscribeState::default())
         .manage(commands::llm::LlmState::default())
+        .on_window_event(window::on_window_event)
         .setup(|app| {
             // Deletes preview files older than 7 days in the background.
             if let Ok(root) = commands::files::preview_cache_root(app.handle()) {
@@ -40,11 +43,15 @@ pub fn run() {
             if let Err(e) = shell::init(app.handle()) {
                 tracing::warn!("could not create the menu bar item: {e}");
             }
-            let hotkey = rustyex_core::settings::Settings::load()
-                .unwrap_or_default()
-                .global_hotkey;
-            if let Err(e) = shell::set_hotkey(app.handle(), &hotkey) {
+            let settings = rustyex_core::settings::Settings::load().unwrap_or_default();
+            if let Err(e) = shell::set_hotkey(app.handle(), &settings.global_hotkey) {
                 tracing::warn!("{e}");
+            }
+            window::set_keep_running(settings.keep_running);
+            if settings.window_vibrancy
+                && let Err(e) = window::set_vibrancy(app.handle(), true)
+            {
+                tracing::warn!("could not set the window material: {e}");
             }
             Ok(())
         })
@@ -75,6 +82,17 @@ pub fn run() {
             commands::shell::update_tray,
             commands::shell::set_global_hotkey,
             // end shell
+            // begin window
+            commands::window::autostart_status,
+            commands::window::set_autostart,
+            commands::window::set_window_vibrancy,
+            // end window
+            // begin repair
+            commands::repair::repair_info,
+            commands::repair::repair_rebuild_search,
+            commands::repair::repair_recount_unread,
+            commands::repair::repair_clear_cache,
+            // end repair
             // begin sync
             commands::sync::reconcile_room,
             // end sync
@@ -230,6 +248,7 @@ pub fn run() {
             commands::llm::ask_retrieve,
             // end llm
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running rustyex");
+        .build(tauri::generate_context!())
+        .expect("error while building rustyex")
+        .run(|app, event| window::on_run_event(app, &event));
 }

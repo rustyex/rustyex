@@ -18,6 +18,7 @@ pub mod prefs;
 pub mod reactions;
 pub mod read;
 pub mod recordings;
+pub mod repair;
 pub mod rooms;
 pub mod saved;
 pub mod sdk;
@@ -29,6 +30,7 @@ pub mod sync;
 pub mod teams;
 pub mod transcribe;
 pub mod webex_notes;
+pub mod window;
 
 use crate::state::AppState;
 use rustyex_core::{Engine, Store};
