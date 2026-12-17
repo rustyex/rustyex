@@ -119,6 +119,14 @@
   let el = $state<HTMLElement>();
   let inner = $state<HTMLElement>();
   let stick = true;
+  // Time of the last scroll the user started. Only a user scroll may leave the bottom.
+  // Layout changes, images and our own scrollTop writes also fire scroll events.
+  let userAt = 0;
+  const markUser = () => { userAt = Date.now(); };
+  function markKey(e: KeyboardEvent) {
+    if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(e.key)) markUser();
+  }
+  function toBottom() { if (el) el.scrollTop = el.scrollHeight; }
   let lastScope = "";
   let prevFirst: string | undefined;
   let prevLast: string | undefined;
@@ -136,11 +144,15 @@
       if (scope !== lastScope) {
         lastScope = scope;
         stick = true;
-        el.scrollTop = el.scrollHeight;
+        userAt = 0;
+        toBottom();
+        // Fonts, cards and previews settle a moment later. Follow them down.
+        for (const ms of [50, 150, 400, 900]) setTimeout(() => { if (stick && lastScope === scope) toBottom(); }, ms);
       } else if (first !== prevFirst && last === prevLast) {
-        el.scrollTop += el.scrollHeight - prevHeight;
+        if (stick) toBottom();
+        else el.scrollTop += el.scrollHeight - prevHeight;
       } else if (last !== prevLast && stick) {
-        el.scrollTop = el.scrollHeight;
+        toBottom();
       }
       prevFirst = first;
       prevLast = last;
@@ -180,7 +192,10 @@
 
   function onscroll() {
     if (!el) return;
-    stick = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+    if (atBottom) stick = true;
+    else if (Date.now() - userAt < 1000) stick = false;
+    else if (stick) toBottom();
     updatePill();
     if (el.scrollTop < 80 && hasMore && !loadingOlder && !loading) onLoadOlder?.();
   }
@@ -313,7 +328,7 @@
   <button class="pill" onclick={jumpToUnread}>↑ Jump to first unread</button>
 {/if}
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events -->
-<div class="list" bind:this={el} {onscroll} {onclick} role="log" aria-live="polite" aria-label="Messages" tabindex="-1">
+<div class="list" bind:this={el} {onscroll} {onclick} onwheel={markUser} ontouchmove={markUser} onpointerdown={markUser} onkeydown={markKey} role="log" aria-live="polite" aria-label="Messages" tabindex="-1">
   <div class="inner" bind:this={inner}>
   {#if hasMore && onLoadOlder}
     <button class="older" onclick={onLoadOlder} disabled={loadingOlder}>{loadingOlder ? "Loading older messages..." : "Load older messages"}</button>
