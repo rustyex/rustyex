@@ -3,6 +3,7 @@
   import { onMount } from "svelte";
   import { cancelLlmDownload, downloadLlmModel, llm, refreshLlmModel, removeLlmModel } from "../state/llm.svelte";
   import { formatBytes, openExternal } from "../util";
+  import { currentTranslateLanguage, languageChoices, setTranslateLanguage, translatePref } from "../state/assist.svelte";
 
   const m = $derived(llm.model);
   const pct = $derived(llm.total > 0 ? Math.min(100, Math.round((llm.downloaded / llm.total) * 100)) : 0);
@@ -37,6 +38,14 @@
       <small class="muted">The download comes from Hugging Face and runs once. The app checks the file with a SHA-256 hash.</small>
     {/if}
     {#if llm.error}<small class="err" role="alert">{llm.error}</small>{/if}
+    <div class="line">
+      <label for="set-translate">Translate messages to</label>
+      <select id="set-translate" value={translatePref.language} onchange={(e) => setTranslateLanguage(e.currentTarget.value)}>
+        <option value="auto">Language of the app ({currentTranslateLanguage()})</option>
+        {#each languageChoices as l (l)}<option value={l}>{l}</option>{/each}
+      </select>
+    </div>
+    <small class="muted">The Translate action in the message menu uses this language. The same model does the work on this computer.</small>
     <small class="muted attribution">
       Model: Qwen3 4B by the Qwen team at Alibaba Cloud, GGUF Q4_K_M, licensed under
       <a href={m.licenseUrl} onclick={(e) => { e.preventDefault(); void openExternal(m.licenseUrl); }}>Apache-2.0</a>.

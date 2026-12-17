@@ -199,7 +199,79 @@ mod tests {
         })
         .unwrap();
         println!("{out}");
-        assert_eq!(streamed.trim(), out);
+        assert!(!out.is_empty());
+        let items = out.split("## Action items").nth(1).unwrap_or("");
+        for line in items.lines().filter(|l| !l.trim().is_empty()) {
+            assert!(line.starts_with("- ") || line.trim() == "None.", "bad action line: {line}");
+        }
+    }
+
+    fn model() -> Option<LlamaEngine> {
+        let path = std::env::var("RUSTYEX_LLM_TEST_MODEL").ok()?;
+        Some(LlamaEngine::load(Path::new(&path), true).unwrap())
+    }
+
+    fn space() -> [crate::summarize::UnreadSpace; 1] {
+        use crate::summarize::{UnreadMessage, UnreadSpace};
+        let m = |a: &str, t: &str| UnreadMessage { author: a.into(), time: "09:10".into(), text: t.into(), mentions_me: false };
+        [UnreadSpace {
+            title: "Release".into(),
+            messages: vec![
+                m("Ana", "Can we ship 2.14 today?"),
+                m("Ben", "Yes, but the migration is not ready."),
+                m("Ana", "Then we ship without it. Ben, please update the ticket."),
+            ],
+        }]
+    }
+
+    /// Runs a real range summary.
+    #[test]
+    #[ignore]
+    fn a_real_model_summarizes_a_range() {
+        use crate::summarize::{Scope, summarize_messages};
+        use std::sync::atomic::AtomicBool;
+        let Some(mut e) = model() else { return };
+        let out = summarize_messages(&mut e, &space(), &Scope::Range("the last day".into()), &AtomicBool::new(false), &mut |_| {}).unwrap();
+        println!("RANGE:\n{out}");
+        assert!(!out.is_empty());
+    }
+
+    /// Runs a real thread summary.
+    #[test]
+    #[ignore]
+    fn a_real_model_summarizes_a_thread() {
+        use crate::summarize::{Scope, summarize_messages};
+        use std::sync::atomic::AtomicBool;
+        let Some(mut e) = model() else { return };
+        let out = summarize_messages(&mut e, &space(), &Scope::Thread, &AtomicBool::new(false), &mut |_| {}).unwrap();
+        println!("THREAD:\n{out}");
+        assert!(!out.is_empty());
+    }
+
+    /// Runs a real rewrite of a draft with each preset.
+    #[test]
+    #[ignore]
+    fn a_real_model_rewrites_a_draft() {
+        use crate::assist::{Preset, rewrite};
+        use std::sync::atomic::AtomicBool;
+        let Some(mut e) = model() else { return };
+        let draft = "hey @Ben i think teh deploy is ready, can u check the ticket before we go live tomorow?";
+        for (name, p) in [("spelling", Preset::FixSpelling), ("shorter", Preset::Shorter), ("formal", Preset::MoreFormal), ("friendly", Preset::MoreFriendly)] {
+            let out = rewrite(&mut e, p, draft, &AtomicBool::new(false)).unwrap();
+            println!("REWRITE {name}:\n{out}");
+            assert!(!out.is_empty());
+        }
+    }
+
+    /// Runs a real translation.
+    #[test]
+    #[ignore]
+    fn a_real_model_translates() {
+        use crate::assist::translate;
+        use std::sync::atomic::AtomicBool;
+        let Some(mut e) = model() else { return };
+        let out = translate(&mut e, "German", "Hi @Ben, the deploy of **2.14** starts at eleven. See https://example.com/x", &AtomicBool::new(false)).unwrap();
+        println!("TRANSLATE:\n{out}");
         assert!(!out.is_empty());
     }
 }

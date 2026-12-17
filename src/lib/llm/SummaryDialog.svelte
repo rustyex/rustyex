@@ -9,7 +9,7 @@
 
   const job = $derived(llm.job);
   const running = $derived(job?.status === "starting" || job?.status === "running");
-  const title = $derived(job ? (job.kind === "transcript" ? "Summary of " : "Unread in ") + job.title : "");
+  const title = $derived(job ? (job.kind === "unread" ? "Unread in " : "Summary of ") + job.title : "");
 
   function openModelSettings() {
     closeSummary();

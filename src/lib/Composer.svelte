@@ -14,6 +14,8 @@
   import { sendHeld } from "./state/outbox.svelte";
   import { shouldHold, undoDelay } from "./state/undoSend";
   import { suggestName } from "./nameSuggest";
+  import { REWRITE_PRESETS } from "./llm/assistLogic";
+  import { acceptRewrite, clearRewriteUndo, discardRewrite, rewrite, startRewrite, undoRewrite } from "./state/assist.svelte";
 
   let { roomId, parentId = null, placeholder = "Write a message" }: { roomId: string; parentId?: string | null; placeholder?: string } = $props();
 
@@ -28,6 +30,30 @@
   let fileInput = $state<HTMLInputElement>();
   let laterOpen = $state(false);
   let laterCustom = $state("");
+  let rewriteOpen = $state(false);
+
+  const rw = $derived(rewrite.current?.key === key ? rewrite.current : null);
+  const rwUndo = $derived(rewrite.undo?.key === key ? rewrite.undo : null);
+  const rwLabel = $derived(REWRITE_PRESETS.find((p) => p.id === rw?.preset)?.label ?? "");
+  // An empty draft after a send drops the undo of a rewrite.
+  $effect(() => { if (text === "" && rewrite.undo?.key === key) clearRewriteUndo(); });
+
+  function pickRewrite(preset: (typeof REWRITE_PRESETS)[number]["id"]) {
+    rewriteOpen = false;
+    void startRewrite(key, preset, text);
+  }
+  function replaceDraft() {
+    const r = acceptRewrite();
+    if (!r) return;
+    app.drafts[r.key] = r.text;
+    el?.focus();
+  }
+  function undoDraft() {
+    const u = undoRewrite();
+    if (!u) return;
+    app.drafts[u.key] = u.text;
+    el?.focus();
+  }
 
   interface Pending { id: number; file: File; thumb: string | null }
   let pending = $state<Pending[]>([]);
@@ -414,6 +440,35 @@
       {onpaste}
     ></textarea>
 
+    {#if rw}
+      <div class="rewrite" role="region" aria-label="Rewrite of the draft">
+        {#if rw.status === "running"}
+          <span class="muted" role="status">Rewriting on this Mac...</span>
+          <button type="button" class="btn" onclick={discardRewrite}>Cancel</button>
+        {:else if rw.status === "error"}
+          <span class="err" role="alert">The rewrite failed. {rw.error}</span>
+          <button type="button" class="btn" onclick={discardRewrite}>Close</button>
+        {:else}
+          <div class="rw-body">
+            <div class="rw-label muted">{rwLabel}. Review the text before it replaces your draft.</div>
+            <div class="rw-text">{rw.result}</div>
+          </div>
+          <div class="rw-actions">
+            <button type="button" class="btn" onclick={discardRewrite}>Discard</button>
+            <button type="button" class="btn primary" onclick={replaceDraft}>Replace draft</button>
+          </div>
+        {/if}
+      </div>
+    {:else if rwUndo}
+      <div class="rewrite" role="status">
+        <span class="muted">The draft is rewritten.</span>
+        <span class="rw-actions">
+          <button type="button" class="btn" onclick={undoDraft}>Undo</button>
+          <button type="button" class="icon-btn sm" onclick={clearRewriteUndo} aria-label="Dismiss"><Icon name="close" size={12} /></button>
+        </span>
+      </div>
+    {/if}
+
     {#if nameRest}<div class="namehint muted" role="status">Press <kbd>Tab</kbd> to add {text.slice(text.lastIndexOf(" ") + 1) + nameRest}</div>{/if}
 
     <div class="toolbar" role="toolbar" aria-label="Formatting">
@@ -428,6 +483,7 @@
       <button type="button" class="icon-btn sm" onclick={() => fileInput?.click()} aria-label="Attach file" title="Attach file"><Icon name="paperclip" size={15} /></button>
       <button type="button" class="icon-btn sm" onclick={() => (emojiOpen = !emojiOpen)} aria-label="Emoji" title="Emoji" aria-expanded={emojiOpen}><Icon name="smile" size={15} /></button>
       <button type="button" class="icon-btn sm" onclick={startMention} aria-label="Mention" title="Mention"><Icon name="at" size={15} /></button>
+      <button type="button" class="icon-btn sm" disabled={text.trim() === "" || rw?.status === "running"} onclick={() => (rewriteOpen = !rewriteOpen)} aria-label="Rewrite" title="Rewrite the draft on this Mac" aria-haspopup="menu" aria-expanded={rewriteOpen}><Icon name="sparkles" size={15} /></button>
       <span class="grow"></span>
       <span class="hint muted">
         {#if app.settings.sendOnEnter}<kbd>Enter</kbd> sends{:else}<kbd>Cmd+Enter</kbd> sends{/if}
@@ -451,6 +507,15 @@
           <input type="datetime-local" bind:value={laterCustom} aria-label="Pick a date and time" />
           <button type="button" class="btn primary" onclick={pickCustom}>Schedule</button>
         </div>
+      </div>
+    {/if}
+
+    {#if rewriteOpen}
+      <div class="glass laterpop rwpop" role="menu" aria-label="Rewrite">
+        <div class="lh">Rewrite</div>
+        {#each REWRITE_PRESETS as p (p.id)}
+          <button type="button" role="menuitem" class="li" onclick={() => pickRewrite(p.id)}>{p.label}</button>
+        {/each}
       </div>
     {/if}
 
@@ -486,6 +551,13 @@
   .toolbar { display: flex; align-items: center; gap: 2px; padding: var(--s1) var(--s2) var(--s2); }
   .sep { width: 1px; height: 16px; background: var(--border); margin: 0 var(--s1); }
   .grow { flex: 1; }
+  .rewrite { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin: 0 var(--s2) var(--s1); padding: var(--s2) var(--s3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-sunken); font-size: 13px; }
+  .rw-body { min-width: 0; flex: 1; }
+  .rw-label { font-size: 11px; margin-bottom: 2px; }
+  .rw-text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 140px; overflow-y: auto; line-height: 1.45; }
+  .rw-actions { display: flex; align-items: center; gap: var(--s2); flex: none; }
+  .err { color: var(--danger); }
+  .rwpop { left: var(--s2); right: auto; min-width: 180px; }
   .namehint { padding: 0 var(--s3) var(--s1); font-size: 12px; }
   .hint { font-size: 11px; margin-right: var(--s1); white-space: nowrap; }
   @container (max-width: 420px) { .hint { display: none; } }

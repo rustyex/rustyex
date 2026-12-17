@@ -4,7 +4,7 @@ import type { LlmEvent, UnreadSpaceInput } from "../types";
 
 /** One summary run as the dialog shows it. */
 export interface Job {
-  kind: "transcript" | "unread";
+  kind: "transcript" | "unread" | "range" | "thread";
   title: string;
   /** Null until the first event names the job. */
   id: string | null;
@@ -46,7 +46,7 @@ export function stageLabel(job: Job): string {
   if (job.status === "starting") return "Loading the model...";
   if (job.status !== "running" || !job.stage) return "";
   const { done, total } = job.stage;
-  if (job.kind === "unread") return total > 1 ? "Space " + Math.min(done + 1, total) + " of " + total : "";
+  if (job.kind !== "transcript") return total > 1 ? "Space " + Math.min(done + 1, total) + " of " + total : "";
   return done >= total - 1 ? "Writing the summary..." : "Reading part " + (done + 1) + " of " + (total - 1) + "...";
 }
 

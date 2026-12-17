@@ -3,6 +3,9 @@
   import MessageList from "./MessageList.svelte";
   import Composer from "./Composer.svelte";
   import Icon from "./Icon.svelte";
+  import { summarizeThread } from "./state/llm.svelte";
+
+  const spaceTitle = $derived(app.rooms.find((r) => r.id === app.thread?.roomId)?.title ?? "Thread");
 
   let composer = $state<Composer>();
   export function focus() { composer?.focus(); }
@@ -13,6 +16,7 @@
     <header>
       <h2>Thread</h2>
       <span class="muted">{app.threadMessages.length} {app.threadMessages.length === 1 ? "reply" : "replies"}</span>
+      <button class="icon-btn sum" onclick={() => app.thread && summarizeThread(spaceTitle, app.thread, app.threadMessages)} aria-label="Summarize thread" title="Summarize this thread on this Mac" disabled={app.threadMessages.length === 0}><Icon name="sparkles" /></button>
       <button class="icon-btn close" onclick={closeThread} aria-label="Close thread" title="Close (Esc)"><Icon name="close" /></button>
     </header>
     <MessageList
@@ -31,5 +35,6 @@
   .thread { display: flex; flex-direction: column; min-width: 0; height: 100%; background: var(--bg); }
   header { display: flex; align-items: center; gap: var(--s2); padding: 0 var(--s3) 0 var(--pad); height: var(--header-h); border-bottom: 1px solid var(--border); }
   h2 { margin: 0; font-size: 15px; font-weight: 650; }
-  .close { margin-left: auto; }
+  .sum { margin-left: auto; }
+  .close { margin-left: 0; }
 </style>

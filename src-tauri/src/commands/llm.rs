@@ -6,7 +6,8 @@ use super::transcribe::{info, resolve, transcripts_dir};
 use super::{CmdResult, err};
 use rustyex_llm::{
     Engine, Error as LlmError, Event, LlamaEngine, Line, ModelManager, ModelSpec, ModelStatus,
-    UnreadMessage, UnreadSpace, render_summary_file, summarize_transcript, summarize_unread,
+    Preset, Scope, UnreadMessage, UnreadSpace, render_summary_file, rewrite, summarize_messages,
+    summarize_transcript, summarize_unread, translate,
 };
 use rustyex_transcribe::markdown;
 use serde::{Deserialize, Serialize};
@@ -176,6 +177,68 @@ pub fn llm_summarize_unread(
     })
 }
 
+/// Summarizes the cached messages of a time range. The label reads like "the last hour".
+/// Returns the job id. Events follow as "llm-event".
+#[tauri::command]
+pub fn llm_summarize_range(
+    app: AppHandle,
+    state: State<'_, LlmState>,
+    spaces: Vec<UnreadSpaceInput>,
+    label: String,
+) -> CmdResult<String> {
+    summarize_scope(&app, &state, spaces, Scope::Range(label))
+}
+
+/// Summarizes the cached messages of one thread. The first space holds the thread.
+/// Returns the job id. Events follow as "llm-event".
+#[tauri::command]
+pub fn llm_summarize_thread(
+    app: AppHandle,
+    state: State<'_, LlmState>,
+    spaces: Vec<UnreadSpaceInput>,
+) -> CmdResult<String> {
+    summarize_scope(&app, &state, spaces.into_iter().take(1).collect(), Scope::Thread)
+}
+
+fn summarize_scope(
+    app: &AppHandle,
+    state: &State<'_, LlmState>,
+    spaces: Vec<UnreadSpaceInput>,
+    scope: Scope,
+) -> CmdResult<String> {
+    let spaces = unread_spaces(spaces);
+    if spaces.is_empty() {
+        return Err("there are no messages to summarize".into());
+    }
+    start_job(app, state, move |engine, _label, cancel, emit| {
+        let text = summarize_messages(engine, &spaces, &scope, cancel, emit).map_err(JobError::from)?;
+        Ok((text, None))
+    })
+}
+
+/// Rewrites a draft with a preset and returns the new text. The UI picks the job id so it can cancel.
+#[tauri::command]
+pub async fn llm_rewrite(
+    app: AppHandle,
+    job_id: String,
+    preset: String,
+    text: String,
+) -> CmdResult<String> {
+    let preset = Preset::from_id(&preset).ok_or_else(|| "unknown rewrite preset".to_string())?;
+    run_oneshot(&app, job_id, move |engine, cancel| rewrite(engine, preset, &text, cancel)).await
+}
+
+/// Translates a message and returns the translation. The UI picks the job id so it can cancel.
+#[tauri::command]
+pub async fn llm_translate(
+    app: AppHandle,
+    job_id: String,
+    language: String,
+    text: String,
+) -> CmdResult<String> {
+    run_oneshot(&app, job_id, move |engine, cancel| translate(engine, &language, &text, cancel)).await
+}
+
 /// The saved summary of a transcript, or None.
 #[tauri::command]
 pub fn llm_summary_read(app: AppHandle, name: String) -> CmdResult<Option<String>> {
@@ -280,6 +343,55 @@ fn start_job(
         });
     });
     Ok(id)
+}
+
+/// Frees the job slot when it goes out of scope.
+struct SlotGuard<'a>(&'a Mutex<Option<(String, Arc<AtomicBool>)>>);
+
+impl Drop for SlotGuard<'_> {
+    fn drop(&mut self) {
+        if let Ok(mut job) = self.0.lock() {
+            *job = None;
+        }
+    }
+}
+
+/// Takes the job slot, loads the model on a worker thread and runs one short prompt.
+async fn run_oneshot(
+    app: &AppHandle,
+    job_id: String,
+    work: impl FnOnce(&mut dyn Engine, &AtomicBool) -> Result<String, LlmError> + Send + 'static,
+) -> CmdResult<String> {
+    let m = manager(app)?;
+    if !m.status().present {
+        return Err("the language model is not downloaded".into());
+    }
+    let cancel = Arc::new(AtomicBool::new(false));
+    {
+        let state = app.state::<LlmState>();
+        let mut job = state.job.lock().map_err(err)?;
+        if job.is_some() {
+            return Err("the language model is busy".into());
+        }
+        *job = Some((job_id, cancel.clone()));
+    }
+    let app2 = app.clone();
+    let res = tauri::async_runtime::spawn_blocking(move || {
+        let state = app2.state::<LlmState>();
+        let _slot = SlotGuard(&state.job);
+        let started = std::time::Instant::now();
+        let spec = m.spec().clone();
+        let out = LlamaEngine::load(&m.file(), spec.no_think)
+            .and_then(|mut engine| work(&mut engine, &cancel));
+        tracing::info!("llm: short job finished after {} ms", started.elapsed().as_millis());
+        out
+    })
+    .await
+    .map_err(err)?;
+    res.map_err(|e| match e {
+        LlmError::Cancelled => "cancelled".to_string(),
+        other => other.to_string(),
+    })
 }
 
 struct Saved {

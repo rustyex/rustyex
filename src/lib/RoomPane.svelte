@@ -17,7 +17,8 @@
   import FilesTab from "./FilesTab.svelte";
   import { closeSplit, loadOlderSplit, openSplit, split } from "./state/split.svelte";
   import { visibleRooms } from "./state/sections.svelte";
-  import { summarizeUnreadOfRoom } from "./state/llm.svelte";
+  import { summarizeRangeOfRoom, summarizeUnreadOfRoom } from "./state/llm.svelte";
+  import { SUMMARY_RANGES } from "./llm/assistLogic";
   import { typingLine } from "./state/typing.svelte";
   import { barVisible, toggleBar, bookmarksOf } from "./state/bookmarks.svelte";
   import BookmarksBar from "./BookmarksBar.svelte";
@@ -53,6 +54,10 @@
     app.menu = { roomId: room.id, x: r.right - 232, y: r.bottom + 4 };
   }
 
+  const summaryItems = $derived<MenuItem[]>([
+    { label: "Unread messages", icon: "mark-unread", disabled: room.unreadCount === 0, run: () => void summarizeUnreadOfRoom(room) },
+    ...SUMMARY_RANGES.map((r, i): MenuItem => ({ label: r.label, icon: "clock", separatorBefore: i === 0, run: () => void summarizeRangeOfRoom(room, r) })),
+  ]);
   const switchItems = $derived<MenuItem[]>(visibleRooms().filter((r) => r.id !== app.selectedId).slice(0, 20).map((r) => ({ label: r.title, icon: "chat", disabled: r.id === room.id, run: () => openSplit(r.id) })));
 
   function setTab(t: Tab) {
@@ -109,9 +114,7 @@
       {#if tab === "messages" && bookmarksOf(room.id).length === 0}
         <button class="icon-btn" onclick={() => toggleBar(room.id)} aria-label="Bookmarks" title="Show the bookmarks bar" aria-pressed={barVisible(room.id)}><Icon name="link" /></button>
       {/if}
-      {#if room.unreadCount > 0}
-        <button class="icon-btn" onclick={() => void summarizeUnreadOfRoom(room)} aria-label="Summarize unread" title="Summarize unread messages on this Mac"><Icon name="sparkles" /></button>
-      {/if}
+      <Dropdown items={summaryItems} label="Summarize this space on this Mac" icon="sparkles" />
       <button class="icon-btn" onclick={openMenu} aria-label="Space actions" title="Space actions" aria-haspopup="menu"><Icon name="more" /></button>
     </div>
   </header>

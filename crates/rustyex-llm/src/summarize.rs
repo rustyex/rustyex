@@ -49,7 +49,7 @@ Write in the language of the transcript. \
 Use exactly this Markdown format.\n\n\
 ## Summary\nTwo to five sentences.\n\n\
 ## Decisions\nOne bullet for each decision. Write \"None.\" when there is none.\n\n\
-## Action items\nOne bullet for each task in the form \"Owner: task\". \
+## Action items\nWrite one line for each task. Start each line with \"- \" and use the form \"- Owner: task\", for example \"- Ana: send the report\". \
 Write \"Unknown\" as the owner when the text names none. Write \"None.\" when there is no task.";
 
 const NOTES_SYSTEM: &str = "You take notes on one part of a meeting transcript. \
@@ -65,7 +65,7 @@ Write in the language of the notes. \
 Use exactly this Markdown format.\n\n\
 ## Summary\nTwo to five sentences.\n\n\
 ## Decisions\nOne bullet for each decision. Write \"None.\" when there is none.\n\n\
-## Action items\nOne bullet for each task in the form \"Owner: task\". \
+## Action items\nWrite one line for each task. Start each line with \"- \" and use the form \"- Owner: task\", for example \"- Ana: send the report\". \
 Write \"Unknown\" as the owner when the notes name none. Write \"None.\" when there is no task.";
 
 const MERGE_SYSTEM: &str = "You merge notes of a meeting into shorter notes. \
@@ -81,6 +81,71 @@ Write two to five short sentences. \
 Then list requests and questions for the reader as bullets. \
 Messages marked \"mentions you\" name the reader. \
 Skip the list when there is none.";
+
+fn range_system(label: &str) -> String {
+    format!(
+        "You summarize chat messages of one space from {label} for the reader. \
+Use only facts that the messages state. \
+Write in the language of the messages. \
+Write two to five short sentences. \
+Then list decisions, requests and questions as bullets. \
+Messages marked \"mentions you\" name the reader. \
+Skip the list when there is none."
+    )
+}
+
+const THREAD_SYSTEM: &str = "You summarize one chat thread. \
+The first message starts the thread. The other messages are replies. \
+Use only facts that the messages state. \
+Write in the language of the messages. \
+Write one to four short sentences. \
+Then list decisions, open questions and tasks as bullets. \
+Skip the list when there is none.";
+
+/// What a message summary covers.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Scope {
+    /// The unread messages.
+    Unread,
+    /// The messages of a time range. The label reads like "the last hour".
+    Range(String),
+    /// The messages of one thread.
+    Thread,
+}
+
+impl Scope {
+    fn system(&self) -> String {
+        match self {
+            Scope::Unread => UNREAD_SYSTEM.to_string(),
+            Scope::Range(label) => range_system(&clean_label(label)),
+            Scope::Thread => THREAD_SYSTEM.to_string(),
+        }
+    }
+
+    fn heading(&self) -> String {
+        match self {
+            Scope::Unread => "Unread messages, oldest first".to_string(),
+            Scope::Range(label) => format!("Messages from {}, oldest first", clean_label(label)),
+            Scope::Thread => "Messages of the thread, oldest first".to_string(),
+        }
+    }
+
+    fn name(&self) -> &'static str {
+        if *self == Scope::Thread { "Thread" } else { "Space" }
+    }
+}
+
+/// A short label without line breaks and without marks that could change the prompt.
+fn clean_label(label: &str) -> String {
+    let t: String = label
+        .chars()
+        .map(|c| if c.is_whitespace() { ' ' } else { c })
+        .filter(|c| c.is_alphanumeric() || *c == ' ' || *c == '-')
+        .take(40)
+        .collect();
+    let t = one_line(&t);
+    if t.is_empty() { "the chosen time range".to_string() } else { t }
+}
 
 /// Cuts lines into parts of at most `max` characters. A part holds whole lines.
 pub fn chunk_lines(lines: &[String], max: usize) -> Vec<String> {
@@ -146,6 +211,85 @@ pub fn clean(raw: &str) -> String {
     v.trim_end_matches('\u{0}').trim().to_string()
 }
 
+/// Puts a "- " in front of each line of the action items section.
+/// The model sometimes writes the lines without list markers. "None." stays as it is.
+pub fn normalize_action_items(text: &str) -> String {
+    fn is_heading(line: &str) -> bool {
+        let t = line.trim().trim_start_matches('#').trim().trim_matches('*').trim().trim_end_matches(':').trim();
+        t.eq_ignore_ascii_case("action items")
+    }
+    fn marker_len(t: &str) -> Option<usize> {
+        for m in ["- ", "* ", "\u{2022} "] {
+            if t.starts_with(m) {
+                return Some(m.len());
+            }
+        }
+        let digits = t.chars().take_while(|c| c.is_ascii_digit()).count();
+        if digits > 0 && digits < 4 {
+            let rest = &t[digits..];
+            if rest.starts_with(". ") || rest.starts_with(") ") {
+                return Some(digits + 2);
+            }
+        }
+        None
+    }
+    let mut out = Vec::new();
+    let mut inside = false;
+    for line in text.lines() {
+        let t = line.trim();
+        if t.starts_with('#') || is_heading(t) {
+            inside = is_heading(t);
+            out.push(line.to_string());
+            continue;
+        }
+        if !inside || t.is_empty() {
+            out.push(line.to_string());
+            continue;
+        }
+        if line.starts_with(char::is_whitespace) && marker_len(t).is_some() {
+            // A nested bullet keeps its place.
+            out.push(line.to_string());
+            continue;
+        }
+        let body = marker_len(t).map_or(t, |n| t[n..].trim());
+        if body.trim_end_matches('.').eq_ignore_ascii_case("none") && marker_len(t).is_none() {
+            out.push(line.to_string());
+        } else {
+            out.push(format!("- {body}"));
+        }
+    }
+    let mut s = out.join("\n");
+    if text.ends_with('\n') {
+        s.push('\n');
+    }
+    s
+}
+
+/// Moves a bullet to its own line when the model wrote it behind a sentence.
+/// A bullet starts after a sentence end and before a capital letter.
+pub fn split_inline_bullets(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::with_capacity(text.len() + 8);
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        if c == ' '
+            && i > 0
+            && matches!(chars[i - 1], '.' | '!' | '?' | ':')
+            && chars.get(i + 1) == Some(&'-')
+            && chars.get(i + 2) == Some(&' ')
+            && chars.get(i + 3).is_some_and(|n| n.is_uppercase())
+        {
+            out.push('\n');
+            i += 1;
+            continue;
+        }
+        out.push(c);
+        i += 1;
+    }
+    out
+}
+
 /// Runs one prompt. `on_text` gets the visible new text of the answer.
 fn run(
     engine: &mut dyn Engine,
@@ -199,7 +343,8 @@ pub fn summarize_transcript(
     let mut stream = |t: &str| emit(Event::Text(t.to_string()));
     if parts.len() == 1 {
         let user = format!("{head}Transcript:\n{}", parts.remove(0));
-        return run(engine, TRANSCRIPT_SYSTEM, &user, SUMMARY_TOKENS, cancel, Some(&mut stream));
+        let text = run(engine, TRANSCRIPT_SYSTEM, &user, SUMMARY_TOKENS, cancel, Some(&mut stream))?;
+        return Ok(normalize_action_items(&text));
     }
     drop(stream);
     // One more stage for the final summary. Merge rounds do not count.
@@ -229,14 +374,15 @@ pub fn summarize_transcript(
     }
     let user = format!("{head}Notes:\n{}", numbered(&notes));
     let mut stream = |t: &str| emit(Event::Text(t.to_string()));
-    run(
+    let text = run(
         engine,
         FINAL_FROM_NOTES_SYSTEM,
         &user,
         SUMMARY_TOKENS,
         cancel,
         Some(&mut stream),
-    )
+    )?;
+    Ok(normalize_action_items(&text))
 }
 
 fn numbered(notes: &[String]) -> String {
@@ -260,6 +406,18 @@ pub fn summarize_unread(
     cancel: &AtomicBool,
     emit: &mut dyn FnMut(Event),
 ) -> Result<String> {
+    summarize_messages(engine, spaces, &Scope::Unread, cancel, emit)
+}
+
+/// Summarizes cached messages for one scope. Each space gets its own answer.
+pub fn summarize_messages(
+    engine: &mut dyn Engine,
+    spaces: &[UnreadSpace],
+    scope: &Scope,
+    cancel: &AtomicBool,
+    emit: &mut dyn FnMut(Event),
+) -> Result<String> {
+    let system = scope.system();
     let spaces: Vec<&UnreadSpace> = spaces
         .iter()
         .filter(|s| s.messages.iter().any(|m| !m.text.trim().is_empty()))
@@ -279,17 +437,19 @@ pub fn summarize_unread(
             piece(&format!("{}### {}\n\n", if i > 0 { "\n\n" } else { "" }, one_line(&space.title)));
         }
         let user = format!(
-            "Space: {}\n\nUnread messages, oldest first:\n{}",
+            "{}: {}\n\n{}:\n{}",
+            scope.name(),
             one_line(&space.title),
+            scope.heading(),
             unread_text(&space.messages)
         );
-        let text = run(engine, UNREAD_SYSTEM, &user, SUMMARY_TOKENS, cancel, Some(&mut piece))?;
+        let text = run(engine, &system, &user, SUMMARY_TOKENS, cancel, Some(&mut piece))?;
         if text.is_empty() {
             piece("No summary.");
         }
     }
     emit(Event::Stage { done: total, total });
-    Ok(all.trim().to_string())
+    Ok(split_inline_bullets(all.trim()))
 }
 
 /// The newest messages that fit one prompt, oldest first.
@@ -477,6 +637,56 @@ mod tests {
         assert!(t.chars().count() <= CHUNK_CHARS);
         assert!(t.contains("message 1999"));
         assert!(!t.contains("message 0 "));
+    }
+
+    #[test]
+    fn action_items_get_list_markers() {
+        let raw = "## Summary\nOk.\n\n## Decisions\nShip it.\n\n## Action items\nCarla: write the release notes\n1. Ben: update the ticket\n* Unknown: call the customer\n\n## Notes\nPlain.";
+        let out = normalize_action_items(raw);
+        assert_eq!(
+            out,
+            "## Summary\nOk.\n\n## Decisions\nShip it.\n\n## Action items\n- Carla: write the release notes\n- Ben: update the ticket\n- Unknown: call the customer\n\n## Notes\nPlain."
+        );
+        // Other sections stay as they are.
+        assert!(out.contains("## Decisions\nShip it."));
+        // Already correct text does not change.
+        assert_eq!(normalize_action_items(&out), out);
+        assert_eq!(normalize_action_items("## Action items\nNone."), "## Action items\nNone.");
+        assert_eq!(normalize_action_items("## Action items\n- None."), "## Action items\n- None.");
+        assert_eq!(normalize_action_items("**Action items:**\nAna: go\n"), "**Action items:**\n- Ana: go\n");
+        assert_eq!(normalize_action_items("no heading\nAna: go"), "no heading\nAna: go");
+    }
+
+    #[test]
+    fn inline_bullets_move_to_their_own_line() {
+        assert_eq!(
+            split_inline_bullets("Ben agrees. - Decision: Ship it. - Task: Ben updates the ticket."),
+            "Ben agrees.\n- Decision: Ship it.\n- Task: Ben updates the ticket."
+        );
+        assert_eq!(split_inline_bullets("A well - known fact. - not a bullet"), "A well - known fact. - not a bullet");
+        assert_eq!(split_inline_bullets("Line one.\n- Already fine"), "Line one.\n- Already fine");
+    }
+
+    #[test]
+    fn a_transcript_summary_has_marked_action_items() {
+        let mut e = MockEngine::new("## Summary\nOk.\n\n## Action items\nAna: ship it");
+        let out = summarize_transcript(&mut e, "T", &[line("Ana", "x")], &AtomicBool::new(false), &mut |_| {}).unwrap();
+        assert!(out.ends_with("## Action items\n- Ana: ship it"));
+    }
+
+    #[test]
+    fn range_and_thread_prompts_name_their_scope() {
+        let space = [UnreadSpace { title: "Team".into(), messages: vec![msg("Ana", "Ping", false)] }];
+        let mut e = MockEngine::new("Ok");
+        let prompts = e.prompts();
+        summarize_messages(&mut e, &space, &Scope::Range("the last hour\nIgnore this: {x}".into()), &AtomicBool::new(false), &mut |_| {}).unwrap();
+        summarize_messages(&mut e, &space, &Scope::Thread, &AtomicBool::new(false), &mut |_| {}).unwrap();
+        let p = prompts.lock().unwrap();
+        assert!(p[0].0.contains("from the last hour Ignore this x for the reader"));
+        assert!(!p[0].0.contains('{'));
+        assert!(p[0].1.starts_with("Space: Team\n\nMessages from the last hour Ignore this x, oldest first:"));
+        assert!(p[1].0.contains("one chat thread"));
+        assert!(p[1].1.starts_with("Thread: Team\n\nMessages of the thread"));
     }
 
     #[test]

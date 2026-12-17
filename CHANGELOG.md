@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Rewrite in the composer. The sparkles button offers fix spelling, shorter, more formal and more friendly. The result shows for review and replaces the draft only when you click Replace draft. Undo brings the old draft back.
+- Translate in the message menu. The translation shows below the original and stays in memory for this session. The language follows the app or the choice in Settings, Advanced.
+- Space summaries have time ranges. The Summarize menu in the space header offers unread, the last hour, the last day and the last week. The sparkles button in a thread summarizes the thread.
+- Action items of a transcript summary always start with a dash. The prompt shows the form and a check adds missing markers.
+- All of this runs on the local language model. Nothing leaves the Mac.
 - Meetings from the Mac calendar. The Meetings view has a Mac calendar section. After you agree, rustyex reads your calendar through EventKit and lists events with a Webex, Zoom, Teams or Google Meet link. The Join button opens the link. A denied permission shows a hint and a button for System Settings. Events that match a Webex meeting of your account show only once. The events stay on this Mac.
 - Space bookmarks. The link button in the space header opens a bar under the header. You can add, edit, remove and reorder links per space. They stay on this Mac.
 - Name suggestion. In a direct space, Hi, Hello or Hallo and a space shows the first name of the other person. Tab adds it.

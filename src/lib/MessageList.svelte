@@ -18,6 +18,8 @@
   import Icon from "./Icon.svelte";
   import FileAttachment from "./FileAttachment.svelte";
   import ThreadCard from "./ThreadCard.svelte";
+  import Translation from "./llm/Translation.svelte";
+  import { hideTranslation, shown, translateMessage } from "./state/assist.svelte";
   import { addons } from "./addons";
   import { formatClock, formatDay, formatTime, formatWhen, openExternal, plainText, spaceDeepLink } from "./util";
   import { buildRows, firstUnreadId } from "./timeline";
@@ -284,6 +286,11 @@
       { label: "Quote", icon: "quote", run: () => act(() => quoteInto(scopeKey, m.text)) },
       { label: "Copy link", icon: "link", run: () => act(() => void copyText(messageLinkText(spaceDeepLink(m.roomId), m.text))) },
     ];
+    if (m.text.trim()) {
+      out.push(shown[m.id]
+        ? { label: "Hide translation", icon: "sparkles", run: () => act(() => hideTranslation(m.id)) }
+        : { label: "Translate", icon: "sparkles", run: () => act(() => void translateMessage(m.id, m.text)) });
+    }
     if (m.isMine) {
       out.push(
         { label: "Edit", icon: "edit", run: () => act(() => void startEdit(m)) },
@@ -422,6 +429,7 @@
           <span class="edited">edited</span>
         {/if}
       {/if}
+      <Translation messageId={m.id} />
       {#if m.files.length > 0}
         <div class="files">
           {#each m.files as f, i (f + i)}

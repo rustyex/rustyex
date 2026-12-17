@@ -19,6 +19,14 @@ export const llmApi = {
   llmSummarizeTranscript: (name: string) => invoke<string>("llm_summarize_transcript", { name }),
   /** Summarizes unread messages that were read from the cache. Returns the job id. Events follow. */
   llmSummarizeUnread: (spaces: UnreadSpaceInput[]) => invoke<string>("llm_summarize_unread", { spaces }),
+  /** Summarizes cached messages of a time range. The label reads like "the last hour". Returns the job id. Events follow. */
+  llmSummarizeRange: (spaces: UnreadSpaceInput[], label: string) => invoke<string>("llm_summarize_range", { spaces, label }),
+  /** Summarizes the cached messages of one thread. Returns the job id. Events follow. */
+  llmSummarizeThread: (spaces: UnreadSpaceInput[]) => invoke<string>("llm_summarize_thread", { spaces }),
+  /** Rewrites a draft with a preset id. The caller picks the job id. Returns the new text. */
+  llmRewrite: (jobId: string, preset: string, text: string) => invoke<string>("llm_rewrite", { jobId, preset, text }),
+  /** Translates a message into a language such as "German". The caller picks the job id. Returns the translation. */
+  llmTranslate: (jobId: string, language: string, text: string) => invoke<string>("llm_translate", { jobId, language, text }),
   /** Stops a running summary. A "cancelled" event follows. */
   llmCancel: (jobId: string) => invoke<void>("llm_cancel", { jobId }),
   /** The saved summary of a transcript, or null. */

@@ -33,6 +33,15 @@ let downloadTimer: ReturnType<typeof setInterval> | null = null;
 let cancelDownload: (() => void) | null = null;
 let job: { id: string; timer: ReturnType<typeof setInterval> } | null = null;
 const summaries = new Map<string, string>();
+/** Ids of short jobs (rewrite, translate) that run now. */
+const busy = new Set<string>();
+const cancelled = new Set<string>();
+
+/** Waits like a short model run. Rejects when the job is cancelled meanwhile. */
+async function sleepOrCancel(jobId: string, ms: number): Promise<void> {
+  await new Promise((r) => setTimeout(r, ms));
+  if (cancelled.delete(jobId)) throw "cancelled";
+}
 
 /** Plays an answer word by word, like the real model. */
 function play(text: string, saved: string | null, afterDone?: () => void): string {
@@ -108,7 +117,50 @@ export const llmMock: LlmApi = {
       .join("\n\n");
     return play(text, null);
   },
+  llmSummarizeRange: async (spaces, label) => {
+    if (!model.present) throw "the language model is not downloaded";
+    if (spaces.length === 0) throw "there are no messages to summarize";
+    const text = spaces
+      .map((s) => (spaces.length > 1 ? "### " + s.title + "\n\n" : "") + "In " + label + ", " + s.messages.length + " " + (s.messages.length === 1 ? "message" : "messages") + " arrived in " + s.title + ". The team talked about the release and the migration.\n- Decision: ship without the migration.\n- Question: who updates the ticket?")
+      .join("\n\n");
+    return play(text, null);
+  },
+  llmSummarizeThread: async (spaces) => {
+    if (!model.present) throw "the language model is not downloaded";
+    const s = spaces[0];
+    if (!s || s.messages.length === 0) throw "there are no messages to summarize";
+    return play("The thread in " + s.title + " has " + s.messages.length + " " + (s.messages.length === 1 ? "message" : "messages") + ". " + s.messages[0].author + " started it.\n- Open question: who owns the next step?", null);
+  },
+  llmRewrite: async (jobId, preset, text) => {
+    if (!model.present) throw "the language model is not downloaded";
+    if (busy.size > 0) throw "the language model is busy";
+    busy.add(jobId);
+    try {
+      await sleepOrCancel(jobId, 700);
+    } finally {
+      busy.delete(jobId);
+    }
+    const t = text.trim();
+    switch (preset) {
+      case "spelling": return t.replace(/\bteh\b/gi, "the").replace(/\btomorow\b/gi, "tomorrow").replace(/\bu\b/g, "you").replace(/^([a-z])/, (c) => c.toUpperCase());
+      case "shorter": return t.split(/(?<=[.!?])\s+/)[0].split(",")[0].replace(/[.,]?$/, ".");
+      case "formal": return "Dear colleague,\n\n" + t.replace(/^hey\b,?\s*/i, "") + "\n\nKind regards";
+      default: return "Hi there! " + t + " Thanks a lot!";
+    }
+  },
+  llmTranslate: async (jobId, language, text) => {
+    if (!model.present) throw "the language model is not downloaded";
+    if (busy.size > 0) throw "the language model is busy";
+    busy.add(jobId);
+    try {
+      await sleepOrCancel(jobId, 600);
+    } finally {
+      busy.delete(jobId);
+    }
+    return "[" + language + "] " + text.trim();
+  },
   llmCancel: async (jobId) => {
+    cancelled.add(jobId);
     if (!job || job.id !== jobId) return;
     clearInterval(job.timer);
     job = null;

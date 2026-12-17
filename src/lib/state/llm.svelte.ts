@@ -1,7 +1,8 @@
 // State of the local summaries. The model download, the running job and the dialog.
 import { api, onLlmEvent } from "../api";
 import { applyJobEvent, newJob, spacesFromItems, type Job } from "../llm/summaryLogic";
-import type { LlmModelStatus, RoomView, TranscriptInfo } from "../types";
+import { rangeSpace, threadSpace, type SummaryRange } from "../llm/assistLogic";
+import type { LlmModelStatus, MessageView, RoomView, TranscriptInfo } from "../types";
 import { stripMarkdown } from "../markdown";
 import { errText, formatWhen } from "../util";
 import { notify } from "./core.svelte";
@@ -170,4 +171,30 @@ export function summarizeInbox(items: InboxItem[]) {
     return;
   }
   return start("unread", spaces.length === 1 ? spaces[0].title : "Inbox", () => api.llmSummarizeUnread(spaces));
+}
+
+/** Summarizes the cached messages of one space for a time range. */
+export async function summarizeRangeOfRoom(room: RoomView, range: SummaryRange) {
+  let space;
+  try {
+    space = rangeSpace(room.title, await api.messages(room.id, true), range, Date.now(), formatWhen, stripMarkdown);
+  } catch (e) {
+    notify("Could not read the messages. " + errText(e));
+    return;
+  }
+  if (!space) {
+    notify("This space has no cached messages from " + range.phrase + ".");
+    return;
+  }
+  return start("range", room.title + ", " + range.phrase, () => api.llmSummarizeRange([space], range.phrase));
+}
+
+/** Summarizes one thread from the cached messages that the thread panel shows. */
+export function summarizeThread(title: string, parent: MessageView, replies: MessageView[]) {
+  const space = threadSpace(title, parent, replies, formatWhen, stripMarkdown);
+  if (!space) {
+    notify("This thread has no text to summarize.");
+    return;
+  }
+  return start("thread", title, () => api.llmSummarizeThread([space]));
 }

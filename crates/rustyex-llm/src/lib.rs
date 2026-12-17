@@ -7,6 +7,7 @@
 //!
 //! Privacy rule: never log prompts or generated text. Log only counts and timings.
 
+pub mod assist;
 pub mod model;
 pub mod summarize;
 
@@ -16,9 +17,10 @@ pub mod llama;
 #[cfg(feature = "llama")]
 pub use llama::LlamaEngine;
 pub use model::{ModelManager, ModelSpec, ModelStatus, Progress};
+pub use assist::{Preset, rewrite, translate};
 pub use summarize::{
-    Event, Line, UnreadMessage, UnreadSpace, render_summary_file, summarize_transcript,
-    summarize_unread,
+    Event, Line, Scope, UnreadMessage, UnreadSpace, normalize_action_items, render_summary_file,
+    summarize_messages, summarize_transcript, summarize_unread,
 };
 
 use std::sync::{Arc, Mutex};

@@ -98,7 +98,7 @@ All screenshots show demo mode with fake data.
 - Messages are cached in a local SQLite database.
 - Search covers your saved local transcripts. A result opens the transcript at the line.
 - Call transcripts run on your computer with a Parakeet speech model. The app downloads the model once, on demand.
-- Summaries run on your computer with a Qwen3 4B language model through llama.cpp and Metal. The Summarize button on a saved transcript writes a summary, decisions and action items with owners and saves the Markdown next to the transcript. The Summarize unread button in a space and in the Inbox uses the cached messages only. The model is about 2.5 GB. The app downloads it only after you click Download in Settings, Advanced.
+- Summaries run on your computer with a Qwen3 4B language model through llama.cpp and Metal. The Summarize button on a saved transcript writes a summary, decisions and action items with owners and saves the Markdown next to the transcript. The Summarize button in the space header offers the unread messages, the last hour, the last day and the last week. The sparkles button in a thread summarizes the thread. Both use the cached messages only. The Rewrite button in the composer fixes spelling or makes the draft shorter, more formal or more friendly. You review the result before it replaces the draft and you can undo it. Translate in the message menu shows a translation below the message, in the language of the app or the language that you pick in Settings, Advanced. Translations stay in memory. The model is about 2.5 GB. The app downloads it only after you click Download in Settings, Advanced.
 
 ### Look and feel
 
