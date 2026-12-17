@@ -8,6 +8,7 @@ import { errText, openExternal, spaceDeepLink } from "../util";
 import { callBackendKind, inAppCallsAvailable } from "./availability";
 import { openDeepLink } from "./external";
 import { startCall } from "./service.svelte";
+import { planDropIn } from "./dropIn";
 
 /** True when the SDK runs the call. False means the external backend opens the Webex app. */
 const inApp = () => callBackendKind(app.settings.inAppCalls) !== "external";
@@ -64,6 +65,23 @@ export async function callPerson(room: RoomView, video: boolean, share = false) 
     await startCall({ destination: other.email, title: room.title, video, fallbackUrl, direct: true, startShare: share, roomId: room.id });
   } catch (e) {
     notify("Could not start the call. " + errText(e));
+  }
+}
+
+/** The headphones button of a space. Joins the space meeting with audio only and the camera off. Without the SDK it opens the space in the Webex app. */
+export async function audioDropIn(room: RoomView) {
+  try {
+    if (!inApp()) {
+      await openDeepLink(spaceDeepLink(room.id));
+      notify("Opened the space in Webex. Start the audio call there.");
+      return;
+    }
+    const info = await api.roomMeetingInfo(room.id);
+    const plan = planDropIn(true, room.title, room.id, info);
+    if (plan.kind === "none") { notify("This space has no meeting link."); return; }
+    if (plan.kind === "call") await startCall(plan.request);
+  } catch (e) {
+    notify("Could not join the audio call. " + errText(e));
   }
 }
 

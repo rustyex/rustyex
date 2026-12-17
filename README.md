@@ -68,6 +68,8 @@ All screenshots show demo mode with fake data.
 - A line under the message list that shows who types. rustyex receives typing events and never sends them.
 - Name suggestion in direct spaces. After Hi, Hello or Hallo, Tab adds the first name of the other person.
 - A bookmarks bar for each space. You keep links under the header. They stay on your Mac.
+- Inline reply from a notification. In an installed app bundle, a message notification has a Reply button with a text field. The reply goes to the outbox of the same space or thread. A run without a bundle shows a plain notification.
+- Voice clips. The microphone button in the composer records a clip with a live waveform and the length, and sends it as an audio file. Audio attachments play inline.
 - A command palette and keyboard shortcuts.
 - A split view to read two spaces side by side. Open it from the space menu, the command palette or Cmd+Backslash. Each pane has its own header, messages and composer. You can drag the divider, and the app remembers the split.
 - Undo send. A new text message waits a few seconds in the outbox. You can change the delay or turn it off in Settings.
@@ -82,6 +84,8 @@ All screenshots show demo mode with fake data.
 - A reminder one minute before a meeting. Focus the window within 10 seconds to join in rustyex.
 - Join, Meet and Start meeting open the meeting in the Webex app.
 - Meetings from your Mac calendar. After you agree, rustyex finds Webex, Zoom, Teams and Google Meet links in your events and adds a Join button. It reads the calendar on your Mac only.
+- Audio drop in from a space. The headphones button in the space header joins the meeting with the microphone on and the camera off. Without the Webex SDK it opens the space in the Webex app.
+- Raise hand and reactions in calls. The participant list shows raised hands first. These use the Webex SDK.
 - Video and audio calls inside the app, with lobby admit and a live transcript. These need the Webex SDK, which you can install in Settings, Meetings.
 - Video backgrounds with blur and images, in the pre-join preview and in calls. They use the Cisco SDK effect. The effect loads its model from models.intelligence.webex.com with the user's access token, as the official Webex app does.
 - A Calling view with a dial pad and call history. It runs on mock data for now, because the Webex Calling SDK is not added yet.

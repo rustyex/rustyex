@@ -134,6 +134,7 @@ export const FILES: Record<string, FileInfo> = {
   "https://files.example.com/v1/contents/architecture.png": { url: "https://files.example.com/v1/contents/architecture.png", name: "architecture.png", size: 213_980, mimeType: "image/png" },
   "https://files.example.com/v1/contents/latency-p95.png": { url: "https://files.example.com/v1/contents/latency-p95.png", name: "latency-p95.png", size: 98_220, mimeType: "image/png" },
   "https://files.example.com/v1/contents/notes.txt": { url: "https://files.example.com/v1/contents/notes.txt", name: "meeting-notes.txt", size: DEMO_NOTES.length, mimeType: "text/plain" },
+  "https://files.example.com/v1/contents/Voice%20clip%202026-12-17.wav": { url: "https://files.example.com/v1/contents/Voice%20clip%202026-12-17.wav", name: "Voice clip 2026-12-17.wav", size: 96_044, mimeType: "audio/wav" },
 };
 export const FILE_URLS = Object.keys(FILES);
 
@@ -243,6 +244,22 @@ function addFileDemo(roomId: string) {
   });
 }
 addFileDemo("r-1");
+
+/** A message with a voice clip, so the inline player has a demo. */
+function addVoiceDemo(roomId: string) {
+  const list = store.get(roomId);
+  if (!list || list.length < 3) return;
+  const before = new Date(list[list.length - 3].created).getTime();
+  const after = new Date(list[list.length - 2].created).getTime();
+  const p = PEOPLE[1];
+  list.splice(list.length - 2, 0, {
+    id: "m-" + roomId + "-voice", roomId, parentId: null, authorId: p.id, authorName: p.displayName, authorAvatar: null,
+    text: "", html: null,
+    files: [FILE_URLS[4]],
+    created: new Date(Math.round((before + after) / 2)).toISOString(), edited: false, isMine: false, replyCount: 0, mentionsMe: false, ...NO_THREAD,
+  });
+}
+addVoiceDemo("r-1");
 
 export const plain = plainText;
 

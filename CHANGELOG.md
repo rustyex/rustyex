@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Inline reply from a notification. In an installed app bundle, a message notification has a Reply button with a text field. The reply goes to the outbox of the same space, or of the same thread. A click on the notification opens the message. rustyex posts these notifications itself through UNUserNotificationCenter, because the Tauri notification plugin has no actions on macOS. A run without an app bundle, such as pnpm tauri dev, shows the plain notification. macOS asks for notification permission on the first message.
+- Audio drop in. The headphones button in the space header joins the space meeting at once with the microphone on and the camera off. Without the Webex SDK it opens the space in the Webex app.
+- Raise hand and reactions in a call. The Hand button raises or lowers your hand. The Reactions button sends one of eight reactions, which float over the video for a few seconds. The participant list shows raised hands first. They use Members.raiseOrLowerHand and Meeting.sendReaction of the Webex JS SDK and are untested against a real meeting.
+- Voice clips. The microphone button in the composer records with the microphone, shows a live waveform and the length, and attaches the clip as an audio file. Audio attachments play inline in the message list with a waveform, a position bar and a download button.
+
+## Unreleased
+
 - Ask in the search panel. The Ask tab takes a question and finds up to 60 cached messages with the search index. It extracts keywords, searches each one and ranks the messages by how many keywords they hold. The local model answers from them. Each claim ends with a number like [2] that jumps to the message, and the messages used are listed below the answer. When the messages do not answer, the answer says so. The answer streams and you can cancel. A scope selector limits the search to one space. Nothing leaves the Mac.
 
 - Rewrite in the composer. The sparkles button offers fix spelling, shorter, more formal and more friendly. The result shows for review and replaces the draft only when you click Replace draft. Undo brings the old draft back.

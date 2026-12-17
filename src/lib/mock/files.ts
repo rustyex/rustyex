@@ -3,6 +3,7 @@ import type { FilesApi } from "../api/files";
 import type { FileHit } from "../types";
 import { store, rooms, FILES, delay, clone, previewStore } from "./core";
 import { demoImageSvg, demoImageUrl } from "./images";
+import { demoToneWav } from "../voice/clip";
 import { DEMO_NOTES, DEMO_PDF, dataUrlBytes, svgToPng } from "./demoFiles";
 
 /** ?demo&scan=1 makes every file answer "still scanning" on its first two lookups. */
@@ -57,6 +58,7 @@ export const filesMock: FilesApi = {
     let bytes: ArrayBuffer;
     if (mime === "application/pdf") bytes = DEMO_PDF.slice().buffer;
     else if (mime.startsWith("text/")) bytes = new TextEncoder().encode(DEMO_NOTES).buffer;
+    else if (mime.startsWith("audio/")) bytes = demoToneWav(6).buffer as ArrayBuffer;
     else if (mime.startsWith("image/")) bytes = await svgToPng(demoImageSvg(info?.name ?? "image"), 1280, 800);
     else throw "The demo has no preview for this file.";
     if (limit !== undefined && bytes.byteLength > limit) throw "the file is too large to preview";

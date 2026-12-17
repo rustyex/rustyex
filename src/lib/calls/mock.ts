@@ -74,6 +74,8 @@ export class MockSession implements Session, HostControls {
   private layout: CallLayout = "gallery";
   private joinedCount = 0;
   private localView: MediaStream | null = null;
+  private selfHand = false;
+  private others = new Set<string>();
 
   constructor(private count: number, private failVideo = false) {}
 
@@ -98,12 +100,17 @@ export class MockSession implements Session, HostControls {
     if (opts.video) this.startLocal();
     this.emit();
     this.hooks?.onStatus("connected");
+    // Demo: the second person raises a hand and reacts after a short time.
+    if (this.count > 1) {
+      setTimeout(() => this.otherHand("p1", true), 2500);
+      setTimeout(() => this.timer && this.hooks?.onReaction?.({ senderId: "p0", senderName: others[0], type: "clap" }), 3500);
+    }
     let n = 0;
     this.timer = setInterval(() => {
       n += 1;
       const speaker = n % (others.length + 1);
       this.tiles = this.tiles.map((t, i) => ({ ...t, speaking: speaker === i + 1 }));
-      this.people = this.people.map((p, i) => ({ ...p, speaking: speaker === i }));
+      this.people = this.people.map((p, i) => ({ ...p, speaking: speaker === i, handRaised: p.self ? this.selfHand : this.others.has(p.id) }));
       this.emit();
     }, 2000);
     if (camFails) {
@@ -120,6 +127,22 @@ export class MockSession implements Session, HostControls {
     this.localView = local;
     if (this.videoOn) this.hooks?.onLocalVideo(local);
   }
+
+  /** Demo. Raises or lowers the hand of another person. */
+  private otherHand(id: string, on: boolean) {
+    if (!this.timer || !this.people.some((p) => p.id === id)) return;
+    if (on) this.others.add(id); else this.others.delete(id);
+    this.people = this.people.map((p) => (p.id === id ? { ...p, handRaised: on } : p));
+    this.emit();
+  }
+
+  async setHandRaised(raised: boolean) {
+    this.selfHand = raised;
+    this.people = this.people.map((p) => (p.self ? { ...p, handRaised: raised } : p));
+    this.emit();
+  }
+
+  async sendReaction(_type: string) {}
 
   /** Demo only. Switching a device has no stream to replace. */
   async switchDevice(_kind: "mic" | "camera", _deviceId: string | null): Promise<void> {}

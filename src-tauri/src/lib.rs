@@ -5,6 +5,7 @@ mod calendar;
 mod commands;
 mod diag;
 mod notify;
+mod reply;
 mod shell;
 mod state;
 

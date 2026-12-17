@@ -14,6 +14,10 @@
   import { sendHeld } from "./state/outbox.svelte";
   import { shouldHold, undoDelay } from "./state/undoSend";
   import { suggestName } from "./nameSuggest";
+  import VoiceRecorder from "./voice/VoiceRecorder.svelte";
+  import Waveform from "./voice/Waveform.svelte";
+  import { formatClipTime } from "./voice/clip";
+  import type { RecordedClip } from "./voice/recorder";
   import { REWRITE_PRESETS } from "./llm/assistLogic";
   import { acceptRewrite, clearRewriteUndo, discardRewrite, rewrite, startRewrite, undoRewrite } from "./state/assist.svelte";
 
@@ -55,7 +59,8 @@
     el?.focus();
   }
 
-  interface Pending { id: number; file: File; thumb: string | null }
+  interface Pending { id: number; file: File; thumb: string | null; clip?: { seconds: number; peaks: number[] } }
+  let recordingVoice = $state(false);
   let pending = $state<Pending[]>([]);
   let pendingId = 1;
 
@@ -77,6 +82,18 @@
       if (f.size > MAX_BYTES) { notify(f.name + " is larger than 100 MB."); continue; }
       pending.push({ id: pendingId++, file: f, thumb: f.type.startsWith("image/") ? URL.createObjectURL(f) : null });
     }
+  }
+
+  /** A voice clip waits as an attachment until the user sends it. */
+  function addClip(clip: RecordedClip) {
+    recordingVoice = false;
+    if (clip.file.size > MAX_BYTES) { notify("The voice clip is larger than 100 MB."); return; }
+    pending.push({ id: pendingId++, file: clip.file, thumb: null, clip: { seconds: clip.seconds, peaks: clip.peaks } });
+  }
+
+  function voiceFailed(message: string) {
+    recordingVoice = false;
+    notify(message);
   }
 
   function removePending(id: number) {
@@ -414,13 +431,20 @@
 <form class="composer" onsubmit={(e) => { e.preventDefault(); void submit(); }}>
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="glass box" class:drag ondragover={dragover} ondragleave={() => (drag = false)} ondrop={drop}>
+    {#if recordingVoice}
+      <VoiceRecorder ondone={addClip} oncancel={() => (recordingVoice = false)} onerror={voiceFailed} />
+    {/if}
     {#if pending.length > 0}
       <ul class="chips" aria-label="Attachments">
         {#each pending as p (p.id)}
-          <li class="chip">
-            {#if p.thumb}<img src={p.thumb} alt="" />{:else}<span class="ci"><Icon name="file" size={14} /></span>{/if}
-            <span class="cn" title={p.file.name}>{p.file.name}</span>
-            <span class="cs">{formatBytes(p.file.size)}</span>
+          <li class="chip" class:clip={!!p.clip}>
+            {#if p.clip}
+              <span class="ci"><Icon name="mic" size={14} /></span>
+              <Waveform peaks={p.clip.peaks} height={20} />
+              <span class="cs">{formatClipTime(p.clip.seconds)}</span>
+            {:else if p.thumb}<img src={p.thumb} alt="" />{:else}<span class="ci"><Icon name="file" size={14} /></span>{/if}
+            {#if !p.clip}<span class="cn" title={p.file.name}>{p.file.name}</span>
+            <span class="cs">{formatBytes(p.file.size)}</span>{/if}
             <button type="button" class="icon-btn sm" onclick={() => removePending(p.id)} aria-label="Remove {p.file.name}"><Icon name="close" size={12} /></button>
           </li>
         {/each}
@@ -481,6 +505,7 @@
       <button type="button" class="icon-btn sm" onclick={bullets} aria-label="Bulleted list" title="Bulleted list"><Icon name="list" size={15} /></button>
       <span class="sep"></span>
       <button type="button" class="icon-btn sm" onclick={() => fileInput?.click()} aria-label="Attach file" title="Attach file"><Icon name="paperclip" size={15} /></button>
+      <button type="button" class="icon-btn sm" onclick={() => (recordingVoice = !recordingVoice)} aria-pressed={recordingVoice} aria-label="Record a voice clip" title="Record a voice clip"><Icon name="mic" size={15} /></button>
       <button type="button" class="icon-btn sm" onclick={() => (emojiOpen = !emojiOpen)} aria-label="Emoji" title="Emoji" aria-expanded={emojiOpen}><Icon name="smile" size={15} /></button>
       <button type="button" class="icon-btn sm" onclick={startMention} aria-label="Mention" title="Mention"><Icon name="at" size={15} /></button>
       <button type="button" class="icon-btn sm" disabled={text.trim() === "" || rw?.status === "running"} onclick={() => (rewriteOpen = !rewriteOpen)} aria-label="Rewrite" title="Rewrite the draft on this Mac" aria-haspopup="menu" aria-expanded={rewriteOpen}><Icon name="sparkles" size={15} /></button>
@@ -573,6 +598,8 @@
   .lc input { flex: 1; min-width: 0; }
   .chips { list-style: none; margin: 0; padding: var(--s2) var(--s2) 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
   .chip { display: flex; align-items: center; gap: var(--s2); max-width: 260px; padding: 2px 2px 2px var(--s2); border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--bg-sunken); }
+  .chip.clip { min-width: 180px; max-width: 320px; }
+  .chip.clip :global(.wave) { flex: 1; }
   .chip img { width: 28px; height: 28px; object-fit: cover; border-radius: 4px; }
   .ci { display: grid; place-items: center; width: 28px; height: 28px; color: var(--fg-muted); }
   .cn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -12,6 +12,7 @@ import { refreshSdkFile } from "./sdkFile";
 import { startRing, stopRing } from "./ringtone";
 import { muted } from "../state/quiet.svelte";
 import { callAudio, callEnded, demoTranscription } from "../transcribe/callTranscribe.svelte";
+import { addReaction, emojiFor, pruneReactions, selfRaised, type FloatingReaction } from "./reactions";
 
 export interface CallRequest {
   destination: string;
@@ -79,13 +80,15 @@ export interface CallState {
   error: CallError | null;
   /** True when the error ended the call. False for an error the call survives. */
   errorFatal: boolean;
+  /** Reactions that float over the call for a few seconds. */
+  reactions: FloatingReaction[];
 }
 
 function fresh(): CallState {
   return {
     status: "idle", prejoin: false, cameraFailed: false, title: "", roomId: null, wantsVideo: true, direct: false, fallbackUrl: null, minimized: false, incoming: null,
     localStream: null, remoteTiles: [], remoteShare: null, localShare: null, sharerName: null, participants: [],
-    audioMuted: false, videoOn: false, sharing: false, startedAt: null, error: null, errorFatal: false,
+    audioMuted: false, videoOn: false, sharing: false, startedAt: null, error: null, errorFatal: false, reactions: [],
   };
 }
 
@@ -195,6 +198,12 @@ function hooks(): SessionHooks {
     },
     onShareState: (on, stream) => { call.sharing = on; call.localShare = on ? (stream ?? null) : null; },
     onAudioMuted: (m) => { call.audioMuted = m; callAudio.setMuted(m); },
+    onReaction: (r) => {
+      // My own reaction shows at once when I send it. The echo of the service stays out.
+      const me = call.participants.find((p) => p.self);
+      if (me && r.senderId === me.id) return;
+      showReaction(r.type, r.senderName || "Someone");
+    },
     onError: (e) => { call.error = e; call.errorFatal = false; },
   };
 }
@@ -449,6 +458,49 @@ export async function toggleShare() {
     else await s.startShare();
   } catch (e) {
     call.error = toCallError(e, "share");
+    call.errorFatal = false;
+  }
+}
+
+// ---------- raise hand and reactions ----------
+
+let reactionSeq = 0;
+
+function showReaction(type: string, name: string) {
+  const emoji = emojiFor(type);
+  if (!emoji) return;
+  const now = Date.now();
+  const id = ++reactionSeq;
+  call.reactions = addReaction(call.reactions, { id, type, emoji, name, at: now }, now);
+  setTimeout(() => { call.reactions = pruneReactions(call.reactions, Date.now()); }, 4100);
+}
+
+/** True when the running session can raise a hand. */
+export const canRaiseHand = () => call.status !== "idle" && !!session?.setHandRaised;
+/** True when the running session can send reactions. */
+export const canReact = () => call.status !== "idle" && !!session?.sendReaction;
+
+/** Raises my hand or lowers it. */
+export async function toggleHand() {
+  const s = session;
+  if (!s?.setHandRaised) return;
+  const next = !selfRaised(call.participants);
+  try { await s.setHandRaised(next); }
+  catch (e) {
+    call.error = { ...toCallError(e, "media"), message: "Could not " + (next ? "raise" : "lower") + " your hand. The host may have turned it off." };
+    call.errorFatal = false;
+  }
+}
+
+/** Sends a reaction to the meeting and shows it at once. */
+export async function sendReaction(type: string) {
+  const s = session;
+  if (!s?.sendReaction) return;
+  try {
+    await s.sendReaction(type);
+    showReaction(type, "You");
+  } catch (e) {
+    call.error = { ...toCallError(e, "media"), message: "Could not send the reaction. The host may have turned reactions off." };
     call.errorFatal = false;
   }
 }

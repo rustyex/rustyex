@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { call, closeError, leaveCall, retryCall, retryCamera, setMinimized, switchDevice, toggleAudio, toggleShare, toggleVideo } from "./service.svelte";
+  import { call, canRaiseHand, canReact, closeError, leaveCall, retryCall, retryCamera, sendReaction, setMinimized, switchDevice, toggleAudio, toggleHand, toggleShare, toggleVideo } from "./service.svelte";
+  import { REACTIONS, handSummary, raisedCount, selfRaised, sortByHand } from "./reactions";
   import { isTauri } from "../api";
   import { app } from "../state.svelte";
   import { splitDevices, type DeviceLists } from "./devices";
@@ -44,7 +45,11 @@
   }
 
   // Device menu next to the mute and camera buttons.
-  let menu: "mic" | "camera" | null = $state(null);
+  let menu: "mic" | "camera" | "react" | null = $state(null);
+  const handUp = $derived(selfRaised(call.participants));
+  const hands = $derived(raisedCount(call.participants));
+  const people = $derived(sortByHand(call.participants));
+  const handLine = $derived(handSummary(call.participants.filter((p) => !p.self)));
   let devices: DeviceLists = $state({ mics: [], cameras: [], speakers: [] });
 
   async function openMenu(kind: "mic" | "camera") {
@@ -124,12 +129,14 @@
       <button class="icon-btn" aria-pressed={showPeople} onclick={() => (showPeople = !showPeople)} aria-label="Participants" title="Participants">
         <Icon name="users" size={18} />
         {#if call.participants.length}<span class="count">{call.participants.length}</span>{/if}
+        {#if hands}<span class="handdot" aria-hidden="true"></span>{/if}
       </button>
       <button class="icon-btn" onclick={() => setMinimized(true)} aria-label="Minimize the call" title="Minimize the call"><Icon name="minimize" size={18} /></button>
     </div>
   </header>
 
   <div class="body">
+    <div class="sr" role="status" aria-live="polite">{handLine}</div>
     <div class="stage">
       {#if cameraNotSent}
         <div class="banner" role="alert">
@@ -208,6 +215,9 @@
               </div>
             {/each}
           </div>
+          <div class="floaters" aria-hidden="true">
+            {#each call.reactions as r (r.id)}<span class="fl" style:--x="{(r.id * 37) % 60}px"><span class="em">{r.emoji}</span><small>{r.name}</small></span>{/each}
+          </div>
           <div class="self" aria-label="Your video">
             <VideoTile stream={call.localStream} name={selfName} muted={call.audioMuted} videoOff={!call.videoOn} mirror id="me" label="You" />
           </div>
@@ -236,10 +246,11 @@
       <aside class="people" aria-label="Participants">
         <h2>Participants <span class="muted">{call.participants.length}</span></h2>
         <ul>
-          {#each call.participants as p (p.id)}
+          {#each people as p (p.id)}
             <li class:speaking={p.speaking}>
               <Avatar name={p.name} id={p.id} size={28} />
               <span class="n">{p.name}{#if p.host}<small class="host muted">Host</small>{/if}</span>
+              {#if p.handRaised}<span class="hand" title="Hand raised" aria-label="Hand raised"><Icon name="hand" size={15} /></span>{/if}
               <span class="st" class:off={p.audioMuted} title={p.audioMuted ? "Muted" : "Unmuted"}><Icon name={p.audioMuted ? "mic-off" : "mic"} size={15} /></span>
               <span class="st" class:off={p.videoMuted} title={p.videoMuted ? "Video off" : "Video on"}><Icon name={p.videoMuted ? "video-off" : "video"} size={15} /></span>
             </li>
@@ -252,7 +263,13 @@
   </div>
 
   <footer>
-    {#if menu}
+    {#if menu === "react"}
+      <div class="reactmenu" role="menu" aria-label="Reactions">
+        {#each REACTIONS as r (r.type)}
+          <button role="menuitem" onclick={() => { menu = null; void sendReaction(r.type); }} aria-label={r.label} title={r.label}>{r.emoji}</button>
+        {/each}
+      </div>
+    {:else if menu}
       <div class="devmenu" role="menu" aria-label="Devices">
         {#if menu === "mic"}
           <div class="sec">Microphone</div>
@@ -285,6 +302,18 @@
     <button class="ctl" class:on={call.sharing} onclick={toggleShare} disabled={call.status === "error" || call.status === "connecting" || call.status === "lobby"} aria-pressed={call.sharing} aria-label={call.sharing ? "Stop sharing" : "Share your screen"} title={call.sharing ? "Stop sharing" : "Share your screen"}>
       <Icon name="screen" size={20} />
     </button>
+    {#if canRaiseHand()}
+      <button class="ctl" class:on={handUp} onclick={() => void toggleHand()} disabled={call.status !== "connected" && call.status !== "waiting"} aria-pressed={handUp} aria-label={handUp ? "Lower your hand" : "Raise your hand"} title={handUp ? "Lower your hand" : "Raise your hand"}>
+        <Icon name="hand" size={20} />
+      </button>
+    {/if}
+    {#if canReact()}
+      <div class="grp">
+        <button class="ctl" onclick={() => (menu = menu === "react" ? null : "react")} disabled={call.status !== "connected" && call.status !== "waiting"} aria-haspopup="menu" aria-expanded={menu === "react"} aria-label="Reactions" title="Send a reaction">
+          <Icon name="smile" size={20} />
+        </button>
+      </div>
+    {/if}
     <button class="ctl" class:on={callTx.captions} onclick={() => void toggleCaptions()} disabled={!callTx.captions && !canTranscribe} aria-pressed={callTx.captions} aria-label={callTx.captions ? "Turn captions off" : "Turn captions on"} title={callTx.captions ? "Turn captions off" : "Show live captions. They use the transcription on this computer"}>
       <Icon name="captions" size={20} />
     </button>
@@ -352,6 +381,18 @@
   .host { margin-left: var(--s2); font-size: 11px; }
   .people .none { padding: var(--s3); }
   .st { color: var(--fg-muted); display: inline-flex; }
+  .hand { color: var(--warn); display: inline-flex; }
+  .handdot { position: absolute; top: 2px; left: 2px; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+  .reactmenu { position: absolute; bottom: calc(100% + var(--s2)); left: 50%; transform: translateX(-50%); z-index: 20; display: flex; gap: var(--s1); padding: var(--s1); background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+  .reactmenu button { width: 40px; height: 40px; border-radius: var(--radius); font-size: 22px; line-height: 1; }
+  .reactmenu button:hover { background: var(--bg-hover); }
+  .floaters { position: absolute; left: var(--s4); bottom: var(--s4); z-index: 3; width: 120px; height: 60%; pointer-events: none; overflow: hidden; }
+  .fl { position: absolute; bottom: 0; left: var(--x); display: flex; flex-direction: column; align-items: center; animation: rise 4s ease-out forwards; }
+  .fl .em { font-size: 34px; line-height: 1; }
+  .fl small { font-size: 11px; color: #fff; background: rgba(0, 0, 0, 0.5); padding: 0 6px; border-radius: 999px; }
+  @keyframes rise { 0% { transform: translateY(0); opacity: 0; } 10% { opacity: 1; } 100% { transform: translateY(-200px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .fl { animation: none; } }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .st.off { color: var(--danger); }
   footer { display: flex; justify-content: center; align-items: center; gap: var(--s3); padding: var(--s3); background: var(--bg); border-top: 1px solid var(--border); flex: none; }
   .ctl { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--border-strong); background: var(--bg-elev); color: var(--fg); transition: background 0.12s, transform 0.08s; }

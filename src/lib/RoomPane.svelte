@@ -1,7 +1,7 @@
 <script lang="ts">
   import { slidePill } from "./pill";
   import { app, closeThread, loadOlder, openThread, loadMembers, statusOf, type Tab } from "./state.svelte";
-  import { callPerson, callsExternal, joinSpaceMeeting, shareContent } from "./calls/entry";
+  import { audioDropIn, callPerson, callsExternal, joinSpaceMeeting, shareContent } from "./calls/entry";
   import { scheduleForRoom } from "./state/meetings.svelte";
   import Dropdown, { type MenuItem } from "./Dropdown.svelte";
   import { call } from "./calls/service.svelte";
@@ -98,6 +98,9 @@
     <div class="right">
       {#if room.isDirect}
         <button class="btn" onclick={() => callPerson(room, false)} disabled={inCall} title="Audio call" aria-label="Audio call"><Icon name="phone" size={16} /><span class="ml">Audio call</span></button>
+      {/if}
+      {#if !room.isDirect}
+        <button class="icon-btn" onclick={() => audioDropIn(room)} disabled={inCall} title={callsExternal() ? "Audio drop in. Opens the space in the Webex app" : "Audio drop in. Join with the microphone and no camera"} aria-label="Audio drop in"><Icon name="headphones" /></button>
       {/if}
       <span class="split">
         {#if room.isDirect}

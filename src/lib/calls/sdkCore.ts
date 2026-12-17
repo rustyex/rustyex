@@ -134,6 +134,11 @@ class WebexSession implements Session, HostControls {
     this.listen(meeting, "meeting:self:guestAdmitted", () => this.refresh());
     this.listen(meeting, "meeting:self:mutedByOthers", () => this.hooks?.onAudioMuted(true));
     this.listen(meeting, "meeting:self:unmutedByOthers", () => this.hooks?.onAudioMuted(false));
+    this.listen(meeting, "meeting:receiveReactions", (r: Any) => {
+      const type = String(r?.reaction?.type ?? "");
+      if (type) this.hooks?.onReaction?.({ senderId: String(r?.sender?.id ?? ""), senderName: String(r?.sender?.name ?? ""), type });
+    });
+    this.listen(meeting, "meeting:controls:raiseHand:updated", () => this.refresh());
     this.listen(meeting, "media:remoteVideo:layoutChanged", (d: Any) => this.onLayoutChanged(d));
     this.listen(meeting, "media:remoteAudio:created", (g: Any) => this.onRemoteAudioGroup(g));
     this.listen(meeting, "media:activeSpeakerChanged", (p: Any) => {
@@ -269,6 +274,7 @@ class WebexSession implements Session, HostControls {
       audioMuted: !!m.isAudioMuted,
       videoMuted: !!m.isVideoMuted,
       speaking: this.speakers.has(String(m.id)),
+      handRaised: !!m.isHandRaised,
     }));
     this.hooks?.onParticipants(list);
     if (this.multistream) this.emitMultiTiles();
@@ -290,6 +296,18 @@ class WebexSession implements Session, HostControls {
   async admit(ids: string[]): Promise<void> {
     if (!ids.length) return;
     await this.meeting.admit(ids);
+  }
+
+  /** Raises or lowers my hand. Uses Members.raiseOrLowerHand of the SDK. */
+  async setHandRaised(raised: boolean): Promise<void> {
+    const selfId = this.meeting.members?.selfId;
+    if (!selfId) throw new Error("The meeting has no member id for you yet.");
+    await this.meeting.members.raiseOrLowerHand(selfId, raised);
+  }
+
+  /** Sends a meeting reaction. Uses Meeting.sendReaction of the SDK. */
+  async sendReaction(type: string): Promise<void> {
+    await this.meeting.sendReaction(type);
   }
 
   /** Picks the video layout. A remote share always uses the share layout. */
@@ -617,6 +635,7 @@ export async function ensureWebex(token: string): Promise<Any> {
     config: {
       logger: { level: "warn" },
       device: { ephemeral: false },
+      meetings: { receiveReactions: true },
       storage: { boundedAdapter: createDeviceOnlyAdapter(source?.deviceAdapter?.() ?? probeDeviceAdapter(factory)) },
     },
   });

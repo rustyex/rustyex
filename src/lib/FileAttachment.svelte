@@ -4,6 +4,8 @@
   import { getFileInfo, getPreview, isImageInfo } from "./files";
   import { errText, fileLabel, formatBytes } from "./util";
   import Icon from "./Icon.svelte";
+  import AudioPlayer from "./voice/AudioPlayer.svelte";
+  import { previewKind } from "./viewer/kind";
 
   let { url, tile = false, files, sender, time }: {
     url: string;
@@ -57,6 +59,7 @@
   const name = $derived(info?.name ?? fileLabel(url, 0));
   const size = $derived(formatBytes(info?.size));
   const isImg = $derived(info ? isImageInfo(info) : false);
+  const isAudio = $derived(info ? previewKind(info.name, info.mimeType) === "audio" : false);
 
   function view() {
     const list = files && files.includes(url) ? files : [url];
@@ -65,7 +68,9 @@
   }
 </script>
 
-{#if preview}
+{#if isAudio && info}
+  <AudioPlayer {url} name={info.name} size={info.size} mimeType={info.mimeType} ondownload={() => downloadFile(url, name)} />
+{:else if preview}
   <figure class="img" class:tile>
     <button class="thumb" onclick={view} aria-label="Preview {name}">
       <img src={preview} alt={name} />

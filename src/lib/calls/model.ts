@@ -11,6 +11,8 @@ export interface Participant {
   audioMuted: boolean;
   videoMuted: boolean;
   speaking: boolean;
+  /** True while the person has a raised hand. */
+  handRaised?: boolean;
 }
 
 export type CallLayout = "speaker" | "gallery";
@@ -136,6 +138,8 @@ export interface SessionHooks {
   /** stream is the local screen share, for the small preview. */
   onShareState(sharing: boolean, stream?: MediaStream | null): void;
   onAudioMuted(muted: boolean): void;
+  /** A person sent a reaction. senderId is the participant id. Optional, the backend may not support reactions. */
+  onReaction?(reaction: { senderId: string; senderName: string; type: string }): void;
   onError(error: CallError): void;
 }
 
@@ -150,6 +154,10 @@ export interface Session {
   stopShare(): Promise<void>;
   /** Swaps the microphone or camera stream during a call. null means the system default. */
   switchDevice(kind: "mic" | "camera", deviceId: string | null): Promise<void>;
+  /** Raises or lowers my hand. Missing when the backend has no raise hand. */
+  setHandRaised?(raised: boolean): Promise<void>;
+  /** Sends a meeting reaction such as "clap". Missing when the backend has no reactions. */
+  sendReaction?(type: string): Promise<void>;
 }
 
 export interface Backend {

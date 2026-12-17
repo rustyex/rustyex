@@ -125,10 +125,44 @@ pub(crate) fn notify(app: &AppHandle, store: &Store, message: &MessageView) {
     } else {
         (room_title, format!("{}: {preview}", message.author_name))
     };
-    install_focus_hook(app);
-    match app.notification().builder().title(title).body(body).show() {
-        Ok(()) => remember(&message.room_id, &message.id),
-        Err(e) => tracing::warn!("could not show notification: {e}"),
+    let target = crate::reply::Target {
+        room_id: message.room_id.clone(),
+        message_id: message.id.clone(),
+        parent_id: message.parent_id.clone(),
+    };
+    // A bundled app posts the notification itself. It has a Reply action and reports a click.
+    // Without a bundle, or when the system refuses it, the plugin shows a plain notification.
+    let plugin_app = app.clone();
+    let (plugin_title, plugin_body) = (title.clone(), body.clone());
+    let (room_id, message_id) = (message.room_id.clone(), message.id.clone());
+    let show_with_plugin = move || {
+        install_focus_hook(&plugin_app);
+        match plugin_app
+            .notification()
+            .builder()
+            .title(&plugin_title)
+            .body(&plugin_body)
+            .show()
+        {
+            Ok(()) => remember(&room_id, &message_id),
+            Err(e) => tracing::warn!("could not show notification: {e}"),
+        }
+    };
+    let fallback = show_with_plugin.clone();
+    if !crate::reply::show(app, &title, &body, &target, fallback) {
+        show_with_plugin();
+    }
+}
+
+/// Opens a message after a click on a native notification.
+pub(crate) fn open_message_from_reply(app: &AppHandle, room_id: String, message_id: String) {
+    open_message(app, room_id, message_id);
+}
+
+/// Shows a short notification without an action.
+pub(crate) fn show_plain(app: &AppHandle, title: &str, body: &str) {
+    if let Err(e) = app.notification().builder().title(title).body(body).show() {
+        tracing::warn!("could not show notification: {e}");
     }
 }
 

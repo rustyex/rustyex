@@ -42,7 +42,7 @@ export const messagesMock: MessagesApi = {
   sendFile: async (roomId, file, markdown = "", parentId = null) => {
     const url = "https://files.example.com/v1/contents/upload-" + ++uploads + "-" + encodeURIComponent(file.fileName);
     FILES[url] = { url, name: file.fileName, size: Math.floor((file.dataBase64.length * 3) / 4), mimeType: file.mimeType };
-    if (file.mimeType.startsWith("image/")) previewStore.set(url, "data:" + file.mimeType + ";base64," + file.dataBase64);
+    if (file.mimeType.startsWith("image/") || file.mimeType.startsWith("audio/")) previewStore.set(url, "data:" + file.mimeType + ";base64," + file.dataBase64);
     const msg = mockMessage(roomId, parentId, markdown, [url]);
     pushMessage(msg);
     announceReply(msg);
