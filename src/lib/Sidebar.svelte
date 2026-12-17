@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { app, buildSections, matchesChip, openDialog, openSearch, openPalette, selectRoom, statusOf, toggleSection, type Chip } from "./state.svelte";
+  import { app, buildSections, matchesChip, openDialog, selectRoom, statusOf, toggleSection, type Chip } from "./state.svelte";
   import { openPersonMenu, refFromRoom } from "./personActions";
   import type { RoomView } from "./types";
   import Icon from "./Icon.svelte";
@@ -110,8 +110,6 @@
   <header>
     <h1>Messaging</h1>
     <div class="tools">
-      <button class="icon-btn" onclick={openSearch} aria-label="Search messages" title="Search messages (Cmd+Shift+F)"><Icon name="search" /></button>
-      <button class="icon-btn" onclick={openPalette} aria-label="Command palette" title="Command palette (Cmd+K)"><Icon name="command" /></button>
       <Dropdown
         label="New"
         icon="plus"
