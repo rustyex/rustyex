@@ -1,6 +1,8 @@
 ---
 import '../styles/global.css';
 const gh = 'https://github.com/rustyex/rustyex';
+// Until launch the page sits blurred behind a "Coming soon" card. Build with PUBLIC_LAUNCHED=true to show it.
+const comingSoon = import.meta.env.PUBLIC_LAUNCHED !== 'true';
 const groups = [
   { title: 'Messaging', intro: 'Daily chat, from a local cache.', items: [
     ['Spaces and direct messages','Threads, mentions and saved messages.'],
@@ -60,8 +62,20 @@ const faq = [
   <meta name="color-scheme" content="light dark" />
   <link rel="icon" type="image/svg+xml" href="/brand/rustyex_favicon.svg" />
   <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin />
+  {comingSoon && <meta name="robots" content="noindex" />}
 </head>
-<body>
+<body class={comingSoon ? 'soon' : undefined}>
+  {comingSoon && (
+    <div class="soon-layer" role="dialog" aria-modal="true" aria-labelledby="soon-title">
+      <div class="glass">
+        <img src="/brand/rustyex_icon.svg" alt="" width="64" height="64" />
+        <h1 id="soon-title">Coming soon</h1>
+        <p>rustyex is a fast, open source desktop client for Webex, written in Rust. It is almost ready.</p>
+        <span class="soon-meta">Unofficial and not affiliated with Cisco.</span>
+      </div>
+    </div>
+  )}
+  {comingSoon && <script is:inline>document.querySelectorAll('body > :not(.soon-layer)').forEach(function (e) { e.inert = true; });</script>}
   <a class="skip" href="#main">Skip to content</a>
   <header class="top">
     <div class="wrap">
