@@ -94,6 +94,7 @@ pub fn run() {
             commands::rooms::hide_direct,
             commands::rooms::set_moderator,
             commands::rooms::set_locked,
+            commands::rooms::set_announcement_only,
             commands::prefs::room_prefs,
             commands::prefs::mark_room_prefs_synced,
             commands::prefs::set_dnd,
@@ -224,6 +225,7 @@ pub fn run() {
             commands::llm::llm_summarize_thread,
             commands::llm::llm_rewrite,
             commands::llm::llm_translate,
+            commands::llm::llm_extract_meeting,
             commands::llm::llm_ask,
             commands::llm::ask_retrieve,
             // end llm

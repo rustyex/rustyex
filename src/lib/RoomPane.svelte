@@ -24,6 +24,8 @@
   import { typingLine } from "./state/typing.svelte";
   import { barVisible, toggleBar, bookmarksOf } from "./state/bookmarks.svelte";
   import BookmarksBar from "./BookmarksBar.svelte";
+  import { postingBlocked } from "./state/announce";
+  import MeetingSuggestion from "./MeetingSuggestion.svelte";
 
   /** secondary marks the right pane of the split view. It has its own tab and its own loading state. */
   let { room, secondary = false, onclose }: { room: RoomView; secondary?: boolean; onclose?: () => void } = $props();
@@ -37,6 +39,7 @@
   export function focusComposer() { composer?.focus(); }
 
   const messages = $derived(app.messages[room.id] ?? []);
+  const blocked = $derived(postingBlocked(room, app.details[room.id]));
   const tabs: { id: Tab; label: string; icon: IconName }[] = [
     { id: "messages", label: "Messages", icon: "chat" },
     { id: "people", label: "People", icon: "users" },
@@ -140,7 +143,12 @@
     />
     <div class="dock" bind:clientHeight={dockH}>
       {#if typingLine(room.id)}<p class="typing muted" role="status" aria-live="polite">{typingLine(room.id)}…</p>{/if}
-      <Composer bind:this={composer} roomId={room.id} placeholder="Message {room.title}" />
+      {#if blocked}
+        <p class="notice glass" role="status"><Icon name="flag" size={14} /> Only moderators can post in this space.</p>
+      {:else}
+        <MeetingSuggestion {room} />
+        <Composer bind:this={composer} roomId={room.id} placeholder="Message {room.title}" />
+      {/if}
     </div>
     {#if dragFiles}<div class="drop" aria-hidden="true">Drop files to attach</div>{/if}
   {:else if tab === "people"}
@@ -157,6 +165,7 @@
   .pane { container-type: inline-size; position: relative; display: grid; grid-template-rows: var(--header-h) minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); min-width: 0; height: 100%; }
   header { grid-row: 1; grid-column: 1; z-index: 3; display: flex; align-items: center; gap: var(--s3); padding: 0 var(--s3) 0 var(--pad); height: var(--header-h); border-bottom: 1px solid; }
   .pane > :global(.wrap) { grid-row: 1 / -1; grid-column: 1; }
+  .notice { display: flex; align-items: center; justify-content: center; gap: var(--s2); margin: var(--s2) var(--pad) var(--s3); padding: var(--s3); border-radius: var(--radius); color: var(--fg-muted); font-size: 13px; }
   .dock { grid-row: 3; grid-column: 1; z-index: 2; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--bg) 55%, transparent) 45%); }
   .bm { position: absolute; z-index: 2; top: var(--header-h); left: 0; right: 0; }
   .typing { margin: 0; padding: 0 var(--pad) var(--s1); font-size: 12px; }

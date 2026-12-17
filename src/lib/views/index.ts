@@ -8,6 +8,7 @@ import InboxView from "../InboxView.svelte";
 import { savedBadge } from "../state/saved.svelte";
 import CallingView from "./CallingView.svelte";
 import TeamPage from "./TeamPage.svelte";
+import PeopleView from "./PeopleView.svelte";
 import RecordingsTab from "./RecordingsTab.svelte";
 import ForwardDialog from "./ForwardDialog.svelte";
 import AvailabilityMenu from "./AvailabilityMenu.svelte";
@@ -49,6 +50,7 @@ export interface DialogDef {
 const rail: RailViewDef[] = [
   { id: "inbox", label: "Inbox", icon: "inbox", component: InboxView, order: 40, enabled: true },
   { id: "saved", label: "Saved", icon: "bookmark", component: SavedView, order: 50, enabled: true, badge: savedBadge },
+  { id: "people", label: "People", icon: "users", component: PeopleView, order: 45, enabled: true },
   { id: "calling", label: "Calling", icon: "phone", component: CallingView, order: 60, enabled: false },
   { id: "team", label: "Team", icon: "users", component: TeamPage, order: 70, enabled: false },
 ];

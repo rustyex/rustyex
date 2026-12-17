@@ -3,6 +3,7 @@
   import type { MessageView } from "./types";
   import { renderMessage } from "./markdown";
   import { app, isTauri, copyText, editMessage, notify, openThreadOf, quoteInto, requestDelete } from "./state.svelte";
+  import { canDeleteMessage } from "./state/announce";
   import { isSaved, readLater, remindAt, remindPresets, toggleFlag } from "./state/saved.svelte";
   import { outboxMessage, pendingFor } from "./state/outbox.svelte";
   import { reactionsAvailable, toggleReaction } from "./state/reactions.svelte";
@@ -296,11 +297,10 @@
         ? { label: "Hide translation", icon: "sparkles", run: () => act(() => hideTranslation(m.id)) }
         : { label: "Translate", icon: "sparkles", run: () => act(() => void translateMessage(m.id, m.text)) });
     }
-    if (m.isMine) {
-      out.push(
-        { label: "Edit", icon: "edit", run: () => act(() => void startEdit(m)) },
-        { label: "Delete", icon: "trash", danger: true, sep: true, run: () => act(() => requestDelete(m)) },
-      );
+    if (m.isMine) out.push({ label: "Edit", icon: "edit", run: () => act(() => void startEdit(m)) });
+    // A moderator can try to delete the message of another person. Webex decides if it allows it.
+    if (canDeleteMessage(m.isMine, app.rooms.find((r) => r.id === m.roomId), app.details[m.roomId])) {
+      out.push({ label: m.isMine ? "Delete" : "Delete as moderator", icon: "trash", danger: true, sep: true, run: () => act(() => requestDelete(m)) });
     }
     return out;
   });

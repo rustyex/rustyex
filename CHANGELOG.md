@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Announcement mode. The space menu has Turn on announcement mode for moderators, and Space details has a switch. In a space in this mode, members see a note instead of the composer. The cached rooms table has a new column. The call is PUT /rooms/{id} with isAnnouncementOnly and is untested against the real API.
+- Delete as moderator. A moderator sees Delete in the message menu of other people. Webex decides if the call is allowed and a failure shows its error. It is untested against the real API.
+- @all in the composer works as before. Named groups have no documented syntax in the Messages API, so they are not part of rustyex.
+- Meeting suggestion. A chat that mentions a meeting with a day or a time shows Schedule a meeting above the composer. The local model reads the newest 8 messages and finds title, day, time, length and people. The code checks each value and turns a weekday word into a date, so the model does no date math. The meeting form opens with these values and the user confirms. Without the model the form opens with the defaults of the space. The new test a_real_model_finds_meetings runs against the real model.
+- People view. The new rail item has Contacts with local groups. You add people from the directory, put them in groups, rename or delete groups and see their presence. A contact in two groups shows in both. Everything stays in local storage on this Mac.
+- Status text and scheduled out of office. The public People API has no field for either, so rustyex keeps them on this Mac. The People view sets a status text and a schedule with start, end and message. During the schedule the avatar shows the plane. An automatic reply in direct spaces stays off until you turn it on. It sends the message once per person and run while rustyex runs.
+
+## Unreleased
+
 - Local pins. The message menu has Pin on this Mac and Unpin. The new Pinned tab in a space lists the pins, shows the count and jumps to the message. Pins stay on this Mac and the tab says so.
 - Local rules for spaces. Settings, Messaging has a rule list. A rule has a condition on the space name or type and one action. The actions are move to a folder, mute, mute on weekends and set the notification level. Rules run when the app starts, when a new space appears and when the day changes. A space that a weekend rule muted gets sound again on Monday.
 - Link previews. They are off until you turn them on in Settings, Messaging. The new command fetch_link_preview loads the first link of a message in Rust. It reads the title, description and image from the page head, with a 5 second timeout, a 256 KB page limit and a 400 KB image limit. It follows at most 3 redirects and checks every hop. It refuses private, loopback, link local and local network addresses. The image comes back as a data URL. Cards stay in memory for the session.

@@ -160,6 +160,19 @@ pub async fn set_locked(
 }
 
 #[tauri::command]
+pub async fn set_announcement_only(
+    state: State<'_, AppState>,
+    room_id: String,
+    on: bool,
+) -> CmdResult<()> {
+    engine(&state)
+        .await?
+        .set_announcement_only(&room_id, on)
+        .await
+        .map_err(err)
+}
+
+#[tauri::command]
 pub async fn space_details(state: State<'_, AppState>, room_id: String) -> CmdResult<SpaceDetails> {
     engine(&state)
         .await?

@@ -17,6 +17,9 @@ pub struct Room {
     pub room_type: RoomType,
     #[serde(default)]
     pub is_locked: bool,
+    /// Announcement mode. Only moderators can post.
+    #[serde(default)]
+    pub is_announcement_only: bool,
     /// Optional description of the space.
     #[serde(default)]
     pub description: Option<String>,

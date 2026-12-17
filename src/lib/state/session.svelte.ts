@@ -13,6 +13,7 @@ import { openPalette, openSearch } from "./overlays.svelte";
 import { startReadBridge, stopReadBridge } from "./read.svelte";
 import { startOutbox, stopOutbox } from "./outbox.svelte";
 import { startMeetingReminders, stopMeetingReminders } from "./meetings.svelte";
+import { startOutOfOfficeClock, stopOutOfOfficeClock } from "./ownStatus.svelte";
 import { initCalling, stopCalling, type PersonLicenseInfo } from "../calling";
 import { registerRailView } from "../views";
 import CallingView from "../views/CallingView.svelte";
@@ -44,6 +45,7 @@ async function enter() {
   startPresence();
   void startOutbox();
   startMeetingReminders();
+  startOutOfOfficeClock();
   void startCalling();
   if (!unlisten) unlisten = await onCoreEvent(handleEvent);
   if (isTauri) void startReadBridge().catch((e) => console.warn("The read bridge did not start.", errText(e)));
@@ -109,6 +111,7 @@ export async function logout() {
   stopReadBridge();
   stopOutbox();
   stopMeetingReminders();
+  stopOutOfOfficeClock();
   stopCalling();
   registerRailView({ id: "calling", label: "Calling", icon: "phone", component: CallingView, order: 60, enabled: false });
   app.sessionEnded = false;

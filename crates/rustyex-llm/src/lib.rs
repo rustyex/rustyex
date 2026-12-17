@@ -9,6 +9,7 @@
 
 pub mod ask;
 pub mod assist;
+pub mod meeting;
 pub mod model;
 pub mod summarize;
 
@@ -20,6 +21,7 @@ pub use llama::LlamaEngine;
 pub use model::{ModelManager, ModelSpec, ModelStatus, Progress};
 pub use ask::Source as AskSource;
 pub use assist::{Preset, rewrite, translate};
+pub use meeting::{ChatLine, LocalNow, MeetingHint, extract_meeting};
 pub use summarize::{
     Event, Line, Scope, UnreadMessage, UnreadSpace, normalize_action_items, render_summary_file,
     summarize_messages, summarize_transcript, summarize_unread,

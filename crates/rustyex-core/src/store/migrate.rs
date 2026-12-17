@@ -62,6 +62,11 @@ pub(super) const MIGRATIONS: &[(i64, &str, &str)] = &[
         include_str!("migrations/0301_meetings.sql"),
     ),
     (401, "teams", include_str!("migrations/0401_teams.sql")),
+    (
+        601,
+        "announcement_only",
+        include_str!("migrations/0601_announcement_only.sql"),
+    ),
 ];
 
 /// The highest version that has SQL.

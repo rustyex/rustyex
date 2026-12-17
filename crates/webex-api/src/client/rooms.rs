@@ -54,6 +54,22 @@ impl WebexClient {
         parse_json(resp).await
     }
 
+    /// PUT /rooms/{id}. Turns announcement mode on or off. Webex needs the title in the body.
+    /// Untested against the real API.
+    pub async fn set_room_announcement_only(
+        &self,
+        id: &str,
+        title: &str,
+        announcement_only: bool,
+    ) -> Result<Room> {
+        let url = self.url(&["rooms", id])?;
+        let body = serde_json::json!({ "title": title, "isAnnouncementOnly": announcement_only });
+        let resp = self
+            .execute(|| self.http.put(url.clone()).json(&body))
+            .await?;
+        parse_json(resp).await
+    }
+
     /// DELETE /rooms/{id}. Deletes a space for everybody.
     pub async fn delete_room(&self, id: &str) -> Result<()> {
         let url = self.url(&["rooms", id])?;
@@ -88,6 +104,29 @@ mod tests {
                 .await
                 .unwrap()
                 .is_locked
+        );
+    }
+
+    #[tokio::test]
+    async fn announcement_body_has_title_and_flag() {
+        let server = MockServer::start().await;
+        let room = r#"{"id":"r1","title":"Team","type":"group","isAnnouncementOnly":true,"created":"2024-01-01T00:00:00.000Z"}"#;
+        Mock::given(method("PUT"))
+            .and(path("/rooms/r1"))
+            .and(body_json(
+                serde_json::json!({ "title": "Team", "isAnnouncementOnly": true }),
+            ))
+            .respond_with(ResponseTemplate::new(200).set_body_raw(room, "application/json"))
+            .expect(1)
+            .mount(&server)
+            .await;
+        let client = WebexClient::with_base_url("tok", server.uri());
+        assert!(
+            client
+                .set_room_announcement_only("r1", "Team", true)
+                .await
+                .unwrap()
+                .is_announcement_only
         );
     }
 }

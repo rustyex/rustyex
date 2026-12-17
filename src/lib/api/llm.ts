@@ -27,6 +27,8 @@ export const llmApi = {
   llmRewrite: (jobId: string, preset: string, text: string) => invoke<string>("llm_rewrite", { jobId, preset, text }),
   /** Translates a message into a language such as "German". The caller picks the job id. Returns the translation. */
   llmTranslate: (jobId: string, language: string, text: string) => invoke<string>("llm_translate", { jobId, language, text }),
+  /** Looks for a meeting in the newest chat lines. The answer is JSON with a hint, or "null". now is local "YYYY-MM-DD HH:MM". */
+  llmExtractMeeting: (jobId: string, lines: { author: string; text: string }[], now: string) => invoke<string>("llm_extract_meeting", { jobId, lines, now }),
   /** Finds cached messages for a question with the full text index. Optionally limited to one space. */
   askRetrieve: (question: string, roomId: string | null = null) => invoke<AskSource[]>("ask_retrieve", { question, roomId }),
   /** Answers a question with the messages of askRetrieve. Citations like [2] name a message by its place from 1. Returns the job id. Events follow. */

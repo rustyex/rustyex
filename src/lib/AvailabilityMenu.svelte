@@ -3,6 +3,8 @@
   // The avatar menu with the availability of the user (S21). The nav rail puts it in place of its account Dropdown.
   import { app } from "./state/core.svelte";
   import { mine, setAvailability, type Duration } from "./state/presence.svelte";
+  import { clock, oooActive, ownStatus } from "./state/ownStatus.svelte";
+  import { setView } from "./state/views.svelte";
   import { quietActive, quietUntil, quietEnabled, toggleQuietHours } from "./state/quiet.svelte";
   import type { Availability } from "./bridge/presence";
   import Avatar from "./Avatar.svelte";
@@ -27,12 +29,16 @@
   const current = $derived(names[mine.mode] + (until ? " until " + until : ""));
   // Quiet hours show the moon of Do not disturb on the avatar while the status is Available.
   const quiet = $derived(quietActive());
-  const shownStatus = $derived(quiet && mine.mode === "active" ? "DoNotDisturb" : app.me ? app.presence[app.me.id] : null);
+  // An out of office run shows the plane while the status is Available. This stays in rustyex.
+  const ooo = $derived((void clock.now, oooActive()));
+  const shownStatus = $derived(ooo && mine.mode === "active" ? "OutOfOffice" : quiet && mine.mode === "active" ? "DoNotDisturb" : app.me ? app.presence[app.me.id] : null);
 
   const items = $derived.by<MenuItem[]>(() => {
     const out: MenuItem[] = [
       { label: app.me?.displayName ?? "Account", icon: "users", run: () => {}, disabled: true },
       { label: "Status is " + current, run: () => {}, disabled: true },
+      ...(ownStatus.text ? [{ label: ownStatus.text, icon: "chat" as const, run: () => {}, disabled: true }] : []),
+      ...(ooo ? [{ label: "Out of office", icon: "calendar" as const, run: () => {}, disabled: true }] : []),
       ...(quiet ? [{ label: "Quiet hours " + (quietUntil() ?? "are on"), icon: "moon" as const, run: () => {}, disabled: true }] : []),
       { label: "Available", icon: "check", run: () => void setAvailability("active"), separatorBefore: true },
     ];
@@ -41,6 +47,7 @@
       out.push({ label: names[mode] + " for a custom time", run: () => { customFor = mode; } });
       out.push({ label: names[mode] + " until I turn it off", run: () => void setAvailability(mode, "forever") });
     }
+    out.push({ label: "Status text and out of office", icon: "calendar", run: () => setView("people"), separatorBefore: true });
     out.push({ label: quietEnabled() ? "Turn quiet hours off" : "Turn quiet hours on", icon: "moon", run: toggleQuietHours, separatorBefore: true });
     if (extra.length) out.push({ ...extra[0], separatorBefore: true }, ...extra.slice(1));
     return out;

@@ -73,6 +73,9 @@ All screenshots show demo mode with fake data.
 - Link previews. Off by default. After you turn them on in Settings, Messaging, a small card with title, description and image shows under a message with a link. Rust loads the page with a 5 second timeout and size limits and skips private and local network addresses. Cards stay in memory.
 - Inline reply from a notification. In an installed app bundle, a message notification has a Reply button with a text field. The reply goes to the outbox of the same space or thread. A run without a bundle shows a plain notification.
 - Voice clips. The microphone button in the composer records a clip with a live waveform and the length, and sends it as an audio file. Audio attachments play inline.
+- Announcement mode. Moderators turn it on in the space menu. Members then see a note instead of the composer. Moderators can also try to delete messages of other people.
+- A People view with a local contacts list. You group your contacts and see their presence. The list stays on your Mac.
+- A status text and a scheduled out of office. Both stay on your Mac because the public Webex API has no field for them. The avatar shows a plane during the schedule. An automatic reply in direct spaces is off until you turn it on.
 - A command palette and keyboard shortcuts.
 - A split view to read two spaces side by side. Open it from the space menu, the command palette or Cmd+Backslash. Each pane has its own header, messages and composer. You can drag the divider, and the app remembers the split.
 - Undo send. A new text message waits a few seconds in the outbox. You can change the delay or turn it off in Settings.
@@ -87,6 +90,7 @@ All screenshots show demo mode with fake data.
 - A reminder one minute before a meeting. Focus the window within 10 seconds to join in rustyex.
 - Join, Meet and Start meeting open the meeting in the Webex app.
 - Meetings from your Mac calendar. After you agree, rustyex finds Webex, Zoom, Teams and Google Meet links in your events and adds a Join button. It reads the calendar on your Mac only.
+- Meeting suggestion. A chat that mentions a meeting with a day or a time shows Schedule a meeting above the composer. The local language model fills the meeting form with title, day, time and people. You confirm.
 - Audio drop in from a space. The headphones button in the space header joins the meeting with the microphone on and the camera off. Without the Webex SDK it opens the space in the Webex app.
 - Raise hand and reactions in calls. The participant list shows raised hands first. These use the Webex SDK.
 - Video and audio calls inside the app, with lobby admit and a live transcript. These need the Webex SDK, which you can install in Settings, Meetings.

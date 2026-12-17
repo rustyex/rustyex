@@ -27,6 +27,8 @@ export const roomsApi = {
   setModerator: (membershipId: string, moderator: boolean) => invoke<MemberView>("set_moderator", { membershipId, moderator }),
   /** Locks or unlocks a space for moderators. */
   setLocked: (roomId: string, locked: boolean) => invoke<void>("set_locked", { roomId, locked }),
+  /** Turns announcement mode on or off. Only moderators can do it. */
+  setAnnouncementOnly: (roomId: string, on: boolean) => invoke<void>("set_announcement_only", { roomId, on }),
   /** Sends the first message to a person and returns the direct room. */
   startDirect: (email: string, markdown: string) => invoke<RoomView>("start_direct", { email, markdown }),
 };

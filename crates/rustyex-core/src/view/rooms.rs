@@ -52,6 +52,9 @@ pub struct RoomView {
     /// Which messages raise a desktop notification.
     #[serde(default)]
     pub notify: NotifyLevel,
+    /// Announcement mode. Only moderators can post.
+    #[serde(default)]
+    pub is_announcement_only: bool,
 }
 
 /// Live details of one space, for the details panel and the menu.
@@ -63,6 +66,9 @@ pub struct SpaceDetails {
     pub description: Option<String>,
     pub is_direct: bool,
     pub is_locked: bool,
+    /// Announcement mode. Only moderators can post.
+    #[serde(default)]
+    pub is_announcement_only: bool,
     pub created: DateTime<Utc>,
     pub creator_id: Option<String>,
     pub creator_name: Option<String>,

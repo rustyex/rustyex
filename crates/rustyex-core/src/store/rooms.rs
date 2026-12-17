@@ -9,12 +9,13 @@ impl Store {
         let tx = conn.transaction()?;
         {
             let mut st = tx.prepare(
-                "INSERT INTO rooms (id, title, is_direct, is_locked, team_id, last_activity, creator_id, created, description)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+                "INSERT INTO rooms (id, title, is_direct, is_locked, team_id, last_activity, creator_id, created, description, is_announcement_only)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
                  ON CONFLICT(id) DO UPDATE SET title = excluded.title, is_direct = excluded.is_direct,
                    is_locked = excluded.is_locked, team_id = excluded.team_id,
                    last_activity = excluded.last_activity, creator_id = excluded.creator_id,
-                   created = excluded.created, description = excluded.description",
+                   created = excluded.created, description = excluded.description,
+                   is_announcement_only = excluded.is_announcement_only",
             )?;
             for r in rooms {
                 st.execute(params![
@@ -29,7 +30,8 @@ impl Store {
                     r.description
                         .as_deref()
                         .map(str::trim)
-                        .filter(|d| !d.is_empty())
+                        .filter(|d| !d.is_empty()),
+                    r.is_announcement_only
                 ])?;
             }
         }
@@ -67,7 +69,8 @@ impl Store {
                  COALESCE((SELECT p.email FROM people p WHERE p.id != COALESCE((SELECT person_id FROM me), '') AND p.display_name = r.title LIMIT 1),
                           (SELECT p.email FROM people p WHERE p.id != COALESCE((SELECT person_id FROM me), '') AND p.id IN (SELECT person_id FROM messages WHERE room_id = r.id) LIMIT 1))
                END,
-               r.creator_id, r.is_moderator, r.my_membership_id, COALESCE(rp.notify, 'all')
+               r.creator_id, r.is_moderator, r.my_membership_id, COALESCE(rp.notify, 'all'),
+               r.is_announcement_only
              FROM rooms r
              LEFT JOIN teams t ON t.id = r.team_id
              LEFT JOIN room_prefs rp ON rp.room_id = r.id
@@ -100,6 +103,7 @@ impl Store {
                 is_moderator: r.get::<_, i64>(18)? != 0,
                 my_membership_id: r.get(19)?,
                 notify: NotifyLevel::parse(&r.get::<_, String>(20)?),
+                is_announcement_only: r.get::<_, i64>(21)? != 0,
             })
         })?;
         let mut rooms: Vec<RoomView> = rows.collect::<rusqlite::Result<_>>()?;

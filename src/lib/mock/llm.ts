@@ -69,6 +69,37 @@ const TRANSCRIPT_SUMMARY = (title: string, lines: number) =>
   "## Decisions\n- Ship version 2.14 without the migration.\n- Move the migration to next week.\n\n" +
   "## Action items\n- Priya: update the ticket for the migration.\n- Unknown: send the notes of the call to the customer.";
 
+/** A small stand in for the model. It reads "tomorrow", a weekday and a time like "at 3". */
+function mockMeetingHint(lines: { author: string; text: string }[], now: string) {
+  const line = [...lines].reverse().find((l) => /\b(meet|call|sync|meeting)\b/i.test(l.text));
+  if (!line) return null;
+  const base = new Date(now.replace(" ", "T"));
+  const t = line.text.toLowerCase();
+  const days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+  const d = new Date(base);
+  d.setHours(0, 0, 0, 0);
+  const wd = days.findIndex((w) => t.includes(w));
+  if (t.includes("tomorrow")) d.setDate(d.getDate() + 1);
+  else if (wd >= 0) d.setDate(d.getDate() + (((wd - d.getDay() + 7) % 7) || 7));
+  const hit = /\bat (\d{1,2})(?::(\d{2}))?\s?(am|pm)?/.exec(t);
+  let time: string | null = null;
+  if (hit) {
+    let h = Number(hit[1]);
+    if (hit[3] === "pm" && h < 12) h += 12;
+    else if (!hit[3] && h >= 1 && h <= 7) h += 12;
+    time = String(h).padStart(2, "0") + ":" + (hit[2] ?? "00");
+  }
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const known = t.includes("tomorrow") || wd >= 0;
+  return {
+    title: "Meeting",
+    date: known ? d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) : null,
+    time,
+    minutes: /\bhour\b/.test(t) ? 60 : 30,
+    people: [...new Set(lines.map((l) => l.author))],
+  };
+}
+
 export const llmMock: LlmApi = {
   llmModelStatus: async () => delay(clone(model), 80),
   llmModelDownload: () =>
@@ -159,6 +190,17 @@ export const llmMock: LlmApi = {
       busy.delete(jobId);
     }
     return "[" + language + "] " + text.trim();
+  },
+  llmExtractMeeting: async (jobId, lines, now) => {
+    if (!model.present) throw "the language model is not downloaded";
+    if (busy.size > 0) throw "the language model is busy";
+    busy.add(jobId);
+    try {
+      await sleepOrCancel(jobId, 800);
+    } finally {
+      busy.delete(jobId);
+    }
+    return JSON.stringify(mockMeetingHint(lines, now));
   },
   askRetrieve: async (question, roomId = null) => {
     const words = askKeywords(question);

@@ -26,6 +26,7 @@ pub(crate) fn room(id: &str, title: &str, last: Option<i64>, team: Option<&str>)
         title: title.into(),
         room_type: RoomType::Group,
         is_locked: false,
+        is_announcement_only: false,
         description: None,
         team_id: team.map(Into::into),
         last_activity: last.map(t),

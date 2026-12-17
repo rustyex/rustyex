@@ -11,6 +11,7 @@
   import Avatar from "./Avatar.svelte";
   import StatusGlyph from "./StatusGlyph.svelte";
   import Icon from "./Icon.svelte";
+  import { ownStatus } from "./state/ownStatus.svelte";
   import { calling, prepareDial, telLink } from "./calling";
   import { profileAnchor } from "./profileAnchor.svelte";
 
@@ -79,6 +80,7 @@
       <dl>
         {#if titleLine}<dt>Role</dt><dd><span class="v">{titleLine}</span></dd>{/if}
         {#if info}<dt>Status</dt><dd><span class="status" style:--c={info.color}>{#if info.glyph}<span class="glyph"><StatusGlyph glyph={info.glyph} /></span>{:else}<span class="d" class:ring={info.ring}></span>{/if}{info.label}</span></dd>{/if}
+        {#if profile.id === app.me?.id && ownStatus.text}<dt>Status text</dt><dd><span class="v">{ownStatus.text}</span></dd>{/if}
         {#if localTime}<dt>Local time</dt><dd><span class="v">{localTime}</span></dd>{/if}
         {#each profile.emails as e (e)}
           <dt>Email</dt>

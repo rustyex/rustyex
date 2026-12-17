@@ -8,9 +8,9 @@ use crate::state::AppState;
 use rustyex_core::SearchFilters;
 use rustyex_llm::{AskSource, ask};
 use rustyex_llm::{
-    Engine, Error as LlmError, Event, LlamaEngine, Line, ModelManager, ModelSpec, ModelStatus,
+    ChatLine, Engine, Error as LlmError, Event, LlamaEngine, Line, LocalNow, ModelManager, ModelSpec, ModelStatus,
     Preset, Scope, UnreadMessage, UnreadSpace, render_summary_file, rewrite, summarize_messages,
-    summarize_transcript, summarize_unread, translate,
+    extract_meeting, summarize_transcript, summarize_unread, translate,
 };
 use rustyex_transcribe::markdown;
 use serde::{Deserialize, Serialize};
@@ -334,6 +334,23 @@ pub async fn llm_translate(
     text: String,
 ) -> CmdResult<String> {
     run_oneshot(&app, job_id, move |engine, cancel| translate(engine, &language, &text, cancel)).await
+}
+
+/// Looks for a meeting in the newest chat lines. Returns the hint as JSON, or "null" when there is none.
+/// `now` is the local time as "YYYY-MM-DD HH:MM". The UI picks the job id so it can cancel.
+#[tauri::command]
+pub async fn llm_extract_meeting(
+    app: AppHandle,
+    job_id: String,
+    lines: Vec<ChatLine>,
+    now: String,
+) -> CmdResult<String> {
+    let now = LocalNow::parse(&now).ok_or_else(|| "the local time is not valid".to_string())?;
+    run_oneshot(&app, job_id, move |engine, cancel| {
+        let hint = extract_meeting(engine, &lines, now, cancel)?;
+        serde_json::to_string(&hint).map_err(|e| LlmError::Engine(e.to_string()))
+    })
+    .await
 }
 
 /// The saved summary of a transcript, or None.

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { app, loadDetails, saveSpace } from "./state.svelte";
+  import { app, loadDetails, saveSpace, setSpaceAnnouncementOnly } from "./state.svelte";
   import { openInBrowser } from "./calls/entry";
   import { formatDay, spaceDeepLink } from "./util";
   import Modal from "./Modal.svelte";
@@ -43,6 +43,13 @@
         <div class="save"><button class="btn small primary" onclick={save} disabled={busy}>{busy ? "Saving..." : "Save description"}</button><button class="btn small" onclick={() => (description = d.description ?? "")}>Revert</button></div>
       {/if}
     {/if}
+    {#if d && !d.isDirect}
+      <label class="announce">
+        <input type="checkbox" checked={d.isAnnouncementOnly} disabled={!d.isModerator} onchange={(e) => void setSpaceAnnouncementOnly(d.id, e.currentTarget.checked)} />
+        <span>Announcement mode. Only moderators can post.</span>
+      </label>
+      {#if !d.isModerator}<p class="muted hint">Only moderators can change this.</p>{/if}
+    {/if}
     <div class="rows">
       <CopyRow label="Space ID" value={room.id} mono />
       {#if d}
@@ -68,6 +75,8 @@
   .name { margin: 0; font-size: 18px; font-weight: 650; overflow-wrap: anywhere; }
   .lab { font-weight: 600; margin-top: var(--s1); }
   textarea { resize: vertical; }
+  .announce { display: flex; align-items: center; gap: var(--s2); margin-top: var(--s2); }
+  .hint { margin: 0; font-size: 12px; }
   .save { display: flex; gap: var(--s2); }
   .rows { margin-top: var(--s2); border-top: 1px solid var(--border); }
 </style>

@@ -33,12 +33,14 @@
 
   function initialStart(): Date {
     if (editing) return new Date(editing.start);
+    const fromChat = mtg.preset?.date ? new Date(mtg.preset.date + "T" + (mtg.preset.time ?? "09:00")) : null;
+    if (fromChat && !Number.isNaN(fromChat.getTime())) return fromChat;
     const d = new Date();
     d.setMinutes(Math.ceil((d.getMinutes() + 1) / 15) * 15, 0, 0);
     return d;
   }
   const s0 = initialStart();
-  const initialMinutes = editing ? Math.max(5, Math.round((new Date(editing.end).getTime() - s0.getTime()) / 60_000)) : 30;
+  const initialMinutes = editing ? Math.max(5, Math.round((new Date(editing.end).getTime() - s0.getTime()) / 60_000)) : Math.round(mtg.preset?.minutes ?? 30);
   const r0 = presetOf(editing?.recurrence);
 
   let title = $state(editing?.title ?? mtg.preset?.title ?? "");

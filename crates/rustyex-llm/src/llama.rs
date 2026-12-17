@@ -311,6 +311,37 @@ mod tests {
         }
     }
 
+    /// Runs real chats through the meeting finder. Three chats hold a meeting and one does not.
+    #[test]
+    #[ignore]
+    fn a_real_model_finds_meetings() {
+        use crate::meeting::{ChatLine, LocalNow, extract_meeting};
+        use std::sync::atomic::AtomicBool;
+        let Some(mut e) = model() else { return };
+        // 2026-12-17 is a Thursday.
+        let now = LocalNow { year: 2026, month: 12, day: 17, hour: 10, minute: 20 };
+        let l = |a: &str, t: &str| ChatLine { author: a.into(), text: t.into() };
+        let chats = [
+            (vec![l("Ana", "Did you see the new design?"), l("Ben", "Yes. Let's meet tomorrow at 3 to go through it."), l("Ana", "Works for me.")], Some(("2026-12-18", "15:00"))),
+            (vec![l("Carla", "Can we have a call with Dan on Monday at 9:30 about the budget? One hour should do."), l("Dan", "Fine.")], Some(("2026-12-21", "09:30"))),
+            (vec![l("Eli", "Treffen wir uns am Freitag um 14 Uhr zum Release Review?"), l("Fay", "Ja, passt.")], Some(("2026-12-18", "14:00"))),
+            (vec![l("Gus", "The backup runs every night."), l("Hana", "Thanks, and the logs look fine.")], None),
+        ];
+        for (lines, expect) in chats {
+            let hint = extract_meeting(&mut e, &lines, now, &AtomicBool::new(false)).unwrap();
+            println!("CHAT: {lines:?}\nHINT: {hint:?}\n");
+            match (hint, expect) {
+                (Some(h), Some((date, time))) => {
+                    assert_eq!(h.date.as_deref(), Some(date), "date of {h:?}");
+                    assert_eq!(h.time.as_deref(), Some(time), "time of {h:?}");
+                    assert!(!h.title.is_empty());
+                }
+                (None, None) => {}
+                (got, want) => panic!("got {got:?}, wanted {want:?}"),
+            }
+        }
+    }
+
     /// Runs a real translation.
     #[test]
     #[ignore]

@@ -9,6 +9,7 @@ import type { RoomView } from "../types";
 import { copyText } from "./clipboard.svelte";
 import { loadMeetings } from "./views.svelte";
 import { muted } from "./quiet.svelte";
+import { matchPeople, type MeetingHint } from "../llm/meetingLogic";
 
 export interface MeetingsUi {
   mode: "list" | "week";
@@ -33,6 +34,11 @@ export interface MeetingPreset {
   title: string;
   roomId: string;
   invitees: { email: string; name: string }[];
+  /** Local date as YYYY-MM-DD. */
+  date?: string | null;
+  /** Local time as HH:MM. */
+  time?: string | null;
+  minutes?: number | null;
 }
 
 export function mondayOf(t: number): number {
@@ -120,7 +126,7 @@ function startEdit(m: MeetingView, scope: MeetingScope) {
  * Opens the form for a chat. The title is the space title and the space is set.
  * The invitees are the members without me. A direct chat invites the other person.
  */
-export async function scheduleForRoom(room: RoomView) {
+export async function scheduleForRoom(room: RoomView, hint?: MeetingHint | null) {
   const members = await loadMembers(room.id);
   const seen = new Set<string>();
   const invitees: { email: string; name: string }[] = [];
@@ -130,7 +136,13 @@ export async function scheduleForRoom(room: RoomView) {
     seen.add(email);
     invitees.push({ email, name: m.displayName || email });
   }
-  mtg.preset = { title: room.isDirect ? "Meeting with " + room.title : room.title, roomId: room.id, invitees };
+  if (hint) {
+    // In a group space only the people that the chat names get an invite. The user can add more in the form.
+    const named = room.isDirect ? invitees : matchPeople(hint.people, members, app.me?.id ?? null);
+    mtg.preset = { title: hint.title, roomId: room.id, invitees: named, date: hint.date, time: hint.time, minutes: hint.minutes };
+  } else {
+    mtg.preset = { title: room.isDirect ? "Meeting with " + room.title : room.title, roomId: room.id, invitees };
+  }
   mtg.editing = null;
   mtg.editScope = "occurrence";
   mtg.formOpen = true;

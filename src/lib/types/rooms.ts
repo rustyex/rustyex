@@ -27,6 +27,8 @@ export interface RoomView {
   myMembershipId?: string | null;
   /** Which messages raise a desktop notification. */
   notify?: NotifyLevel;
+  /** Announcement mode. Only moderators can post. */
+  isAnnouncementOnly?: boolean;
 }
 
 export interface MemberView { membershipId: string; personId: string; displayName: string; email: string | null; avatar: string | null; isModerator: boolean; status: string | null }
@@ -34,6 +36,8 @@ export interface MemberView { membershipId: string; personId: string; displayNam
 /** Live details of one space. */
 export interface SpaceDetails {
   id: string; title: string; description: string | null; isDirect: boolean; isLocked: boolean; created: string;
+  /** Announcement mode. Only moderators can post. */
+  isAnnouncementOnly: boolean;
   creatorId: string | null; creatorName: string | null; teamId: string | null; teamName: string | null;
   meetingLink: string | null; sipAddress: string | null; meetingNumber: string | null;
   /** I am a moderator of the space. */

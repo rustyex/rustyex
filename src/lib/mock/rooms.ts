@@ -5,12 +5,14 @@ import { ids, ME, PEOPLE, DIRECTORY, presence, ME_STATUS, NOW, rooms, store, roo
 
 /** Direct spaces that the user hid. A new message shows them again. */
 const hidden = new Set<string>();
+/** Spaces in announcement mode. */
+const announcementOnly = new Set<string>(["r-5", "r-13"]);
 
 export const roomsMock: RoomsApi = {
   rooms: () =>
     delay(clone(rooms.filter((r) => !hidden.has(r.id)).map((r) => {
       const tu = roomThreadUnread(r.id);
-      return { ...r, unreadCount: r.unreadCount + tu, threadUnread: tu };
+      return { ...r, unreadCount: r.unreadCount + tu, threadUnread: tu, isAnnouncementOnly: announcementOnly.has(r.id), isModerator: !!membersOf(r).find((m) => m.personId === ME.id)?.isModerator };
     }))),
   setRoomPrefs: async (roomId: string, prefs: RoomPrefs) => {
     const room = rooms.find((r) => r.id === roomId);
@@ -37,7 +39,7 @@ export const roomsMock: RoomsApi = {
     const creator = room.creatorId === ME.id ? ME.displayName : DIRECTORY.find((p) => p.id === room.creatorId)?.displayName ?? null;
     const slug = room.title.toLowerCase().replace(/[^a-z]+/g, "-");
     const d: SpaceDetails = {
-      id: room.id, title: room.title, description: room.description, isDirect: room.isDirect, isLocked: room.isLocked,
+      id: room.id, title: room.title, description: room.description, isDirect: room.isDirect, isLocked: room.isLocked, isAnnouncementOnly: announcementOnly.has(room.id),
       created: new Date(NOW - 190 * 86_400_000).toISOString(), creatorId: room.creatorId, creatorName: creator,
       teamId: room.teamId, teamName: room.teamName,
       meetingLink: "https://example.webex.com/meet/" + slug, sipAddress: slug + "@example.webex.com", meetingNumber: "2551 " + (100 + room.title.length * 13) + " 000",
@@ -99,6 +101,10 @@ export const roomsMock: RoomsApi = {
   setLocked: async (roomId, locked) => {
     const room = rooms.find((r) => r.id === roomId);
     if (room) room.isLocked = locked;
+    return delay(undefined, 150);
+  },
+  setAnnouncementOnly: async (roomId, on) => {
+    if (on) announcementOnly.add(roomId); else announcementOnly.delete(roomId);
     return delay(undefined, 150);
   },
   startDirect: async (email, markdown) => {

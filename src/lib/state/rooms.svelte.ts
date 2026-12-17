@@ -44,6 +44,17 @@ export async function setSpaceLocked(roomId: string, locked: boolean) {
   } catch (e) { notify("Could not " + (locked ? "lock" : "unlock") + " the space. " + errText(e)); }
 }
 
+/** Turns announcement mode on or off. Only moderators can post while it is on. */
+export async function setSpaceAnnouncementOnly(roomId: string, on: boolean) {
+  try {
+    await api.setAnnouncementOnly(roomId, on);
+    const room = app.rooms.find((r) => r.id === roomId);
+    if (room) room.isAnnouncementOnly = on;
+    if (app.details[roomId]) app.details[roomId] = { ...app.details[roomId], isAnnouncementOnly: on };
+    await refreshRooms();
+  } catch (e) { notify("Could not change the announcement mode. " + errText(e)); }
+}
+
 export function mergeById(existing: MessageView[], incoming: MessageView[]): MessageView[] {
   const map = new Map(existing.map((m) => [m.id, m]));
   for (const m of incoming) map.set(m.id, m);

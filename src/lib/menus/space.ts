@@ -1,5 +1,5 @@
 // Items of the space menu. Other tasks add items with registerSpaceItems.
-import { app, copyText, hideDirectRoom, markRoomRead, markRoomUnread, openDetails, openEdit, requestDeleteSpace, requestLeave, selectRoom, setPrefs, setSpaceLocked } from "../state.svelte";
+import { app, copyText, hideDirectRoom, markRoomRead, markRoomUnread, openDetails, openEdit, requestDeleteSpace, requestLeave, selectRoom, setPrefs, setSpaceAnnouncementOnly, setSpaceLocked } from "../state.svelte";
 import type { RoomView } from "../types";
 import { spaceDeepLink } from "../util";
 import { shareContent } from "../calls/entry";
@@ -64,6 +64,14 @@ const coreItems: SpaceItemProvider = (r, { act, showFolders, showNotifications }
       label: r.isLocked ? "Unlock for moderators" : "Lock for moderators",
       icon: "lock",
       run: () => act(() => void setSpaceLocked(r.id, !r.isLocked)),
+    });
+  }
+  if (!r.isDirect && iAmModerator) {
+    const on = details?.isAnnouncementOnly ?? r.isAnnouncementOnly ?? false;
+    out.push({
+      label: on ? "Turn off announcement mode" : "Turn on announcement mode",
+      icon: "flag",
+      run: () => act(() => void setSpaceAnnouncementOnly(r.id, !on)),
     });
   }
   if (r.isDirect) out.push({ label: "Hide", icon: "eye-off", run: () => act(() => void hideDirectRoom(r.id, true)) });

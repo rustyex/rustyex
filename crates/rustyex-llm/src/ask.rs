@@ -231,7 +231,7 @@ mod tests {
         assert_eq!(keywords("Wer hat die Migration verschoben?"), vec!["migration", "verschob"]);
         assert!(keywords("what is it?").is_empty());
         assert_eq!(keywords("deploy deploys Deploy").len(), 1);
-        assert_eq!(keywords(&"alpha beta gamma delta epsilon zeta theta kappa lambda omega".to_string()).len(), MAX_KEYWORDS);
+        assert_eq!(keywords("alpha beta gamma delta epsilon zeta theta kappa lambda omega").len(), MAX_KEYWORDS);
     }
 
     #[test]

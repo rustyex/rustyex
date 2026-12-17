@@ -188,6 +188,18 @@ impl Engine {
         Ok(())
     }
 
+    /// Turns announcement mode of a space on or off. Only the live details show it.
+    pub async fn set_announcement_only(&self, room_id: &str, on: bool) -> Result<()> {
+        let title = self.room_view(room_id)?.title;
+        let room = self
+            .client
+            .set_room_announcement_only(room_id, &title, on)
+            .await?;
+        self.store.upsert_rooms(&[room])?;
+        self.emit(CoreEvent::RoomsChanged);
+        Ok(())
+    }
+
     /// Creates a space and adds the people. A failed invite does not undo the space.
     pub async fn create_space(&self, title: &str, emails: &[String]) -> Result<RoomView> {
         let room = self.client.create_room(title).await?;
@@ -277,6 +289,7 @@ impl Engine {
             description: room.description,
             is_direct: direct,
             is_locked: room.is_locked,
+            is_announcement_only: room.is_announcement_only,
             created: room.created,
             creator_id: room.creator_id,
             creator_name,
