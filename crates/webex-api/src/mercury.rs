@@ -48,11 +48,33 @@ fn is_message_object(activity: &Value) -> bool {
     )
 }
 
+/// Maps a typing frame. The frame shape is unconfirmed against the real service.
+/// The actor can sit in `actor.id`, `actor.entryUUID` or `actorId`. The space is `conversationId`.
+fn map_typing(data: &Value) -> Option<WebexEvent> {
+    let room = data
+        .get("conversationId")
+        .or_else(|| data.pointer("/conversation/id"))?
+        .as_str()?;
+    let actor = data
+        .pointer("/actor/entryUUID")
+        .or_else(|| data.pointer("/actor/id"))
+        .or_else(|| data.get("actorId"))?
+        .as_str()?;
+    Some(WebexEvent::Typing {
+        room_id: uuid_to_rest_id(ResourceKind::Room, room),
+        actor_uuid: actor.to_string(),
+    })
+}
+
 /// Maps one Mercury message to an event. Only ids are read.
 /// Returns `None` for messages that are not relevant.
 pub(crate) fn map_message(msg: &Value) -> Option<WebexEvent> {
     let data = msg.get("data")?;
-    if data.get("eventType")?.as_str()? != "conversation.activity" {
+    let event_type = data.get("eventType")?.as_str()?;
+    if event_type == "status.start_typing" {
+        return map_typing(data);
+    }
+    if event_type != "conversation.activity" {
         return None;
     }
     let activity = data.get("activity")?;
@@ -615,6 +637,33 @@ mod tests {
         ));
         // An acknowledge without an actor is ignored.
         assert!(map_message(&activity("acknowledge")).is_none());
+        // A typing frame without a space or an actor is ignored.
         assert!(map_message(&json!({"data": {"eventType": "status.start_typing"}})).is_none());
+        assert!(map_message(&json!({"data": {"eventType": "status.other"}})).is_none());
+    }
+
+    #[test]
+    fn maps_typing_frames() {
+        let frame = json!({"data": {
+            "eventType": "status.start_typing",
+            "conversationId": "22222222-0000-4000-8000-0123456789ab",
+            "actor": {"id": "aaaa0000-0000-4000-8000-0123456789ab"}
+        }});
+        match map_message(&frame) {
+            Some(WebexEvent::Typing { room_id, actor_uuid }) => {
+                assert_eq!(
+                    room_id,
+                    uuid_to_rest_id(ResourceKind::Room, "22222222-0000-4000-8000-0123456789ab")
+                );
+                assert_eq!(actor_uuid, "aaaa0000-0000-4000-8000-0123456789ab");
+            }
+            other => panic!("unexpected {other:?}"),
+        }
+        let alt = json!({"data": {
+            "eventType": "status.start_typing",
+            "conversationId": "22222222-0000-4000-8000-0123456789ab",
+            "actorId": "bbbb0000-0000-4000-8000-0123456789ab"
+        }});
+        assert!(matches!(map_message(&alt), Some(WebexEvent::Typing { .. })));
     }
 }

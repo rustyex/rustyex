@@ -8,6 +8,14 @@ export function mockOnCoreEvent(handler: (e: CoreEvent) => void): Promise<() => 
   listeners.add(handler);
   if (!timer) {
     setTimeout(() => emit({ kind: "connectionChanged", status: "online" }), 600);
+    // Someone types for a few seconds in a random space.
+    setInterval(() => {
+      if (!state.loggedIn) return;
+      const room = rooms[Math.floor(Math.random() * rooms.length)];
+      if (!room) return;
+      const a = authorsFor(room).filter((x) => x.id !== ME.id)[0];
+      if (a) emit({ kind: "typing", roomId: room.id, personId: a.id, name: a.name });
+    }, 12_000);
     timer = setInterval(() => {
       if (!state.loggedIn) return;
       const room = rooms[Math.floor(Math.random() * rooms.length)];

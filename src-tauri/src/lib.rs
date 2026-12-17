@@ -1,6 +1,7 @@
 //! Tauri shell. Commands here are the contract with `src/lib/api.ts`.
 
 mod audio;
+mod calendar;
 mod commands;
 mod diag;
 mod notify;
@@ -197,6 +198,9 @@ pub fn run() {
             commands::transcribe::transcript_share,
             commands::transcribe::transcript_search,
             // begin webex notes
+            commands::calendar::calendar_access,
+            commands::calendar::calendar_request_access,
+            commands::calendar::calendar_events,
             commands::webex_notes::webex_transcripts,
             commands::webex_notes::webex_transcript_read,
             commands::webex_notes::webex_summary,

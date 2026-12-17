@@ -18,6 +18,9 @@
   import { closeSplit, loadOlderSplit, openSplit, split } from "./state/split.svelte";
   import { visibleRooms } from "./state/sections.svelte";
   import { summarizeUnreadOfRoom } from "./state/llm.svelte";
+  import { typingLine } from "./state/typing.svelte";
+  import { barVisible, toggleBar, bookmarksOf } from "./state/bookmarks.svelte";
+  import BookmarksBar from "./BookmarksBar.svelte";
 
   /** secondary marks the right pane of the split view. It has its own tab and its own loading state. */
   let { room, secondary = false, onclose }: { room: RoomView; secondary?: boolean; onclose?: () => void } = $props();
@@ -26,6 +29,8 @@
   let composer = $state<Composer>();
   // Height of the floating composer. The message list pads its end by this much.
   let dockH = $state(0);
+  // Height of the bookmarks bar under the header. The message list pads its start by this much.
+  let barH = $state(0);
   export function focusComposer() { composer?.focus(); }
 
   const messages = $derived(app.messages[room.id] ?? []);
@@ -73,7 +78,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<section class="pane" class:secondary style:--list-top="var(--header-h)" style:--list-bottom="{dockH}px" aria-label="Conversation" ondragover={dragover} ondragleave={(e) => { if (e.currentTarget === e.target) dragFiles = false; }} ondrop={drop}>
+<section class="pane" class:secondary style:--list-top="calc(var(--header-h) + {barH}px)" style:--list-bottom="{dockH}px" aria-label="Conversation" ondragover={dragover} ondragleave={(e) => { if (e.currentTarget === e.target) dragFiles = false; }} ondrop={drop}>
   <header class="glass bar">
     <span class="av"><PersonLink person={room.isDirect ? refFromRoom(room) : null} kind="avatar"><Avatar name={room.title} id={room.id} src={room.avatar} square={!room.isDirect} size={36} status={room.isDirect ? statusOf(room.personId) : null} /></PersonLink></span>
     <div class="titles">
@@ -101,6 +106,9 @@
         <Dropdown items={switchItems} label="Change the space of this pane" icon="columns" />
         <button class="icon-btn" onclick={onclose ?? closeSplit} aria-label="Close split view" title="Close split view"><Icon name="close" /></button>
       {/if}
+      {#if tab === "messages" && bookmarksOf(room.id).length === 0}
+        <button class="icon-btn" onclick={() => toggleBar(room.id)} aria-label="Bookmarks" title="Show the bookmarks bar" aria-pressed={barVisible(room.id)}><Icon name="link" /></button>
+      {/if}
       {#if room.unreadCount > 0}
         <button class="icon-btn" onclick={() => void summarizeUnreadOfRoom(room)} aria-label="Summarize unread" title="Summarize unread messages on this Mac"><Icon name="sparkles" /></button>
       {/if}
@@ -109,6 +117,7 @@
   </header>
 
   {#if tab === "messages"}
+    <div class="bm glass" bind:clientHeight={barH}>{#if barVisible(room.id)}<BookmarksBar roomId={room.id} />{/if}</div>
     <MessageList
       {messages}
       scopeKey={room.id}
@@ -120,7 +129,10 @@
       showContext={app.settings.showThreadReplies}
       unreadCount={room.unreadCount > room.threadUnread ? room.unreadCount - room.threadUnread : undefined}
     />
-    <div class="dock" bind:clientHeight={dockH}><Composer bind:this={composer} roomId={room.id} placeholder="Message {room.title}" /></div>
+    <div class="dock" bind:clientHeight={dockH}>
+      {#if typingLine(room.id)}<p class="typing muted" role="status" aria-live="polite">{typingLine(room.id)}…</p>{/if}
+      <Composer bind:this={composer} roomId={room.id} placeholder="Message {room.title}" />
+    </div>
     {#if dragFiles}<div class="drop" aria-hidden="true">Drop files to attach</div>{/if}
   {:else if tab === "people"}
     <PeopleTab {room} />
@@ -135,6 +147,8 @@
   header { grid-row: 1; grid-column: 1; z-index: 3; display: flex; align-items: center; gap: var(--s3); padding: 0 var(--s3) 0 var(--pad); height: var(--header-h); border-bottom: 1px solid; }
   .pane > :global(.wrap) { grid-row: 1 / -1; grid-column: 1; }
   .dock { grid-row: 3; grid-column: 1; z-index: 2; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--bg) 55%, transparent) 45%); }
+  .bm { position: absolute; z-index: 2; top: var(--header-h); left: 0; right: 0; }
+  .typing { margin: 0; padding: 0 var(--pad) var(--s1); font-size: 12px; }
   .titles { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 40px; line-height: 1.25; }
   h1 { margin: 0; font-size: 15px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .team { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

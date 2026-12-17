@@ -65,6 +65,9 @@ All screenshots show demo mode with fake data.
 - A menu bar item with the unread count and the next meeting. Its menu has Open, Join, New message, a Quiet hours switch and Quit.
 - A global shortcut that brings rustyex to the front and opens the command palette. The default is Cmd+Shift+Space. Change it in Settings, General.
 - Presence of your contacts and your own availability with a duration.
+- A line under the message list that shows who types. rustyex receives typing events and never sends them.
+- Name suggestion in direct spaces. After Hi, Hello or Hallo, Tab adds the first name of the other person.
+- A bookmarks bar for each space. You keep links under the header. They stay on your Mac.
 - A command palette and keyboard shortcuts.
 - A split view to read two spaces side by side. Open it from the space menu, the command palette or Cmd+Backslash. Each pane has its own header, messages and composer. You can drag the divider, and the app remembers the split.
 - Undo send. A new text message waits a few seconds in the outbox. You can change the delay or turn it off in Settings.
@@ -78,6 +81,7 @@ All screenshots show demo mode with fake data.
 - Webex transcripts and AI summaries for past meetings. They show in the Recordings tab and in the Transcript and summary action of a meeting. They need optional scopes. See the login steps.
 - A reminder one minute before a meeting. Focus the window within 10 seconds to join in rustyex.
 - Join, Meet and Start meeting open the meeting in the Webex app.
+- Meetings from your Mac calendar. After you agree, rustyex finds Webex, Zoom, Teams and Google Meet links in your events and adds a Join button. It reads the calendar on your Mac only.
 - Video and audio calls inside the app, with lobby admit and a live transcript. These need the Webex SDK, which you can install in Settings, Meetings.
 - Video backgrounds with blur and images, in the pre-join preview and in calls. They use the Cisco SDK effect. The effect loads its model from models.intelligence.webex.com with the user's access token, as the official Webex app does.
 - A Calling view with a dial pad and call history. It runs on mock data for now, because the Webex Calling SDK is not added yet.

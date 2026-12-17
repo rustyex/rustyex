@@ -6,6 +6,7 @@ import { refreshRooms, jumpToMessage, selection } from "./rooms.svelte";
 import { joinMeetingLink } from "../calls/entry";
 import { refreshCallToken } from "../calls/service.svelte";
 import { removeMessage, applyUpdate, addMessage } from "./messages.svelte";
+import { clearTyper, noteTyping } from "./typing.svelte";
 
 /** Writes a line to ~/Library/Logs/rustyex/ui.log. Does nothing outside Tauri. */
 function uiLog(msg: string) {
@@ -39,6 +40,7 @@ export function handleEvent(e: CoreEvent) {
     case "messageAdded": {
       const m = e.message;
       addMessage(m);
+      clearTyper(m.roomId, m.authorId);
       const room = app.rooms.find((r) => r.id === m.roomId);
       if (!room) { void refreshRooms(); break; }
       if (!m.isMine && !m.parentId) {
@@ -60,6 +62,9 @@ export function handleEvent(e: CoreEvent) {
     case "connectionChanged":
       app.conn = e.status;
       uiLog("conn " + e.status);
+      break;
+    case "typing":
+      noteTyping(e.roomId, e.personId, e.name);
       break;
     case "tokenRefreshed":
       void refreshCallToken();

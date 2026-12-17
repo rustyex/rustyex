@@ -17,6 +17,9 @@
   import WebexNotes from "./WebexNotes.svelte";
   import { meetingRange, transcriptMatchesMeeting } from "./webexNotes";
   import PersonalRoomCard from "./PersonalRoomCard.svelte";
+  import { cal, calendarEvents, disableCalendar, enableCalendar, openCalendarSettings, refreshCalendar } from "./state/calendar.svelte";
+  import { accessProblem, PROVIDER_LABEL } from "./state/calendarMeetings";
+  import type { CalendarEvent } from "./types";
   import { formatGroupDay, formatTime, dayKey } from "./util";
   import { dialogViews } from "./views";
   import {
@@ -43,6 +46,7 @@
     if (q.has("transcripts")) section = "transcripts";
     if (q.has("week")) setMode("week");
     if (q.has("meetingForm")) openSchedule();
+    void refreshCalendar();
     return () => clearInterval(t);
   });
 
@@ -58,6 +62,17 @@
     }
     return [...map.values()];
   });
+
+  const calGroups = $derived.by(() => {
+    const map = new Map<string, { label: string; items: CalendarEvent[] }>();
+    for (const e of calendarEvents()) {
+      const k = dayKey(e.start);
+      if (!map.has(k)) map.set(k, { label: formatGroupDay(e.start), items: [] });
+      map.get(k)!.items.push(e);
+    }
+    return [...map.values()];
+  });
+  const calProblem = $derived(accessProblem(cal.access));
 
   function minutes(m: MeetingView): string {
     const mins = Math.round((new Date(m.end).getTime() - new Date(m.start).getTime()) / 60_000);
@@ -213,6 +228,56 @@
         {/each}
       </ul>
     {/each}
+    <h2>Mac calendar</h2>
+    {#if !cal.enabled}
+      <div class="calbox">
+        <p>Show meetings from your Mac calendar. rustyex finds Webex, Zoom, Teams and Google Meet links and adds a Join button. It reads your calendar on this Mac only and sends nothing away.</p>
+        <button class="btn primary" onclick={() => void enableCalendar()} disabled={cal.loading}>Show my calendar</button>
+      </div>
+    {:else if calProblem}
+      <div class="calbox">
+        <p>{calProblem}</p>
+        <span class="row">
+          {#if cal.access === "denied"}<button class="btn" onclick={() => void openCalendarSettings()}>Open System Settings</button>{/if}
+          <button class="btn ghost" onclick={() => void refreshCalendar()}>Check again</button>
+          <button class="btn ghost" onclick={disableCalendar}>Turn off</button>
+        </span>
+      </div>
+    {:else if cal.access === "notDetermined"}
+      <div class="calbox">
+        <p>rustyex needs your permission to read the calendar.</p>
+        <span class="row">
+          <button class="btn primary" onclick={() => void enableCalendar()} disabled={cal.loading}>Allow calendar access</button>
+          <button class="btn ghost" onclick={disableCalendar}>Turn off</button>
+        </span>
+      </div>
+    {:else if cal.loading && calGroups.length === 0}
+      <p class="muted center">Loading...</p>
+    {:else if calGroups.length === 0}
+      <p class="muted">No calendar events with a meeting link in the next 7 days.</p>
+      <button class="btn ghost small" onclick={disableCalendar}>Turn off calendar meetings</button>
+    {:else}
+      {#each calGroups as g (g.label)}
+        <h2>{g.label}</h2>
+        <ul>
+          {#each g.items as e (e.id)}
+            {@const live = new Date(e.start).getTime() <= now && now < new Date(e.end).getTime()}
+            <li class:now={live} class:past={new Date(e.end).getTime() <= now}>
+              <div class="time">
+                <span class="t">{formatTime(e.start)}</span>
+                <span class="muted d">{formatTime(e.end)}</span>
+              </div>
+              <div class="info">
+                <span class="title">{e.title}{#if live} <span class="live">Now</span>{/if} <span class="rep">{PROVIDER_LABEL[e.provider]}</span></span>
+                <span class="sub muted">{e.calendar}{#if e.location} · {e.location}{/if}</span>
+              </div>
+              <button class="btn {live ? 'primary' : ''}" onclick={() => void openInBrowser(e.joinUrl)} title="Open the meeting link"><Icon name="video" size={15} /> Join</button>
+            </li>
+          {/each}
+        </ul>
+      {/each}
+      <button class="btn ghost small off" onclick={disableCalendar}>Turn off calendar meetings</button>
+    {/if}
   </div>
   {/if}
 </section>
@@ -276,6 +341,10 @@
   .seg :global(.pill-ind) { background: var(--accent-soft); }
   .seg button:not(.on):hover { background: var(--bg-hover); }
   .rep { margin-left: var(--s1); padding: 0 var(--s2); border-radius: 999px; background: var(--bg-sunken); border: 1px solid var(--border); color: var(--fg-muted); font-size: 11px; font-weight: 600; }
+  .calbox { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s3); padding: var(--s3) var(--s4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elev); }
+  .calbox p { margin: 0; color: var(--fg-muted); }
+  .calbox .row { display: flex; gap: var(--s2); flex-wrap: wrap; }
+  .off { margin-top: var(--s4); }
   .ask { margin: 0; color: var(--fg-muted); }
   .mh { padding: 4px 8px 6px; font-weight: 600; border-bottom: 1px solid var(--border); margin-bottom: 3px; }
   .weekbar { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s6); flex: none; }

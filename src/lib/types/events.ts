@@ -14,6 +14,8 @@ export type CoreEvent =
   | { kind: "readMarkerChanged"; roomId: string; messageId: string }
   /** Another client of mine read a space. The bridge reads the new marker from Webex. */
   | { kind: "readMarkerMoved"; roomId: string; messageId: string }
+  /** Someone else types in a space. The line under the message list shows the name for 10 seconds. */
+  | { kind: "typing"; roomId: string; personId: string; name: string }
   /** An OAuth refresh made a new access token. The call SDK gets it. */
   | { kind: "tokenRefreshed" }
   /** The refresh token ended. The user logs in again. */

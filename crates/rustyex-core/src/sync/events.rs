@@ -41,6 +41,12 @@ pub enum CoreEvent {
         room_id: String,
         message_id: String,
     },
+    /// Someone else types in a space. The UI shows the name for a few seconds.
+    Typing {
+        room_id: String,
+        person_id: String,
+        name: String,
+    },
     /// An OAuth refresh made a new access token. The UI passes it to the call SDK.
     TokenRefreshed,
     /// The refresh token ended or Webex rejected it. The UI asks the user to log in again.

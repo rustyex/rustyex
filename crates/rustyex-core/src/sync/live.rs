@@ -133,6 +133,31 @@ impl Engine {
                     });
                 }
             }
+            WebexEvent::Typing {
+                room_id,
+                actor_uuid,
+            } => {
+                // My own typing on another device is not shown. The UI never sends typing events.
+                let me = self.user_id().await;
+                if me
+                    .as_deref()
+                    .is_some_and(|id| person_id_has_uuid(id, &actor_uuid))
+                {
+                    return Ok(());
+                }
+                let person_id = webex_api::uuid_to_rest_id(webex_api::ResourceKind::Person, &actor_uuid);
+                if self.store.person(&person_id)?.is_none() {
+                    self.fetch_people_by_id(std::slice::from_ref(&person_id)).await?;
+                }
+                // Without a name the indicator would show nothing useful, so skip it.
+                if let Some(person) = self.store.person(&person_id)? {
+                    self.emit(CoreEvent::Typing {
+                        room_id,
+                        person_id,
+                        name: person.display_name,
+                    });
+                }
+            }
             WebexEvent::RoomUpdated { .. } => {
                 let rooms = self.client.list_rooms().await?;
                 self.store.upsert_rooms(&rooms)?;
@@ -467,6 +492,44 @@ mod tests {
             "me",
             "aaaa0000-0000-4000-8000-0123456789ab"
         ));
+    }
+
+    #[tokio::test]
+    async fn typing_event_emits_the_name_of_someone_else() {
+        let (_server, engine) = setup().await;
+        let me_id = "Y2lzY29zcGFyazovL3VzL1BFT1BMRS9hYWFhMDAwMC0wMDAwLTQwMDAtODAwMC0wMTIzNDU2Nzg5YWI";
+        let me: Person = serde_json::from_str(&format!(
+            r#"{{"id":"{me_id}","displayName":"Me","emails":["me@example.com"]}}"#
+        ))
+        .unwrap();
+        engine.store.set_me(&me).unwrap();
+        let other_uuid = "bbbb0000-0000-4000-8000-0123456789ab";
+        let other_id =
+            webex_api::uuid_to_rest_id(webex_api::ResourceKind::Person, other_uuid);
+        let other: Person = serde_json::from_str(&format!(
+            r#"{{"id":"{other_id}","displayName":"Bea","emails":["bea@example.com"]}}"#
+        ))
+        .unwrap();
+        engine.store.upsert_people(&[other]).unwrap();
+        let mut rx = engine.subscribe();
+        let ev = |actor: &str| WebexEvent::Typing {
+            room_id: "r".into(),
+            actor_uuid: actor.into(),
+        };
+        engine
+            .handle_event(ev("aaaa0000-0000-4000-8000-0123456789ab"))
+            .await
+            .unwrap();
+        engine.handle_event(ev(other_uuid)).await.unwrap();
+        assert_eq!(
+            rx.recv().await.unwrap(),
+            CoreEvent::Typing {
+                room_id: "r".into(),
+                person_id: other_id,
+                name: "Bea".into()
+            }
+        );
+        assert!(rx.try_recv().is_err());
     }
 
     #[tokio::test]

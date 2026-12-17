@@ -25,6 +25,7 @@ import { llmMock } from "./llm";
 import { sdkMock } from "./sdk";
 import { exportMock } from "./export";
 import { shellMock } from "./shell";
+import { calendarMock } from "./calendar";
 
 export const mockApi: Api = {
   ...sessionMock,
@@ -52,6 +53,7 @@ export const mockApi: Api = {
   ...sdkMock,
   ...exportMock,
   ...shellMock,
+  ...calendarMock,
 };
 
 export { mockOnCoreEvent } from "./events";

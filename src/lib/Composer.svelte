@@ -13,6 +13,7 @@
   import { loadDrafts, persistDraft, sendLater } from "./state/drafts.svelte";
   import { sendHeld } from "./state/outbox.svelte";
   import { shouldHold, undoDelay } from "./state/undoSend";
+  import { suggestName } from "./nameSuggest";
 
   let { roomId, parentId = null, placeholder = "Write a message" }: { roomId: string; parentId?: string | null; placeholder?: string } = $props();
 
@@ -211,6 +212,16 @@
     return list;
   });
 
+  // Name suggestion. In a direct space, "Hi " offers the first name of the other person. Tab adds it.
+  const nameRest = $derived(room?.isDirect && !parentId ? suggestName(text, room.title) : null);
+
+  function acceptName() {
+    if (!el || !nameRest) return;
+    app.drafts[key] = text + nameRest;
+    const pos = text.length + nameRest.length;
+    tick().then(() => { el?.focus(); el?.setSelectionRange(pos, pos); });
+  }
+
   function updateMention() {
     if (!el) return;
     const caret = el.selectionStart ?? 0;
@@ -331,6 +342,11 @@
       if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); pickMention(candidates[mentionIndex]); return; }
       if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); mentionStart = -1; return; }
     }
+    if (e.key === "Tab" && !e.shiftKey && !mod && nameRest && el && el.selectionStart === text.length && el.selectionEnd === text.length) {
+      e.preventDefault();
+      acceptName();
+      return;
+    }
     if (mod && e.key.toLowerCase() === "b") { e.preventDefault(); wrap("**", "**", "bold"); return; }
     if (mod && e.key.toLowerCase() === "i") { e.preventDefault(); wrap("*", "*", "italic"); return; }
     if (mod && e.shiftKey && e.key.toLowerCase() === "c") { e.preventDefault(); codeBlock(); return; }
@@ -397,6 +413,8 @@
       onblur={() => setTimeout(() => (mentionStart = -1), 150)}
       {onpaste}
     ></textarea>
+
+    {#if nameRest}<div class="namehint muted" role="status">Press <kbd>Tab</kbd> to add {text.slice(text.lastIndexOf(" ") + 1) + nameRest}</div>{/if}
 
     <div class="toolbar" role="toolbar" aria-label="Formatting">
       <button type="button" class="icon-btn sm" onclick={() => wrap("**", "**", "bold")} aria-label="Bold" title="Bold (Cmd+B)"><Icon name="bold" size={15} /></button>
@@ -468,6 +486,7 @@
   .toolbar { display: flex; align-items: center; gap: 2px; padding: var(--s1) var(--s2) var(--s2); }
   .sep { width: 1px; height: 16px; background: var(--border); margin: 0 var(--s1); }
   .grow { flex: 1; }
+  .namehint { padding: 0 var(--s3) var(--s1); font-size: 12px; }
   .hint { font-size: 11px; margin-right: var(--s1); white-space: nowrap; }
   @container (max-width: 420px) { .hint { display: none; } }
   .sendgroup { display: inline-flex; gap: 1px; }

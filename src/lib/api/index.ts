@@ -25,6 +25,7 @@ import { llmApi } from "./llm";
 import { sdkApi } from "./sdk";
 import { exportApi } from "./export";
 import { shellApi } from "./shell";
+import { calendarApi } from "./calendar";
 import { mockApi } from "../mock";
 import { isTauri } from "./tauri";
 
@@ -54,6 +55,7 @@ const real = {
   ...sdkApi,
   ...exportApi,
   ...shellApi,
+  ...calendarApi,
 };
 
 export type Api = typeof real;

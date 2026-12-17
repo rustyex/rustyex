@@ -15,6 +15,7 @@ use uuid::Uuid;
 pub enum ResourceKind {
     Message,
     Room,
+    Person,
 }
 
 impl ResourceKind {
@@ -22,6 +23,7 @@ impl ResourceKind {
         match self {
             ResourceKind::Message => "MESSAGE",
             ResourceKind::Room => "ROOM",
+            ResourceKind::Person => "PEOPLE",
         }
     }
 }

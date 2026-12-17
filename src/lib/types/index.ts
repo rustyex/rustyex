@@ -7,6 +7,7 @@ export type * from "./people";
 export type * from "./search";
 export type * from "./files";
 export type * from "./meetings";
+export type * from "./calendar";
 export type * from "./events";
 export type * from "./reactions";
 export type * from "./saved";

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Meetings from the Mac calendar. The Meetings view has a Mac calendar section. After you agree, rustyex reads your calendar through EventKit and lists events with a Webex, Zoom, Teams or Google Meet link. The Join button opens the link. A denied permission shows a hint and a button for System Settings. Events that match a Webex meeting of your account show only once. The events stay on this Mac.
+- Space bookmarks. The link button in the space header opens a bar under the header. You can add, edit, remove and reorder links per space. They stay on this Mac.
+- Name suggestion. In a direct space, Hi, Hello or Hallo and a space shows the first name of the other person. Tab adds it.
+- Typing indicator. The line Name is typing shows under the message list for 10 seconds. rustyex reads typing events from Mercury and does not send them. The frame shape is untested against the real service.
+
+## Unreleased
+
 - Local summaries. The Summarize button on a saved transcript writes a short summary, decisions and action items with owners, and saves them as Markdown next to the transcript. The Summarize unread button in the space header and in the Inbox summarizes the cached unread messages. The text streams in and you can cancel. A local language model does the work. Nothing leaves the Mac.
 - The language model is Qwen3 4B in GGUF Q4_K_M, about 2.5 GB, licensed under Apache-2.0. The app downloads it only after you click Download in Settings, Advanced. The file is pinned to one revision and checked with SHA-256. The runtime is llama.cpp with Metal through the new crate rustyex-llm.
 - Live captions. The Captions button in the call controls shows the last two lines of the local transcript over the video, with the speaker name. Without a running transcription it asks for consent first, then starts one that you can stop later.

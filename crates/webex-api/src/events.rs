@@ -33,6 +33,12 @@ pub enum WebexEvent {
         message_id: String,
         room_id: String,
     },
+    /// Someone types in a space. `actor_uuid` is the raw person uuid from the frame.
+    /// The frame shape is unconfirmed. The caller compares the uuid with its own user.
+    Typing {
+        room_id: String,
+        actor_uuid: String,
+    },
     /// Rooms changed, for example a new room or a new member.
     RoomUpdated {
         room_id: String,

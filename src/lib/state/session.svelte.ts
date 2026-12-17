@@ -71,6 +71,7 @@ async function demoHooks() {
   if (q.get("search")) { app.searchSeed = q.get("search")!; openSearch(); }
   if (q.get("palette")) { app.paletteSeed = q.get("palette")!; openPalette(); }
   if (q.get("select")) await selectRoom(q.get("select")!);
+  if (q.get("typing") && app.selectedId) handleEvent({ kind: "typing", roomId: app.selectedId, personId: "u-demo", name: "Jordan Lee" });
   if (q.get("tab") === "people") app.tab = "people";
   if (q.get("profile")) app.profile = { id: q.get("profile"), name: "", email: null, avatar: null };
   if (q.get("personal") === "1") openPersonalRoom();
