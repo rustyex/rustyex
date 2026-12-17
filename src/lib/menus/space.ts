@@ -5,6 +5,7 @@ import { spaceDeepLink } from "../util";
 import { shareContent } from "../calls/entry";
 import { scheduleForRoom } from "../state/meetings.svelte";
 import { openSplit } from "../state/split.svelte";
+import { exportSpace, openJumpToDate } from "../state/spaceTools.svelte";
 import { personalRoomItems } from "../personalRoom.svelte";
 import type { MenuItem } from "./types";
 
@@ -38,6 +39,9 @@ const coreItems: SpaceItemProvider = (r, { act, showFolders, showNotifications }
     { label: "Open in split view", icon: "columns", disabled: r.id === app.selectedId, run: () => act(() => openSplit(r.id)) },
     { label: "Copy space link", icon: "link", sep: true, run: () => act(() => void copyText(spaceDeepLink(r.id))) },
     { label: "Copy space ID", icon: "copy", run: () => act(() => void copyText(r.id)) },
+    { label: "Jump to date", icon: "calendar", sep: true, run: () => act(() => openJumpToDate(r.id)) },
+    { label: "Export as Markdown", icon: "download", run: () => act(() => void exportSpace(r, "md")) },
+    { label: "Export as JSON", icon: "download", run: () => act(() => void exportSpace(r, "json")) },
   ];
   // The meeting values come from the live details. The row stays off until they load or when the space has none.
   const link = details?.meetingLink;

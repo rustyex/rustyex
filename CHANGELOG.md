@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Undo send. A new text message waits 5 seconds in the outbox and a toast offers Undo. Undo puts the text back into the composer. Settings, Messaging sets the delay. 0 turns it off. Messages with files go out at once.
+- Copy link in the message menu copies the quoted text and the space link. Webex documents no link to a single message.
+- Jump to date in the space menu loads older messages until it reaches the day and scrolls there.
+- Export as Markdown or JSON in the space menu writes the cached messages with a save dialog. Files stay as links.
+
+## Unreleased
+
 - The default build loads the Webex SDK from a file that you install. Settings, Meetings shows the version and size, with the buttons "Check again" and "Remove". Calls, video backgrounds and the extended Webex features then work like in the bundled build. The app reads the file through the Tauri asset protocol with a scope of one file. See docs/SDK.md.
 
 ## Unreleased

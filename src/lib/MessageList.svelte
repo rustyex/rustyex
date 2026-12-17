@@ -10,6 +10,7 @@
   import Menu from "./Menu.svelte";
   import QuickReactions from "./addons/QuickReactions.svelte";
   import type { MenuItem } from "./menus/types";
+  import { messageLinkText } from "./state/messageLink";
   import { refFromMessage, showProfile } from "./personActions";
   import PersonDots from "./PersonDots.svelte";
   import Avatar from "./Avatar.svelte";
@@ -18,7 +19,7 @@
   import FileAttachment from "./FileAttachment.svelte";
   import ThreadCard from "./ThreadCard.svelte";
   import { addons } from "./addons";
-  import { formatClock, formatDay, formatTime, formatWhen, openExternal, plainText } from "./util";
+  import { formatClock, formatDay, formatTime, formatWhen, openExternal, plainText, spaceDeepLink } from "./util";
   import { buildRows, firstUnreadId } from "./timeline";
 
   // Unread counts of the rooms that are not open. selectRoom clears the count of the open room at once,
@@ -279,7 +280,10 @@
         { label: "Read later", icon: "bookmark", run: () => act(() => void readLater(m)) },
       ];
     }
-    const out: MenuItem[] = [{ label: "Quote", icon: "quote", run: () => act(() => quoteInto(scopeKey, m.text)) }];
+    const out: MenuItem[] = [
+      { label: "Quote", icon: "quote", run: () => act(() => quoteInto(scopeKey, m.text)) },
+      { label: "Copy link", icon: "link", run: () => act(() => void copyText(messageLinkText(spaceDeepLink(m.roomId), m.text))) },
+    ];
     if (m.isMine) {
       out.push(
         { label: "Edit", icon: "edit", run: () => act(() => void startEdit(m)) },

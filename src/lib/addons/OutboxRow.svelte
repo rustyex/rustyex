@@ -3,13 +3,14 @@
   // makes, whose id starts with "outbox:". Real messages show nothing.
   import type { AddonProps } from "./index";
   import Icon from "../Icon.svelte";
-  import { cancelOutbox, outbox, outboxLabel, sendOutboxNow } from "../state/outbox.svelte";
+  import { cancelOutbox, held, outbox, outboxLabel, sendOutboxNow } from "../state/outbox.svelte";
 
   let props: AddonProps = $props();
   const id = $derived(props.message.id.startsWith("outbox:") ? props.message.id.slice(7) : null);
   const item = $derived(id ? (outbox.items.find((i) => i.id === id) ?? null) : null);
   const failed = $derived(item?.state === "failed");
-  const scheduled = $derived(item?.state === "scheduled");
+  const isHeld = $derived(item ? !!held[item.id] : false);
+  const scheduled = $derived(item?.state === "scheduled" && !isHeld);
 </script>
 
 {#if item}

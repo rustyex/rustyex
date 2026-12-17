@@ -57,9 +57,9 @@ This is a short summary. The full matrix is in docs/DESIGN.md.
 
 | ID | Feature | Seen in | Access | AI | Value | Effort | Notes and source |
 |---|---|---|---|---|---|---|---|
-| G05 | Undo send with a short delay | idea for rustyex | local only | none | Medium | Low | The outbox already queues messages. Hold each message for a few seconds before the send. |
-| G06 | Copy link to a message | Webex, Slack, Teams | REST, check | none | Medium | Low | DESIGN.md lists it as MSG-14. The link needs the decoded room and message ids. No Webex help page found for the link format. |
-| G09 | Jump to a date in a space | Slack | local only | none | Medium | Low | The SQLite cache holds the history. Offline search already exists. |
+| G05 | Undo send with a short delay | idea for rustyex | local only | none | Medium | Low | The outbox already queues messages. Hold each message for a few seconds before the send. Status: done. New text messages wait in the outbox for 5 seconds. Settings, Messaging sets the delay. 0 turns it off. |
+| G06 | Copy link to a message | Webex, Slack, Teams | REST, check | none | Medium | Low | DESIGN.md lists it as MSG-14. The link needs the decoded room and message ids. No Webex help page found for the link format. Status: done with a fallback. Webex documents no link to a single message, so Copy link copies the quoted text and the space link. |
+| G09 | Jump to a date in a space | Slack | local only | none | Medium | Low | The SQLite cache holds the history. Offline search already exists. Status: done. The space menu has Jump to date. |
 | G13 | Pin messages and a banner message | Webex | SDK only, local fallback | none | Medium | Medium | Webex pins are shared and list by pin date. See https://help.webex.com/en-us/article/p0bsf3/Webex-App-|-Pin-messages-in-a-space. No public REST endpoint found, check. A local pin list is possible but others do not see it. |
 | G14 | Message translation per message and live translation per space | Webex, Teams | local only | local translation model | Medium | Medium | Webex translates per message and per space. See https://help.webex.com/article/38383eb/Webex-App-%7C-Translate-messages-in-a-space. Teams has inline translation. See https://www.ghacks.net/inline-message-translation-microsoft-teams/ |
 | G15 | Rewrite a draft with AI | Webex | local only | local language model | Medium | Medium | Webex fixes spelling, style and tone. See https://help.webex.com/en-us/article/7bgx73/Webex-App-%7C-Rewrite-your-messages-with-AI-Assistant. Needs the runtime of G11. |
@@ -108,7 +108,7 @@ This is a short summary. The full matrix is in docs/DESIGN.md.
 |---|---|---|---|---|---|---|---|
 | G02 | Quiet hours schedule | Webex | local only | none | High | Low | Webex mutes notifications and calls on chosen days and times. See https://help.webex.com/article/ng7w8cj. rustyex has Do Not Disturb. A schedule adds a timer and a day grid. Webex cannot sync it, because the setting has no public API. |
 | G07 | Menu bar item with next meeting and unread count | idea for rustyex | local only | none | Medium | Low | Tauri has a tray API. The data exists in the meetings and unread state. |
-| G08 | Export a space to Markdown or JSON | idea for rustyex | local only | none | Medium | Low | The cache has the history. Files stay as links. |
+| G08 | Export a space to Markdown or JSON | idea for rustyex | local only | none | Medium | Low | The cache has the history. Files stay as links. Status: done. The space menu exports Markdown or JSON from the cache. |
 | G10 | Global hotkey for quick switch and quick compose | Slack, Teams | local only | none | Medium | Low | The command palette exists. Add a system wide shortcut that opens it. |
 | G34 | Inline reply from a notification | Slack, Teams, Webex | local only | none | Medium | Medium | macOS supports reply actions on notifications. Needs the Tauri notification plugin or a small native layer. |
 | G35 | Share extension for files and text | Webex | local only | none | Medium | Medium | DESIGN.md row MOB-01. Needs a native macOS target. |

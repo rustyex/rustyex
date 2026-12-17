@@ -114,7 +114,7 @@ export const app: AppState = $state({
   threadsLoading: false,
   settings: {
     theme: "system", palette: "copper", density: "comfortable", sendOnEnter: true, oauthClientId: null, oauthClientSecret: null, bridge: true, notifications: true, inAppCalls: true,
-    showThreadReplies: false, groupMinutes: 5, timeFormat: "system", micDeviceId: null, cameraDeviceId: null, speakerDeviceId: null, fontSize: 14, zoom: 1,
+    showThreadReplies: false, groupMinutes: 5, undoSendSeconds: 5, timeFormat: "system", micDeviceId: null, cameraDeviceId: null, speakerDeviceId: null, fontSize: 14, zoom: 1,
   },
   conn: "connecting",
   sessionEnded: false,
@@ -159,11 +159,12 @@ function loadJson<T>(key: string, fallback: T): T {
 // ---------- toasts ----------
 
 let toastId = 1;
-export function notify(text: string, action?: ToastAction) {
+export function notify(text: string, action?: ToastAction): number {
   const id = toastId++;
   app.toasts.push({ id, text, action });
   if (app.toasts.length > 4) app.toasts.shift();
   setTimeout(() => dismissToast(id), action ? 12_000 : 6_000);
+  return id;
 }
 /** A toast with several buttons. It stays longer, so there is time to choose. */
 export function notifyActions(text: string, actions: ToastAction[]) {

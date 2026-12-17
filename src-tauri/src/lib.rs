@@ -88,6 +88,10 @@ pub fn run() {
             commands::messages::delete_message,
             commands::messages::mentions,
             // end messages
+            // begin export
+            commands::export::export_messages,
+            commands::export::save_text_file,
+            // end export
             // begin people
             commands::people::search_people,
             commands::people::person_profile,

@@ -31,6 +31,7 @@
   import CreateSpaceDialog from "./lib/CreateSpaceDialog.svelte";
   import DirectDialog from "./lib/DirectDialog.svelte";
   import RenameDialog from "./lib/RenameDialog.svelte";
+  import JumpToDateDialog from "./lib/JumpToDateDialog.svelte";
   import ConfirmDialog from "./lib/ConfirmDialog.svelte";
   import FileViewer from "./lib/viewer/FileViewer.svelte";
   import Toasts from "./lib/Toasts.svelte";
@@ -296,6 +297,7 @@
   <CreateSpaceDialog />
   <DirectDialog />
   <RenameDialog />
+  <JumpToDateDialog />
   <ConfirmDialog />
   <FileViewer />
   <IncomingDialog />

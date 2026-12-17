@@ -30,6 +30,9 @@ pub struct Settings {
     /// Messages of one author closer together than this many minutes share one header.
     /// 0 means always. Then only another author starts a new group.
     pub group_minutes: u32,
+    /// Seconds that rustyex holds a new text message before it sends it. The user can undo
+    /// during this time. 0 turns the hold off.
+    pub undo_send_seconds: u32,
     /// Clock format. "system" follows the OS locale. "12h" or "24h" force one.
     pub time_format: String,
     /// Last microphone, camera and speaker. None means the system default.
@@ -65,6 +68,7 @@ impl Default for Settings {
             in_app_calls: true,
             show_thread_replies: false,
             group_minutes: 5,
+            undo_send_seconds: 5,
             time_format: "system".into(),
             mic_device_id: None,
             camera_device_id: None,
@@ -153,6 +157,7 @@ mod tests {
         assert!(loaded.in_app_calls);
         assert!(!loaded.show_thread_replies);
         assert_eq!(loaded.group_minutes, 5);
+        assert_eq!(loaded.undo_send_seconds, 5);
         assert_eq!(loaded.mic_device_id, None);
         assert_eq!(loaded.font_size, 14);
         assert!(loaded.bridge);

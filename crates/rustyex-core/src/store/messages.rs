@@ -256,6 +256,19 @@ impl Store {
         Ok(out)
     }
 
+    /// Every cached message of a room, replies included, oldest first. Used by the export.
+    pub fn all_messages(&self, room_id: &str) -> Result<Vec<MessageView>> {
+        let conn = self.lock();
+        let sql = format!(
+            "SELECT {MSG_COLS} FROM {MSG_FROM} WHERE m.room_id = ?1 ORDER BY m.created ASC, m.id ASC"
+        );
+        let mut st = conn.prepare(&sql)?;
+        let rows = st.query_map([room_id], msg_from_row)?;
+        let mut out: Vec<MessageView> = rows.collect::<rusqlite::Result<_>>()?;
+        decorate(&conn, &mut out)?;
+        Ok(out)
+    }
+
     /// Replies to one parent message, oldest first.
     pub fn thread(&self, parent_id: &str) -> Result<Vec<MessageView>> {
         let conn = self.lock();
@@ -431,6 +444,25 @@ mod tests {
         assert_eq!(v[2].text, "");
         assert!(v[2].is_mine);
         assert_eq!(v[2].files, vec!["https://f/1".to_string()]);
+    }
+
+    #[test]
+    fn all_messages_has_replies_and_other_rooms_stay_out() {
+        let s = store();
+        let mut reply = msg("m2", "r1", "bob", "reply", 2);
+        reply.parent_id = Some("m1".into());
+        s.upsert_messages(&[
+            msg("m3", "r1", "bob", "later", 3),
+            msg("m1", "r1", "bob", "first", 1),
+            reply,
+            msg("x1", "r2", "bob", "other room", 1),
+        ])
+        .unwrap();
+        let v = s.all_messages("r1").unwrap();
+        let ids: Vec<&str> = v.iter().map(|m| m.id.as_str()).collect();
+        assert_eq!(ids, ["m1", "m2", "m3"]);
+        assert_eq!(v[1].parent_id.as_deref(), Some("m1"));
+        assert!(s.all_messages("none").unwrap().is_empty());
     }
 
     #[test]

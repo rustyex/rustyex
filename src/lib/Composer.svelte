@@ -11,6 +11,8 @@
   import { preloadEmoji } from "./emoji/data";
   import { downloadGif, type GifItem } from "./emoji/gif";
   import { loadDrafts, persistDraft, sendLater } from "./state/drafts.svelte";
+  import { sendHeld } from "./state/outbox.svelte";
+  import { shouldHold, undoDelay } from "./state/undoSend";
 
   let { roomId, parentId = null, placeholder = "Write a message" }: { roomId: string; parentId?: string | null; placeholder?: string } = $props();
 
@@ -135,7 +137,10 @@
       if (!uploads) { sending = false; return; }
       ok = await sendFiles(roomId, uploads, body, parentId);
     } else {
-      ok = await send(roomId, body, parentId);
+      // The outbox holds a text message for the undo delay. 0 sends at once.
+      const secs = undoDelay(app.settings.undoSendSeconds);
+      const raw = text;
+      ok = shouldHold(secs, false) ? await sendHeld(roomId, body, parentId, secs, { key, text: raw }) : await send(roomId, body, parentId);
     }
     await finish(ok);
   }

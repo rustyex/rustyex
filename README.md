@@ -64,6 +64,8 @@ All screenshots show demo mode with fake data.
 - Presence of your contacts and your own availability with a duration.
 - A command palette and keyboard shortcuts.
 - A split view to read two spaces side by side. Open it from the space menu, the command palette or Cmd+Backslash. Each pane has its own header, messages and composer. You can drag the divider, and the app remembers the split.
+- Undo send. A new text message waits a few seconds in the outbox. You can change the delay or turn it off in Settings.
+- Copy link in the message menu, jump to a date, and export of a space to Markdown or JSON from the space menu.
 - A profile card on every name and avatar, with personal room, local time, manager and location.
 
 ### Meetings and calls

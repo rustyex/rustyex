@@ -10,6 +10,7 @@
   import BackgroundPicker from "./calls/background/BackgroundPicker.svelte";
   import { SDK_DOCS_URL, inAppCallsAvailable } from "./calls/availability";
   import SdkSettings from "./calls/SdkSettings.svelte";
+  import { undoDelay } from "./state/undoSend";
 
   // fontSize and zoom are extra settings keys. A null font size follows the density.
   const ext = $derived(app.settings as typeof app.settings & { fontSize?: number | null; zoom?: number; giphyApiKey?: string | null });
@@ -175,6 +176,16 @@
             <small class="muted">Replies also appear in the main timeline, with a line that opens the thread.</small>
           </span>
         </label>
+        <div class="row">
+          <label for="set-undo">Undo send delay</label>
+          <select id="set-undo" value={String(undoDelay(app.settings.undoSendSeconds))} onchange={(e) => updateSettings({ undoSendSeconds: Number(e.currentTarget.value) })}>
+            <option value="0">Off</option>
+            <option value="3">3 seconds</option>
+            <option value="5">5 seconds</option>
+            <option value="10">10 seconds</option>
+            <option value="30">30 seconds</option>
+          </select>
+        </div>
         <div class="row">
           <label for="set-group">Group messages within</label>
           <select id="set-group" value={String(app.settings.groupMinutes)} onchange={(e) => updateSettings({ groupMinutes: Number(e.currentTarget.value) })}>

@@ -17,6 +17,8 @@ export interface Settings {
   showThreadReplies: boolean;
   /** Messages of one author closer together than this many minutes share one header. 0 means always. */
   groupMinutes: number;
+  /** Seconds that a new text message waits in the outbox so that the user can undo. 0 turns it off. Missing means 5. */
+  undoSendSeconds?: number;
   /** Clock format. "system" follows the OS locale. "12h" or "24h" force one. */
   timeFormat: "system" | "12h" | "24h" | string;
   /** Last devices. null or missing means the system default. */
