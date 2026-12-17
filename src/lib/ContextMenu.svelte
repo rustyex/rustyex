@@ -2,6 +2,7 @@
   import { app, folderNames, loadDetails, setPrefs } from "./state.svelte";
   import { spaceMenuItems } from "./menus/space";
   import Icon from "./Icon.svelte";
+  import { displayTitle } from "./state/spaceTitle";
   import Menu from "./Menu.svelte";
   import { notifyLevelOf, setNotifyLevel } from "./state/prefs.svelte";
   import type { NotifyLevel } from "./types";
@@ -34,7 +35,7 @@
 </script>
 
 {#if menu && room}
-  <Menu {items} x={menu.x} y={menu.y} label="Actions for {room.title}" onclose={close} focusKey={view} rows={view === "main" ? items.length : view === "notify" ? 5 : view === "summary" ? 5 : folderNames().length + 4} panel={view === "folder" ? folderPanel : view === "notify" ? notifyPanel : view === "summary" ? summaryPanel : undefined} />
+  <Menu {items} x={menu.x} y={menu.y} label="Actions for {displayTitle(room)}" onclose={close} focusKey={view} rows={view === "main" ? items.length : view === "notify" ? 5 : view === "summary" ? 5 : folderNames().length + 4} panel={view === "folder" ? folderPanel : view === "notify" ? notifyPanel : view === "summary" ? summaryPanel : undefined} />
 {/if}
 
 {#snippet summaryPanel()}

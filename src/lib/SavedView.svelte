@@ -3,6 +3,7 @@
   // The Saved view (S10). Three tabs: flags, reminders and read later.
   import { onMount } from "svelte";
   import Icon from "./Icon.svelte";
+  import { roomLabel } from "./state/roomLabel.svelte";
   import type { SavedItem, SavedKind } from "./types";
   import { formatWhen } from "./util";
   import { loadSaved, openSaved, remindAt, remindPresets, saved, savedOf, unsave } from "./state/saved.svelte";
@@ -55,7 +56,7 @@
           <button class="open" onclick={() => openSaved(i)} aria-label="Open message from {i.authorName ?? 'unknown'}">
             <span class="top">
               <span class="who">{i.authorName ?? "Unknown"}</span>
-              {#if i.roomTitle}<span class="muted">in {i.roomTitle}</span>{/if}
+              {#if i.roomTitle}<span class="muted">in {roomLabel(i.roomId, i.roomTitle)}</span>{/if}
               <span class="when muted">{when(i)}</span>
             </span>
             <span class="snip">{i.deleted ? "Message deleted" : i.text || "Attachment"}</span>

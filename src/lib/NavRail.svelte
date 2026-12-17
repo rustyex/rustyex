@@ -35,20 +35,20 @@
   <div class="items">
     {#each items as it (it.view)}
       {@const n = badgeFor(it.view)}
-      <button class="item" class:active={app.view === it.view} aria-current={app.view === it.view ? "page" : undefined} onclick={() => setView(it.view)} title={it.label}>
+      <button class="item" class:active={app.view === it.view} aria-current={app.view === it.view ? "page" : undefined} onclick={() => setView(it.view)} aria-label={it.label}>
         <span class="ico">
           <Icon name={it.icon} size={20} />
           {#if n > 0}<span class="badge" aria-label="{n} new">{n > 99 ? "99+" : n}</span>{/if}
         </span>
-        <span class="lbl">{it.label}</span>
+        <span class="lbl" aria-hidden="true">{it.label}</span>
       </button>
     {/each}
   </div>
 
   <div class="bottom">
-    <button class="item" onclick={() => openDialog("settings")} title="Settings">
+    <button class="item" onclick={() => openDialog("settings")} aria-label="Settings">
       <span class="ico"><Icon name="settings" size={20} /></span>
-      <span class="lbl">Settings</span>
+      <span class="lbl" aria-hidden="true">Settings</span>
     </button>
     {#if app.conn !== "online"}<span class="conn" title={connLabel}><span class="dot {app.conn}" role="img" aria-label={connLabel}></span></span>{/if}
   </div>
@@ -61,11 +61,14 @@
   .me :global(.me-btn:hover) { filter: brightness(1.08); }
   .items { display: flex; flex-direction: column; gap: var(--s1); flex: 1; width: 100%; padding: 0 4px; }
   .bottom { display: flex; flex-direction: column; align-items: center; gap: var(--s2); width: 100%; padding: 0 var(--s1); }
-  .item { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 0 8px; overflow: visible; border-radius: var(--radius-glass); color: var(--fg-muted); transition: background 0.15s, color 0.15s, box-shadow 0.15s; }
+  .item { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 auto; overflow: visible; border-radius: var(--radius-glass); color: var(--fg-muted); transition: background 0.15s, color 0.15s, box-shadow 0.15s; }
   .item:hover { background: var(--bg-hover); color: var(--fg); }
   .item.active { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 1px 0 var(--glass-rim-hi), inset 0 0 12px var(--glass-glow), 0 1px 3px light-dark(rgba(60, 32, 12, 0.12), rgba(0, 0, 0, 0.4)), var(--accent-glow); }
   .ico { position: relative; display: grid; place-items: center; width: 32px; height: 28px; }
-  .lbl { max-width: 100%; font-size: 10px; font-weight: 500; line-height: 1.3; letter-spacing: -0.2px; white-space: nowrap; }
+  /* The label shows as a tooltip next to the icon on hover and keyboard focus. */
+  .lbl { position: absolute; left: calc(100% + 10px); top: 50%; z-index: 50; padding: 4px 9px; border-radius: 7px; background: var(--bg-elev); color: var(--fg); border: 1px solid var(--glass-border); box-shadow: 0 4px 14px light-dark(rgba(60, 32, 12, 0.16), rgba(0, 0, 0, 0.45)); font-size: 12px; font-weight: 500; line-height: 1.3; white-space: nowrap; pointer-events: none; opacity: 0; transform: translate(-4px, -50%); transition: opacity 0.12s, transform 0.12s; }
+  .item:hover .lbl, .item:focus-visible .lbl { opacity: 1; transform: translate(0, -50%); transition-delay: 0.15s; }
+  @media (prefers-reduced-motion: reduce) { .lbl { transition: none; transform: translate(0, -50%); } }
   .badge { position: absolute; top: -2px; right: -6px; display: inline-grid; place-items: center; line-height: 1; text-box: trim-both cap alphabetic; font-variant-numeric: tabular-nums; box-sizing: border-box; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px; background: var(--danger); color: var(--danger-fg); font-size: 10px; font-weight: 700; }
   .conn { display: inline-flex; padding: var(--s1); }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fg-muted); }

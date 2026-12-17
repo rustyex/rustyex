@@ -81,6 +81,8 @@ export const ROOM_DEFS: Omit<RoomView, "lastActivity" | "unreadCount" | "lastMes
   { id: "r-12", title: "Book club", isDirect: false, teamId: null, teamName: null, pinned: false, muted: true, folder: null, avatar: null },
   { id: "r-13", title: "Office Berlin", isDirect: false, teamId: null, teamName: null, pinned: false, muted: false, folder: null, avatar: null },
   { id: "r-14", title: "Lunch crew", isDirect: false, teamId: null, teamName: null, pinned: false, muted: false, folder: null, avatar: null },
+  { id: "r-15", title: "Design", isDirect: false, teamId: "t-3", teamName: "Design", pinned: false, muted: false, folder: null, avatar: null },
+  { id: "r-16", title: "Design crits", isDirect: false, teamId: "t-3", teamName: "Design", pinned: false, muted: false, folder: null, avatar: null },
 ];
 
 export function rng(seed: number) {

@@ -4,12 +4,14 @@
   import { messagePerson, refFromPerson } from "./personActions";
   import { createPeopleSearch, PEOPLE_EMPTY_TEXT, PEOPLE_MIN_CHARS } from "./peopleSearch.svelte";
   import type { PersonView } from "./types";
+  import TeamIcon from "./TeamIcon.svelte";
+  import { displayTitle } from "./state/spaceTitle";
   import PersonResult from "./PersonResult.svelte";
   import { DEFAULT_HOTKEY, hotkeySymbols } from "./hotkey";
 
   const hotkeyKeys = $derived(hotkeySymbols(app.settings.globalHotkey ?? DEFAULT_HOTKEY));
 
-  interface Item { id: string; title: string; hint?: string; kind: "Action" | "Room"; run: () => void }
+  interface Item { id: string; title: string; hint?: string; team?: { id: string | null; name: string }; kind: "Action" | "Room"; run: () => void }
 
   let query = $state("");
   let active = $state(0);
@@ -32,7 +34,7 @@
     const all: Item[] = [
       ...actions().map((a): Item => ({ ...a, kind: "Action" })),
       ...app.rooms.map((r): Item => ({
-        id: "room-" + r.id, title: r.title, kind: "Room",
+        id: "room-" + r.id, title: displayTitle(r), kind: "Room", team: r.teamId ? { id: r.teamId, name: r.teamName ?? "" } : undefined,
         hint: r.unreadCount > 0 ? r.unreadCount + " unread" : r.teamName ?? (r.isDirect ? "Direct" : ""),
         run: () => void selectRoom(r.id),
       })),
@@ -91,6 +93,7 @@
           <li id="cmd-{i}" role="option" aria-selected={i === active}>
             <button class:active={i === active} tabindex="-1" onclick={() => run(it)} onpointermove={() => (active = i)}>
               <span class="kind muted">{it.kind}</span>
+              {#if it.team}<TeamIcon name={it.team.name} id={it.team.id} size={16} />{/if}
               <span class="t">{it.title}</span>
               {#if it.hint}<span class="hint muted">{it.hint}</span>{/if}
             </button>
@@ -117,7 +120,7 @@
   .panel { width: min(640px, 92vw); max-height: 64vh; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-glass-lg); overflow: hidden; }
   input { margin: 10px; }
   ul { list-style: none; margin: 0; padding: 0 4px 4px; overflow-y: auto; }
-  li button { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 5px 8px; border-radius: 10px; }
+  li button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 5px 8px; border-radius: 10px; }
   li button.active { background: var(--bg-active); }
   .kind { width: 44px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
   .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

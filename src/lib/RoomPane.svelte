@@ -8,6 +8,8 @@
   import type { RoomView } from "./types";
   import type { IconName } from "./Icon.svelte";
   import Avatar from "./Avatar.svelte";
+  import TeamIcon from "./TeamIcon.svelte";
+  import { displayTitle } from "./state/spaceTitle";
   import PersonLink from "./PersonLink.svelte";
   import { refFromRoom } from "./personActions";
   import Icon from "./Icon.svelte";
@@ -87,10 +89,10 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <section class="pane" class:secondary style:--list-top="calc(var(--header-h) + {barH}px)" style:--list-bottom="{dockH}px" aria-label="Conversation" ondragover={dragover} ondragleave={(e) => { if (e.currentTarget === e.target) dragFiles = false; }} ondrop={drop}>
   <header class="glass bar" class:scrolled>
-    <span class="av"><PersonLink person={room.isDirect ? refFromRoom(room) : null} kind="avatar"><Avatar name={room.title} id={room.id} src={room.avatar} square={!room.isDirect} size={36} status={room.isDirect ? statusOf(room.personId) : null} /></PersonLink></span>
+    <span class="av"><PersonLink person={room.isDirect ? refFromRoom(room) : null} kind="avatar"><Avatar name={displayTitle(room)} id={room.id} src={room.avatar} square={!room.isDirect} size={36} status={room.isDirect ? statusOf(room.personId) : null} /></PersonLink></span>
     <div class="titles">
-      <h1><PersonLink person={room.isDirect ? refFromRoom(room) : null}>{room.title}</PersonLink></h1>
-      {#if subtitle}<span class="team muted" title={subtitle}>{subtitle}</span>{/if}
+      <h1><PersonLink person={room.isDirect ? refFromRoom(room) : null}>{displayTitle(room)}</PersonLink></h1>
+      {#if subtitle}<span class="team muted" title={subtitle}>{#if room.teamId}<TeamIcon name={room.teamName} id={room.teamId} size={14} />{/if}<span class="tt">{subtitle}</span></span>{/if}
     </div>
     <div class="tabs" role="tablist" aria-label="Room sections" use:slidePill>
       {#each tabs as t (t.id)}
@@ -164,7 +166,8 @@
   .typing { margin: 0; padding: 0 var(--pad) var(--s1); font-size: 12px; }
   .titles { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 40px; line-height: 1.25; }
   h1 { margin: 0; font-size: 15px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .team { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .team { font-size: 12px; display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .team .tt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tabs { display: flex; align-items: center; gap: 2px; margin-left: var(--s2); padding: 3px; border: 1px solid var(--glass-border); border-radius: 999px; background: color-mix(in srgb, var(--bg-sunken) 70%, transparent); flex: none; }
   .tab { position: relative; height: 28px; padding: 0 var(--s3); border-radius: 999px; color: var(--fg-muted); font-weight: 500; transition: color 0.12s, background 0.15s, box-shadow 0.15s; }
   .tab:hover { color: var(--fg); }

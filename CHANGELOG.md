@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Team spaces. The default space of a team has the team name as its title in the API. rustyex shows it as General in the room list, the space header, the palette, search, the inbox and notifications, and sorts it first in its team. Team headers in the room list, the space header and the palette show a small rounded team icon with the team initials in a color from the team id. The mock data has the team Design with such a space.
+
 - Layout polish. The rail and the room list are one glass surface that runs the full window height, under the window buttons. The top bar covers only the content column. The hard lines between rail, room list, top bar and content are gone, and the tone of each surface sets them apart. The room list is 30 px wider by default.
 - Room list. The Messaging title is gone. The first row has a compact segmented control for All, Unread, Direct and Spaces, a filter icon that opens the name field, the new button and the sort button. Rows have more air and a 36 px avatar. Preview text is smaller. Section headers are small plain labels without counts. Unread badges are smaller and have no shadow.
 - Space header. It shows a soft shadow only while messages scroll under it. Audio drop in, the bookmarks bar and the summaries moved into the space menu. The header keeps the tabs and Meet.

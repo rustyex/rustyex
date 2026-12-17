@@ -1,6 +1,7 @@
 import { api } from "../api";
 import type { CoreEvent } from "../types";
 import { app, notify } from "./core.svelte";
+import { displayTitle } from "./spaceTitle";
 import { loadMentions } from "./views.svelte";
 import { refreshRooms, jumpToMessage, selection } from "./rooms.svelte";
 import { joinMeetingLink } from "../calls/entry";
@@ -26,7 +27,7 @@ async function openMessage(roomId: string, messageId: string) {
   }
   if (!room) { notify("That space is no longer available."); return; }
   if (app.selectedId !== roomId && Date.now() - selection.at < JUMP_GUARD_MS) {
-    const title = room.title;
+    const title = displayTitle(room);
     notify("New message in " + title, { label: "Open", run: () => void jumpToMessage(roomId, messageId) });
     return;
   }

@@ -3,11 +3,12 @@ import { app } from "./core.svelte";
 import type { Chip } from "./core.svelte";
 import { allFolders, chipMatches } from "./filters";
 import { filters } from "./filters.svelte";
+import { generalFirst } from "./spaceTitle";
 import { DEFAULT_SORT, roomSortOf, sortRooms, type RoomSort } from "./roomSort";
 
 // ---------- sections ----------
 
-export interface RoomGroup { title: string; rooms: RoomView[] }
+export interface RoomGroup { title: string; rooms: RoomView[]; teamId?: string }
 export interface Section { key: string; title: string; groups: RoomGroup[]; count: number }
 
 export function matchesChip(r: RoomView, chip: Chip): boolean {
@@ -48,7 +49,7 @@ export function buildSections(rooms: RoomView[], filter: string, chip: Chip = "a
   const defs: Section[] = [
     { key: "pinned", title: "Pinned", groups: [{ title: "", rooms: pinned }], count: pinned.length },
     { key: "folders", title: "Folders", groups: folderGroups, count: foldered.length },
-    { key: "teams", title: "Teams", groups: group(teamRooms, (r) => r.teamName ?? "Team"), count: teamRooms.length },
+    { key: "teams", title: "Teams", groups: group(teamRooms, (r) => r.teamName ?? "Team").map((g) => ({ ...g, rooms: generalFirst(g.rooms), teamId: g.rooms[0]?.teamId ?? undefined })), count: teamRooms.length },
     { key: "chats", title: chatsTitle, groups: [{ title: "", rooms: chats }], count: chats.length },
   ];
   return defs.filter((s) => s.count > 0 || (s.key === "folders" && s.groups.length > 0));

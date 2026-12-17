@@ -2,6 +2,7 @@
   import { app, clock, jumpToMessage, loadThreads } from "./state.svelte";
   import type { ThreadView } from "./types";
   import Avatar from "./Avatar.svelte";
+  import { roomLabel } from "./state/roomLabel.svelte";
   import PersonLink from "./PersonLink.svelte";
   import { refFromMessage } from "./personActions";
   import { formatRelative, plainText } from "./util";
@@ -29,7 +30,7 @@
         <li>
           <button class="item" class:unread={unread > 0} onclick={() => open(t)}>
             <span class="top">
-              <span class="room">{t.roomTitle}</span>
+              <span class="room">{roomLabel(t.parent.roomId, t.roomTitle)}</span>
               {#if unread > 0}<span class="new">{unread} new</span>{/if}
               <span class="when muted">{formatRelative(t.lastActivity, clock.now)}</span>
             </span>

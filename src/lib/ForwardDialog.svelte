@@ -16,6 +16,8 @@
   import Modal from "./Modal.svelte";
   import PersonPicker from "./PersonPicker.svelte";
   import Avatar from "./Avatar.svelte";
+  import { roomLabel } from "./state/roomLabel.svelte";
+  import { displayTitle } from "./state/spaceTitle";
 
   type Target = { kind: "room"; id: string; name: string } | { kind: "person"; email: string; name: string };
 
@@ -26,10 +28,10 @@
 
   const spaces = $derived.by(() => {
     const q = filter.trim().toLowerCase();
-    return app.rooms.filter((r) => !q || r.title.toLowerCase().includes(q)).slice(0, 60);
+    return app.rooms.filter((r) => !q || displayTitle(r).toLowerCase().includes(q) || r.title.toLowerCase().includes(q)).slice(0, 60);
   });
   const fileCount = $derived(source?.files.length ?? 0);
-  const roomTitle = $derived(app.rooms.find((r) => r.id === source?.roomId)?.title ?? "this space");
+  const roomTitle = $derived(roomLabel(source?.roomId) || "this space");
 
   // Reset the form each time the dialog opens for a new message.
   $effect(() => {
@@ -84,9 +86,9 @@
         <ul class="spaces" aria-label="Spaces">
           {#each spaces as r (r.id)}
             <li>
-              <button type="button" class="row" onclick={() => (target = { kind: "room", id: r.id, name: r.title })}>
-                <Avatar name={r.title} id={r.id} src={r.avatar} size={24} />
-                <span class="t">{r.title}</span>
+              <button type="button" class="row" onclick={() => (target = { kind: "room", id: r.id, name: displayTitle(r) })}>
+                <Avatar name={displayTitle(r)} id={r.id} src={r.avatar} size={24} />
+                <span class="t">{displayTitle(r)}</span>
               </button>
             </li>
           {:else}

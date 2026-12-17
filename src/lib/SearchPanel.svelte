@@ -2,6 +2,8 @@
   import { tick, untrack } from "svelte";
   import { api } from "./api";
   import { app, jumpToMessage, notify } from "./state.svelte";
+  import { roomLabel } from "./state/roomLabel.svelte";
+  import { displayTitle } from "./state/spaceTitle";
   import { messagePerson, refFromMessage, refFromPerson } from "./personActions";
   import PersonLink from "./PersonLink.svelte";
   import { createPeopleSearch, PEOPLE_MIN_CHARS } from "./peopleSearch.svelte";
@@ -41,8 +43,8 @@
     ...files.map((file): Entry => ({ kind: "file", file })),
     ...transcripts.map((hit): Entry => ({ kind: "transcript", hit })),
   ]);
-  const roomList = $derived([...app.rooms].sort((a, b) => a.title.localeCompare(b.title)));
-  const roomName = $derived(filters.roomId ? (app.rooms.find((r) => r.id === filters.roomId)?.title ?? "Space") : "");
+  const roomList = $derived([...app.rooms].sort((a, b) => displayTitle(a).localeCompare(displayTitle(b))));
+  const roomName = $derived(filters.roomId ? (roomLabel(filters.roomId) || "Space") : "");
   const monthFmt = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
 
   function current(): SearchFilters {
@@ -212,7 +214,7 @@
             <select id="filter-in" bind:value={filters.roomId} onchange={run} aria-label="In space">
               <option value={null}>Any space</option>
               {#if app.selectedId}<option value={app.selectedId}>This space</option>{/if}
-              {#each roomList as r (r.id)}<option value={r.id}>{r.title}</option>{/each}
+              {#each roomList as r (r.id)}<option value={r.id}>{displayTitle(r)}</option>{/each}
             </select>
             <button onclick={() => clearFilter("in")}>Clear</button>
           {:else}
@@ -234,7 +236,7 @@
           {@const i = people.length + j}
           <li id="hit-{i}" role="option" aria-selected={i === active}>
             <button class:active={i === active} onclick={() => open(hit)} onpointermove={() => (active = i)} tabindex="-1">
-              <span class="meta"><strong>{hit.roomTitle}</strong> <span class="muted"><PersonLink person={refFromMessage(hit.message)}>{hit.message.authorName}</PersonLink>, {formatDay(hit.message.created)} {formatTime(hit.message.created)}</span></span>
+              <span class="meta"><strong>{roomLabel(hit.message.roomId, hit.roomTitle)}</strong> <span class="muted"><PersonLink person={refFromMessage(hit.message)}>{hit.message.authorName}</PersonLink>, {formatDay(hit.message.created)} {formatTime(hit.message.created)}</span></span>
               <span class="snip">{plainText(hit.snippet)}</span>
             </button>
           </li>
@@ -245,7 +247,7 @@
           <li id="hit-{i}" role="option" aria-selected={i === active}>
             <button class:active={i === active} onclick={() => choose({ kind: "file", file })} onpointermove={() => (active = i)} tabindex="-1">
               <span class="meta"><strong>{file.name || "File"}</strong> <span class="muted">{formatBytes(file.size)}</span></span>
-              <span class="snip muted">{file.roomTitle}, {formatDay(file.created)} {formatTime(file.created)}</span>
+              <span class="snip muted">{roomLabel(file.roomId, file.roomTitle)}, {formatDay(file.created)} {formatTime(file.created)}</span>
             </button>
           </li>
         {/each}

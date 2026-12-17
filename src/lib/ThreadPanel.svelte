@@ -3,9 +3,10 @@
   import MessageList from "./MessageList.svelte";
   import Composer from "./Composer.svelte";
   import Icon from "./Icon.svelte";
+  import { roomLabel } from "./state/roomLabel.svelte";
   import { summarizeThread } from "./state/llm.svelte";
 
-  const spaceTitle = $derived(app.rooms.find((r) => r.id === app.thread?.roomId)?.title ?? "Thread");
+  const spaceTitle = $derived(roomLabel(app.thread?.roomId) || "Thread");
 
   let composer = $state<Composer>();
   export function focus() { composer?.focus(); }

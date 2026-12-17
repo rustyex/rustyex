@@ -6,6 +6,8 @@
   import type { RoomView } from "./types";
   import Icon from "./Icon.svelte";
   import Avatar from "./Avatar.svelte";
+  import TeamIcon from "./TeamIcon.svelte";
+  import { displayTitle } from "./state/spaceTitle";
   import PersonLink from "./PersonLink.svelte";
   import Dropdown from "./Dropdown.svelte";
   import { slidePill } from "./pill";
@@ -273,7 +275,7 @@
                 </div>
               {/if}
               {#if g.rooms.length === 0}<p class="emptyf">Empty. Use Move to folder on a space.</p>{/if}
-            {:else if g.title}<div class="group">{g.title}</div>{/if}
+            {:else if g.title}<div class="group" class:team={!!g.teamId}>{#if g.teamId}<TeamIcon name={g.title} id={g.teamId} size={18} />{/if}<span class="gname">{g.title}</span></div>{/if}
             {#each g.rooms as room (room.id)}
               <div
                 class="rowwrap"
@@ -294,10 +296,10 @@
                 onpointerdown={(e) => dragDown(e, room, g.rooms)}
                 onkeydown={(e) => rowKey(e, room, g.rooms)}
               >
-                <PersonLink person={room.isDirect ? refFromRoom(room) : null} kind="avatar" roomId={room.id}><Avatar name={room.title} id={room.id} src={room.avatar} square={!room.isDirect} status={room.isDirect ? statusOf(room.personId) : null} /></PersonLink>
+                <PersonLink person={room.isDirect ? refFromRoom(room) : null} kind="avatar" roomId={room.id}><Avatar name={displayTitle(room)} id={room.id} src={room.avatar} square={!room.isDirect} status={room.isDirect ? statusOf(room.personId) : null} /></PersonLink>
                 <span class="main">
                   <span class="line1">
-                    <span class="title">{room.title}</span>
+                    <span class="title">{displayTitle(room)}</span>
                     {#if room.isLocked}<span class="flag" title="Moderated"><Icon name="lock" size={11} /></span>{/if}
                     {#if room.pinned && section.key !== "pinned"}<span class="flag" title="Pinned"><Icon name="pin" size={11} /></span>{/if}
                     {#if room.muted}<span class="flag" title="Muted"><Icon name="bell-off" size={11} /></span>{/if}
@@ -314,7 +316,7 @@
                   </span>
                 </span>
               </button>
-              <button class="icon-btn sm rowdots" type="button" aria-label="Actions for {room.title}" title="Actions" aria-haspopup="menu" onclick={(e) => dots(e, room)}><Icon name="more" size={15} /></button>
+              <button class="icon-btn sm rowdots" type="button" aria-label="Actions for {displayTitle(room)}" title="Actions" aria-haspopup="menu" onclick={(e) => dots(e, room)}><Icon name="more" size={15} /></button>
               </div>
             {/each}
           {/each}
@@ -370,6 +372,8 @@
   .chev { display: inline-flex; opacity: 0; transition: transform 0.12s, opacity 0.12s; }
   .chev.open { transform: rotate(90deg); }
   .head:hover .chev, .head:focus-visible .chev { opacity: 1; }
+  .group.team { display: flex; align-items: center; gap: 7px; }
+  .group.team .gname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .group { padding: var(--s2) var(--s3) 2px var(--s3); font-size: 11.5px; color: var(--fg-muted); font-weight: 500; }
   .rowwrap { position: relative; }
   .rowwrap.dragging { opacity: 0.5; }

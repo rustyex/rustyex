@@ -1,5 +1,6 @@
 // Pure logic of the unified unread inbox. The state is in inbox.svelte.ts.
 import type { MessageView, RoomView } from "../types";
+import { displayTitle } from "./spaceTitle";
 
 /** One unread message with the space it belongs to. */
 export interface InboxItem {
@@ -23,7 +24,7 @@ export function unreadOf(room: RoomView, messages: MessageView[]): InboxItem[] {
   const n = Math.min(unreadTopLevel(room), PER_ROOM);
   if (n === 0) return [];
   const others = messages.filter((m) => !m.parentId && !m.isMine);
-  return others.slice(-n).map((message) => ({ message, roomId: room.id, roomTitle: room.title, isDirect: room.isDirect, mentionsMe: message.mentionsMe }));
+  return others.slice(-n).map((message) => ({ message, roomId: room.id, roomTitle: displayTitle(room), isDirect: room.isDirect, mentionsMe: message.mentionsMe }));
 }
 
 /** Newest first. */
