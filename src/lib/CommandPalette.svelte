@@ -114,10 +114,10 @@
 
 <style>
   .backdrop { position: fixed; inset: 0; z-index: 40; background: var(--overlay); display: flex; justify-content: center; align-items: flex-start; padding-top: 14vh; }
-  .panel { width: min(640px, 92vw); max-height: 64vh; display: flex; flex-direction: column; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow); overflow: hidden; }
+  .panel { width: min(640px, 92vw); max-height: 64vh; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-glass-lg); overflow: hidden; }
   input { margin: 10px; }
   ul { list-style: none; margin: 0; padding: 0 4px 4px; overflow-y: auto; }
-  li button { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 5px 8px; border-radius: var(--radius); }
+  li button { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 5px 8px; border-radius: 10px; }
   li button.active { background: var(--bg-active); }
   .kind { width: 44px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
   .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

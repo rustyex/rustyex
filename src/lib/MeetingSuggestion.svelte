@@ -23,6 +23,6 @@
 {/if}
 
 <style>
-  .offer { display: flex; align-items: center; gap: var(--s2); margin: var(--s2) var(--pad) 0; padding: var(--s2) var(--s3); border-radius: var(--radius); font-size: 13px; }
+  .offer { display: flex; align-items: center; gap: var(--s2); margin: var(--s2) var(--pad) 0; padding: var(--s2) var(--s3); border-radius: var(--radius-glass); font-size: 13px; }
   .txt { flex: 1; min-width: 0; color: var(--fg-muted); }
 </style>

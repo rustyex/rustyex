@@ -65,6 +65,8 @@ async function startCalling() {
 async function demoHooks() {
   const q = new URLSearchParams(location.search);
   if (q.get("colors")) await updateSettings({ palette: q.get("colors")! });
+  if (q.get("transparency") === "reduced") await updateSettings({ reduceTransparency: true });
+  if (q.has("vibrancy")) await updateSettings({ windowVibrancy: true });
   if (q.get("view") === "threads") setView("threads");
   if (q.get("view") === "meetings") setView("meetings");
   if (q.get("view") === "saved") setView("saved");

@@ -195,7 +195,7 @@
 
 <style>
   .backdrop { position: fixed; inset: 0; z-index: 50; }
-  .picker { position: absolute; z-index: 51; bottom: calc(100% + var(--s2)); left: var(--s2); width: 346px; height: 400px; display: flex; flex-direction: column; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); animation: pop 0.1s ease-out; }
+  .picker { position: absolute; z-index: 51; bottom: calc(100% + var(--s2)); left: var(--s2); width: 346px; height: 400px; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-glass); animation: pop 0.1s ease-out; }
   .top { position: relative; display: flex; gap: var(--s2); align-items: center; padding: var(--s2); }
   .q { flex: 1; min-width: 0; }
   .tone-btn { flex: none; width: 32px; height: 32px; display: grid; place-items: center; font-size: 18px; border-radius: var(--radius-sm); }

@@ -46,7 +46,7 @@
 <style>
   .backdrop { position: fixed; inset: 0; z-index: 70; background: var(--overlay); display: grid; place-items: center; animation: fade 0.12s ease-out; }
   .backdrop.anchored { background: transparent; }
-  .dlg { max-height: 88vh; display: flex; flex-direction: column; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow); animation: pop 0.14s ease-out; }
+  .dlg { max-height: 88vh; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-glass-lg); animation: pop 0.18s cubic-bezier(0.32, 0.72, 0, 1); }
   header { display: flex; align-items: center; justify-content: space-between; padding: var(--s4) var(--s5) var(--s2); }
   h2 { margin: 0; font-size: 16px; font-weight: 650; }
   .content { padding: var(--s2) var(--s5) var(--s4); overflow-y: auto; display: flex; flex-direction: column; gap: var(--s3); }

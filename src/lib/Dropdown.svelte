@@ -58,13 +58,13 @@
   .backdrop { position: fixed; inset: 0; z-index: 50; }
   .menu {
     position: absolute; z-index: 51; min-width: 200px; padding: var(--s1);
-    background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius);
-    box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 1px; animation: pop 0.1s ease-out;
+    border: 1px solid var(--border); border-radius: var(--radius-glass);
+    display: flex; flex-direction: column; gap: 1px; animation: pop 0.1s ease-out;
   }
   .down-right { top: calc(100% + 4px); right: 0; }
   .down-left { top: calc(100% + 4px); left: 0; }
   .right { left: calc(100% + 8px); top: 0; }
-  button[role="menuitem"] { display: flex; align-items: center; gap: var(--s2); padding: 6px var(--s2); border-radius: var(--radius-sm); white-space: nowrap; }
+  button[role="menuitem"] { display: flex; align-items: center; gap: var(--s2); padding: 6px var(--s2); border-radius: 8px; white-space: nowrap; }
   button[role="menuitem"]:hover:not(:disabled), button[role="menuitem"]:focus-visible { background: var(--bg-hover); }
   button[role="menuitem"]:disabled { opacity: 0.45; cursor: default; }
   button.danger { color: var(--danger); }

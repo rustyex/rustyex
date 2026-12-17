@@ -69,8 +69,8 @@
 
 <style>
   .backdrop { position: fixed; inset: 0; z-index: 50; }
-  .menu { position: fixed; z-index: 51; padding: 4px; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 1px; animation: pop 0.1s ease-out; }
-  .menu :global(button) { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 5px; text-align: left; }
+  .menu { position: fixed; z-index: 51; padding: 5px; border: 1px solid var(--border); border-radius: var(--radius-glass); display: flex; flex-direction: column; gap: 1px; animation: pop 0.1s ease-out; }
+  .menu :global(button) { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; text-align: left; }
   .menu :global(button:hover:not(:disabled)), .menu :global(button:focus-visible) { background: var(--bg-hover); }
   .menu :global(button.danger) { color: var(--danger); }
   .menu :global(button:disabled) { opacity: 0.45; }

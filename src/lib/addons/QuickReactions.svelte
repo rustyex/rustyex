@@ -24,7 +24,7 @@
 
 <style>
   .scrim { position: fixed; inset: 0; z-index: 50; background: none; border: 0; cursor: default; }
-  .quick { position: absolute; z-index: 51; display: flex; gap: 2px; padding: var(--s1); background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow); animation: pop 0.1s ease-out; }
+  .quick { position: absolute; z-index: 51; display: flex; gap: 2px; padding: var(--s1); border: 1px solid var(--border-strong); border-radius: 999px; animation: pop 0.1s ease-out; }
   .above { bottom: calc(100% + var(--s1)); left: 0; }
   .below { top: calc(100% + var(--s1)); right: 0; }
   .quick button { width: 32px; height: 32px; display: grid; place-items: center; font-size: 18px; border-radius: var(--radius-sm); }

@@ -20,6 +20,6 @@
 
 <style>
   .toasts { position: fixed; right: var(--s4); bottom: var(--s4); z-index: 90; display: flex; flex-direction: column; gap: var(--s2); align-items: flex-end; pointer-events: none; }
-  .toast { pointer-events: auto; display: flex; align-items: center; gap: var(--s2); max-width: 420px; padding: var(--s2) var(--s2) var(--s2) var(--s3); background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow); animation: pop 0.14s ease-out; }
+  .toast { pointer-events: auto; display: flex; align-items: center; gap: var(--s2); max-width: 420px; padding: var(--s2) var(--s2) var(--s2) var(--s3); border: 1px solid var(--border-strong); border-radius: var(--radius-glass); animation: pop 0.14s ease-out; }
   .text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 </style>

@@ -1747,6 +1747,61 @@ Webex uses the same regions. It puts Calling, Contacts and Vidcast in the rail a
 - theme.css repeats the dark tokens for the system theme. A build step or a shared class removes the copy.
 - A high contrast theme is P2.
 
+### Liquid glass
+
+The look follows macOS 26 Tahoe. Floating parts are glass. Content areas stay calm and solid.
+
+Glass parts.
+- The top bar, the nav rail, the room list and the space header.
+- Menus, dropdowns, popovers, the emoji picker and the mention list.
+- The command palette, the search panel, dialogs and toasts.
+- The composer and the call controls.
+
+Solid parts.
+- The message list, file cards, the participant list and the video tiles.
+
+Material in src/styles/theme.css.
+- Every glass part has the class `glass`. The class draws the material with two pseudo-elements. Components do not draw their own background or shadow.
+- `::before` holds the blur, the sheen and the inner glow. It paints under the content. The sheen is a light gradient from the top. The glow is an inset shadow.
+- `::after` draws the rim light as a 1 px ring. It is bright on the top left and dim on the bottom right. It never covers text.
+- Bars and side panels use `glass bar`, `glass side` and `glass rail`. They sit flush with the window. They have no ring and no drop shadow.
+- Floating parts have three shadow layers in `--glass-shadow`.
+- Radius tokens are `--radius-glass` at 14 px for menus and popovers and `--radius-glass-lg` at 20 px for dialogs. The composer is 18 px. Capsules in the top bar are round.
+- Motion is short. Dialogs and menus scale in over 0.1 to 0.18 s. `prefers-reduced-motion` turns animation and transition off.
+
+Tokens.
+
+| Token | Use |
+| --- | --- |
+| `--glass-a` | Opacity of strong surfaces. 84 percent, soft 90 percent, midnight 87 percent. |
+| `--glass-a-bar` | Opacity of bars and the rail. 82 percent, soft 90 percent, midnight 87 percent. |
+| `--glass-bg`, `--glass-bg-strong` | The surface color of bars and of strong surfaces. |
+| `--glass-filter` | `blur(28px) saturate(190%)`. |
+| `--glass-sheen` | Top light gradient. |
+| `--glass-glow` | Inner glow color. |
+| `--glass-rim-hi`, `--glass-rim-lo` | Ends of the rim gradient. |
+| `--glass-border` | Border color of glass parts. |
+| `--glass-shadow` | Three layers of drop shadow. |
+
+Contrast.
+- Body text needs 4.5 to 1 over every backdrop, also pure white and pure black.
+- Muted text needs 4.5 to 1 over the page colors and a mid gray photo. It needs 3 to 1 over pure white and pure black.
+- The rail has only the page behind it. It follows the page rule.
+- src/styles/glassContrast.test.ts mixes each surface over these backdrops for the light and dark side of every color theme. A change to an opacity or a color token must keep the test green.
+- The soft theme needs the highest opacity, because its muted text has the lowest contrast.
+
+Reduce transparency.
+- Settings, Appearance has Reduce transparency. rustyex also follows `prefers-reduced-transparency` of the system and reacts when it changes.
+- Either one sets `data-transparency="reduced"` on the root. Glass parts then draw solid colors, with no blur, ring or glow, and the window material turns off.
+- `src/lib/glass.ts` holds the rule. The CSS has a media query for the first paint.
+
+Window material.
+- The window is transparent and the Tauri macOS private API is on. Settings, Appearance has Translucent window. It is off by default.
+- The material comes from `window_effects` in src-tauri/src/window.rs. It asks Tauri for `LiquidGlassRegular` first and `Sidebar` second. Tauri calls `window-vibrancy`, which adds an NSGlassEffectView behind the web view on macOS 26 and newer. Older systems get the sidebar material.
+- The web view is transparent, so the glass shows where the page has no solid color. These are the rail, the top bar and the room list. The page paints `--bg-rail` until the material is on.
+- The community plugin tauri-plugin-liquid-glass wraps the same AppKit class and adds tint and material variants. rustyex does not need them, so it does not add the plugin.
+- The material is not tested on a real macOS 26 window yet. Browser demos show a fake desktop with `?demo&vibrancy=1`. `?demo&transparency=reduced` shows the solid look.
+
 ### Components
 
 - Menus share one component with keyboard support. ContextMenu.svelte and PersonMenu.svelte merge into `Menu.svelte` with item lists from feature modules.
@@ -1807,6 +1862,7 @@ Each entry names the Webex setting, who controls it and the rustyex equivalent.
 ### Appearance
 
 - Theme with light, dark and system. rustyex has `theme`. Done.
+- Liquid glass look and Reduce transparency. rustyex has `reduceTransparency`. Done.
 - Text size. rustyex adds `fontSize`. P1.
 - Compact space list. rustyex has `density`. Done.
 - Show sections in the space list. rustyex shows folders. Done.

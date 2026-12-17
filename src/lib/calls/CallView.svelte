@@ -262,7 +262,7 @@
     {/if}
   </div>
 
-  <footer>
+  <footer class="glass bar">
     {#if menu === "react"}
       <div class="reactmenu" role="menu" aria-label="Reactions">
         {#each REACTIONS as r (r.type)}
@@ -383,7 +383,7 @@
   .st { color: var(--fg-muted); display: inline-flex; }
   .hand { color: var(--warn); display: inline-flex; }
   .handdot { position: absolute; top: 2px; left: 2px; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
-  .reactmenu { position: absolute; bottom: calc(100% + var(--s2)); left: 50%; transform: translateX(-50%); z-index: 20; display: flex; gap: var(--s1); padding: var(--s1); background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+  .reactmenu { position: absolute; bottom: calc(100% + var(--s2)); left: 50%; transform: translateX(-50%); z-index: 20; display: flex; gap: var(--s1); padding: var(--s1); background: var(--glass-sheen), var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); border: 1px solid var(--glass-border); border-radius: var(--radius-glass); box-shadow: inset 0 1px 0 var(--glass-rim-hi), var(--glass-shadow); }
   .reactmenu button { width: 40px; height: 40px; border-radius: var(--radius); font-size: 22px; line-height: 1; }
   .reactmenu button:hover { background: var(--bg-hover); }
   .floaters { position: absolute; left: var(--s4); bottom: var(--s4); z-index: 3; width: 120px; height: 60%; pointer-events: none; overflow: hidden; }
@@ -394,9 +394,9 @@
   @media (prefers-reduced-motion: reduce) { .fl { animation: none; } }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .st.off { color: var(--danger); }
-  footer { display: flex; justify-content: center; align-items: center; gap: var(--s3); padding: var(--s3); background: var(--bg); border-top: 1px solid var(--border); flex: none; }
-  .ctl { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--border-strong); background: var(--bg-elev); color: var(--fg); transition: background 0.12s, transform 0.08s; }
-  .ctl:hover:not(:disabled) { background: var(--bg-hover); }
+  footer { display: flex; justify-content: center; align-items: center; gap: var(--s3); padding: var(--s3); border-top: 1px solid var(--border); flex: none; }
+  .ctl { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--glass-border); background: var(--glass-sheen), color-mix(in srgb, var(--bg-elev) var(--glass-a), transparent); box-shadow: inset 0 1px 0 var(--glass-rim-hi), inset 0 0 14px var(--glass-glow), 0 4px 12px light-dark(rgba(60, 32, 12, 0.14), rgba(0, 0, 0, 0.4)); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); color: var(--fg); transition: background 0.15s, transform 0.12s; }
+  .ctl:hover:not(:disabled) { background: var(--glass-sheen), var(--bg-hover); }
   .ctl:active:not(:disabled) { transform: scale(0.95); }
   .ctl:disabled { opacity: 0.45; cursor: default; }
   .ctl.off { background: var(--danger); border-color: var(--danger); color: var(--danger-fg); }

@@ -57,4 +57,6 @@ export interface Settings {
   windowVibrancy?: boolean;
   /** Use the accent color of the system. Missing means off. */
   systemAccent?: boolean;
+  /** Solid surfaces instead of glass. The system setting Reduce transparency does the same. Missing means off. */
+  reduceTransparency?: boolean;
 }

@@ -77,6 +77,8 @@ pub struct Settings {
     pub window_vibrancy: bool,
     /// Use the accent color of the system instead of the color of the theme.
     pub system_accent: bool,
+    /// Solid surfaces instead of glass. The system setting Reduce transparency does the same.
+    pub reduce_transparency: bool,
 }
 
 impl Default for Settings {
@@ -115,6 +117,7 @@ impl Default for Settings {
             room_order: Vec::new(),
             window_vibrancy: false,
             system_accent: false,
+            reduce_transparency: false,
         }
     }
 }
@@ -213,6 +216,7 @@ mod tests {
         assert!(loaded.room_order.is_empty());
         assert!(!loaded.window_vibrancy);
         assert!(!loaded.system_accent);
+        assert!(!loaded.reduce_transparency);
         let dev = Settings {
             mic_device_id: Some("mic1".into()),
             camera_device_id: Some("cam1".into()),
@@ -233,6 +237,7 @@ mod tests {
             room_order: vec!["r2".into(), "r1".into()],
             window_vibrancy: true,
             system_accent: true,
+            reduce_transparency: true,
             ..Settings::default()
         };
         dev.save_to(&p).unwrap();

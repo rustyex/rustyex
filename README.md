@@ -120,7 +120,9 @@ All screenshots show demo mode with fake data.
 - Light and dark themes that follow the system.
 - Four color themes called copper, soft, midnight and catppuccin.
 - Comfortable and compact density and an adjustable text size.
-- An optional translucent sidebar with the window material of macOS, and an option to use the system accent color. Both are off by default.
+- A liquid glass look in the style of macOS 26. The top bar, rail, menus, dialogs, command palette, toasts, composer and call controls are glass. The message list stays solid.
+- Reduce transparency in Settings, Appearance. It also follows the system setting. Every surface turns solid.
+- An optional translucent window. On macOS 26 and newer it uses the Liquid Glass material of AppKit. Older versions use the sidebar material. A second option uses the system accent color. Both are off by default.
 
 ## Getting started
 

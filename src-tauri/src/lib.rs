@@ -49,6 +49,7 @@ pub fn run() {
             }
             window::set_keep_running(settings.keep_running);
             if settings.window_vibrancy
+                && !settings.reduce_transparency
                 && let Err(e) = window::set_vibrancy(app.handle(), true)
             {
                 tracing::warn!("could not set the window material: {e}");

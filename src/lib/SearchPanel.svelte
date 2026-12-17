@@ -279,7 +279,7 @@
   .modes button { padding: 2px 10px; border-radius: 999px; font-size: 12px; color: var(--fg-muted); background: transparent; border: 1px solid transparent; }
   .modes button.on { color: var(--fg); background: var(--accent-soft); border-color: var(--accent); }
   .backdrop { position: fixed; inset: 0; z-index: 40; background: var(--overlay); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; }
-  .panel { width: min(680px, 92vw); max-height: 70vh; display: flex; flex-direction: column; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow); overflow: hidden; }
+  .panel { width: min(680px, 92vw); max-height: 70vh; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-glass-lg); overflow: hidden; }
   .bar { display: flex; align-items: center; gap: 10px; padding: 10px 10px 6px; }
   .bar > input { flex: 1; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 10px 8px; border-bottom: 1px solid var(--border); }

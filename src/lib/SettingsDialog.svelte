@@ -146,11 +146,18 @@
         <label class="check">
           <input type="checkbox" checked={app.settings.windowVibrancy === true} onchange={(e) => updateSettings({ windowVibrancy: e.currentTarget.checked })} />
           <span>
-            Translucent sidebar
-            <small class="muted">Lets the desktop show through the room list, like other Mac apps. macOS turns it off when Reduce transparency is on.</small>
+            Translucent window
+            <small class="muted">Lets the desktop show through the rail, the top bar and the room list. macOS 26 and newer use Liquid Glass. Older versions use the sidebar material.</small>
           </span>
         </label>
         {/if}
+        <label class="check">
+          <input type="checkbox" checked={app.settings.reduceTransparency === true} onchange={(e) => updateSettings({ reduceTransparency: e.currentTarget.checked })} />
+          <span>
+            Reduce transparency
+            <small class="muted">Menus, dialogs and bars use solid colors. rustyex also follows the system setting with the same name.</small>
+          </span>
+        </label>
         <label class="check">
           <input type="checkbox" checked={app.settings.systemAccent === true} onchange={(e) => updateSettings({ systemAccent: e.currentTarget.checked })} />
           <span>

@@ -339,7 +339,7 @@ export const meetings: MeetingView[] = [];
   meetings.sort((a, b) => a.start.localeCompare(b.start));
 }
 
-const DEFAULT_SETTINGS: Settings = { theme: "system", palette: "copper", density: "comfortable", sendOnEnter: true, oauthClientId: null, oauthClientSecret: null, bridge: true, notifications: true, inAppCalls: true, showThreadReplies: false, groupMinutes: 5, undoSendSeconds: 5, keepRunning: true, roomSort: "activity", roomOrder: [], windowVibrancy: false, systemAccent: false, timeFormat: "system", micDeviceId: null, cameraDeviceId: null, speakerDeviceId: null, fontSize: 14, zoom: 1 };
+const DEFAULT_SETTINGS: Settings = { theme: "system", palette: "copper", density: "comfortable", sendOnEnter: true, oauthClientId: null, oauthClientSecret: null, bridge: true, notifications: true, inAppCalls: true, showThreadReplies: false, groupMinutes: 5, undoSendSeconds: 5, keepRunning: true, roomSort: "activity", roomOrder: [], windowVibrancy: false, systemAccent: false, reduceTransparency: false, timeFormat: "system", micDeviceId: null, cameraDeviceId: null, speakerDeviceId: null, fontSize: 14, zoom: 1 };
 // Open the dev server with ?demo to skip the login screen.
 export const state = { loggedIn: typeof location !== "undefined" && new URLSearchParams(location.search).has("demo"), settings: { ...DEFAULT_SETTINGS } };
 export const listeners = new Set<(e: CoreEvent) => void>();

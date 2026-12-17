@@ -517,7 +517,7 @@
   .body :global(.md.ed > :last-child) { display: inline; }
   .edited { margin-left: var(--s1); font-size: 11px; color: var(--fg-muted); font-style: italic; }
   .files { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); }
-  .actions { position: absolute; z-index: 3; right: var(--pad); top: -15px; display: flex; align-items: center; gap: 1px; padding: 2px; background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity 0.1s; }
+  .actions { position: absolute; z-index: 3; right: var(--pad); top: -15px; display: flex; align-items: center; gap: 1px; padding: 2px; border: 1px solid var(--border-strong); border-radius: 12px; opacity: 0; pointer-events: none; transition: opacity 0.1s; }
   .msg:hover .actions, .msg:focus-within .actions, .msg.demobar .actions, .actions.open { opacity: 1; pointer-events: auto; }
   .actions .anchor { position: relative; display: inline-flex; }
   .actions .flag.on { color: var(--warn); }

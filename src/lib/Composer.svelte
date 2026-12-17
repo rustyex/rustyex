@@ -568,7 +568,7 @@
 
 <style>
   .composer { container-type: inline-size; padding: var(--s2) var(--pad) var(--pad); }
-  .box { position: relative; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--bg-elev); transition: border-color 0.12s, box-shadow 0.12s; }
+  .box { position: relative; border: 1px solid var(--border-strong); border-radius: 18px; transition: border-color 0.15s, box-shadow 0.15s; }
   .box:focus-within { border-color: var(--accent) !important; box-shadow: var(--glass-edge), 0 0 0 3px var(--accent-soft), var(--glass-shadow) !important; }
   .box.drag { border-color: var(--accent); border-style: dashed; }
   textarea { display: block; width: 100%; resize: none; border: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: transparent; padding: var(--s3) var(--s3) var(--s1); line-height: 1.45; max-height: 220px; outline: none; }
@@ -589,7 +589,7 @@
   .sendgroup { display: inline-flex; gap: 1px; }
   .send { padding: 0; width: 32px; height: 28px; border-radius: var(--radius) 0 0 var(--radius); }
   .later { padding: 0; width: 22px; height: 28px; border-radius: 0 var(--radius) var(--radius) 0; }
-  .laterpop { position: absolute; right: var(--s2); bottom: calc(100% + var(--s1)); min-width: 260px; padding: var(--s1); background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); z-index: 30; animation: pop 0.1s ease-out; }
+  .laterpop { position: absolute; right: var(--s2); bottom: calc(100% + var(--s1)); min-width: 260px; padding: var(--s1); border: 1px solid var(--border); border-radius: var(--radius-glass); z-index: 30; animation: pop 0.1s ease-out; }
   .lh { padding: var(--s1) var(--s2); font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-muted); }
   .li { display: flex; justify-content: space-between; gap: var(--s4); width: 100%; padding: 6px var(--s2); border-radius: var(--radius-sm); text-align: left; }
   .li:hover, .li:focus-visible { background: var(--bg-active); }
@@ -604,7 +604,7 @@
   .ci { display: grid; place-items: center; width: 28px; height: 28px; color: var(--fg-muted); }
   .cn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cs { color: var(--fg-muted); font-size: 12px; flex: none; }
-  .mentions { list-style: none; margin: 0; padding: var(--s1); position: absolute; bottom: calc(100% + var(--s1)); left: var(--s2); min-width: 240px; max-width: 360px; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); z-index: 30; animation: pop 0.1s ease-out; }
+  .mentions { list-style: none; margin: 0; padding: var(--s1); position: absolute; bottom: calc(100% + var(--s1)); left: var(--s2); min-width: 240px; max-width: 360px; border: 1px solid var(--border); border-radius: var(--radius-glass); z-index: 30; animation: pop 0.1s ease-out; }
   .mentions button { display: flex; align-items: center; gap: var(--s2); width: 100%; padding: 4px var(--s2); border-radius: var(--radius-sm); }
   .mentions button.active { background: var(--bg-active); }
   .allav { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; }

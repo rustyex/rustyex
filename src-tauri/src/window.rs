@@ -1,5 +1,5 @@
 //! Window life cycle. Closing the window hides it, the dock icon shows it again, and the
-//! translucent sidebar material.
+//! window material.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Manager, RunEvent, Window, WindowEvent};
@@ -40,19 +40,30 @@ pub(crate) fn on_run_event(app: &AppHandle, event: &RunEvent) {
     let _ = (app, event);
 }
 
-/// Turns the sidebar material of the window on or off. The page must draw a transparent
-/// background in the areas that should show it.
+/// The window material. macOS 26 and newer get the Liquid Glass material of AppKit
+/// (NSGlassEffectView). Older versions fall back to the sidebar material. Tauri picks the
+/// first one that the system supports.
+pub(crate) fn window_effects(on: bool) -> Option<tauri::utils::config::WindowEffectsConfig> {
+    on.then(|| {
+        tauri::window::EffectsBuilder::new()
+            .effects([
+                tauri::window::Effect::LiquidGlassRegular,
+                tauri::window::Effect::Sidebar,
+            ])
+            .state(tauri::window::EffectState::FollowsWindowActiveState)
+            .build()
+    })
+}
+
+/// Turns the window material on or off. The page must draw a transparent background in
+/// the areas that should show it.
 pub(crate) fn set_vibrancy(app: &AppHandle, on: bool) -> Result<(), String> {
     let Some(window) = app.get_webview_window("main") else {
         return Ok(());
     };
-    let effects = on.then(|| {
-        tauri::window::EffectsBuilder::new()
-            .effect(tauri::window::Effect::Sidebar)
-            .state(tauri::window::EffectState::FollowsWindowActiveState)
-            .build()
-    });
-    window.set_effects(effects).map_err(|e| e.to_string())
+    window
+        .set_effects(window_effects(on))
+        .map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -64,6 +75,14 @@ mod tests {
         assert!(hides_on_close("main", true));
         assert!(!hides_on_close("main", false));
         assert!(!hides_on_close("other", true));
+    }
+
+    #[test]
+    fn material_is_glass_with_a_sidebar_fallback() {
+        use tauri::window::Effect;
+        let config = window_effects(true).expect("material on");
+        assert_eq!(config.effects, vec![Effect::LiquidGlassRegular, Effect::Sidebar]);
+        assert!(window_effects(false).is_none());
     }
 
     #[test]

@@ -61,6 +61,6 @@
   .stack :global(.wrap + .wrap) { margin-left: -4px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .scrim { position: fixed; inset: 0; z-index: 50; background: none; border: 0; cursor: default; }
-  .pop { position: absolute; z-index: 51; right: 0; bottom: calc(100% + var(--s1)); min-width: 160px; margin: 0; padding: var(--s1); list-style: none; background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow); animation: pop 0.1s ease-out; }
+  .pop { position: absolute; z-index: 51; right: 0; bottom: calc(100% + var(--s1)); min-width: 160px; margin: 0; padding: var(--s1); list-style: none; border: 1px solid var(--border-strong); border-radius: var(--radius-glass); animation: pop 0.1s ease-out; }
   .pop li { display: flex; align-items: center; gap: var(--s2); padding: 3px var(--s2); font-size: 12px; color: var(--text); }
 </style>

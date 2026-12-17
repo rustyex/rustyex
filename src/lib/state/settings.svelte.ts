@@ -5,6 +5,7 @@ import { app, notify } from "./core.svelte";
 import { selectRoom } from "./rooms.svelte";
 import { startReadBridge, stopReadBridge } from "./read.svelte";
 import { detectSystemClock, timePref, type TimeFormat } from "../timefmt.svelte";
+import { materialWanted, transparencyReduced } from "../glass";
 
 // ---------- settings ----------
 
@@ -17,11 +18,25 @@ export function applyTheme() {
   root.dataset.palette = PALETTES.includes(app.settings.palette) ? app.settings.palette : "copper";
   root.dataset.density = app.settings.density === "compact" ? "compact" : "comfortable";
   root.dataset.accent = app.settings.systemAccent ? "system" : "theme";
-  void applyVibrancy(!!app.settings.windowVibrancy);
+  const reduced = transparencyReduced(app.settings.reduceTransparency, systemReducesTransparency());
+  root.dataset.transparency = reduced ? "reduced" : "full";
+  void applyVibrancy(materialWanted(app.settings.windowVibrancy, reduced));
   const tf = app.settings.timeFormat;
   timePref.fmt = tf === "12h" || tf === "24h" ? (tf as TimeFormat) : "system";
   void detectSystemClock();
 }
+
+/** The system setting Reduce transparency. The page follows it while the app runs. */
+function systemReducesTransparency(): boolean {
+  if (typeof matchMedia === "undefined") return false;
+  const q = matchMedia("(prefers-reduced-transparency: reduce)");
+  if (!watchingTransparency) {
+    watchingTransparency = true;
+    q.addEventListener("change", () => applyTheme());
+  }
+  return q.matches;
+}
+let watchingTransparency = false;
 
 let vibrancyApplied = false;
 
