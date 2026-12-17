@@ -2,7 +2,7 @@
 // Prompts and answers stay on this computer.
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { LlmEvent, LlmModelStatus, UnreadSpaceInput } from "../types";
+import type { AskSource, LlmEvent, LlmModelStatus, UnreadSpaceInput } from "../types";
 import { mockOnLlmEvent } from "../mock/llm";
 import { isTauri } from "./tauri";
 
@@ -27,6 +27,10 @@ export const llmApi = {
   llmRewrite: (jobId: string, preset: string, text: string) => invoke<string>("llm_rewrite", { jobId, preset, text }),
   /** Translates a message into a language such as "German". The caller picks the job id. Returns the translation. */
   llmTranslate: (jobId: string, language: string, text: string) => invoke<string>("llm_translate", { jobId, language, text }),
+  /** Finds cached messages for a question with the full text index. Optionally limited to one space. */
+  askRetrieve: (question: string, roomId: string | null = null) => invoke<AskSource[]>("ask_retrieve", { question, roomId }),
+  /** Answers a question with the messages of askRetrieve. Citations like [2] name a message by its place from 1. Returns the job id. Events follow. */
+  llmAsk: (question: string, sources: AskSource[]) => invoke<string>("llm_ask", { question, sources }),
   /** Stops a running summary. A "cancelled" event follows. */
   llmCancel: (jobId: string) => invoke<void>("llm_cancel", { jobId }),
   /** The saved summary of a transcript, or null. */

@@ -263,6 +263,54 @@ mod tests {
         }
     }
 
+    /// Runs real questions over a small fixture set. One question has an answer and one has none.
+    #[test]
+    #[ignore]
+    fn a_real_model_answers_questions_with_citations() {
+        use crate::ask::{NOT_FOUND, Source as AskSource, answer, keywords, score};
+        use crate::summarize::Event;
+        use std::sync::atomic::AtomicBool;
+        let Some(mut e) = model() else { return };
+        let s = |space: &str, author: &str, date: &str, text: &str| AskSource { space: space.into(), author: author.into(), date: date.into(), text: text.into() };
+        let all = [
+            s("Release", "Ana", "2026-12-14 09:10", "Can we ship 2.14 this week?"),
+            s("Release", "Ben", "2026-12-14 09:12", "Yes, but the migration is not ready. The deploy of 2.14 starts Thursday at eleven."),
+            s("Release", "Ana", "2026-12-14 09:20", "Then we ship without the migration. Ben, please update the ticket PLAT-88."),
+            s("Design", "Carla", "2026-12-15 14:02", "The new logo files are in the shared folder. Please check the dark variant."),
+            s("Design", "Dan", "2026-12-15 14:30", "The dark variant has too little contrast. I will fix it by Friday."),
+            s("Lunch", "Eli", "2026-12-16 11:45", "Who joins for pizza at noon?"),
+            s("Lunch", "Fay", "2026-12-16 11:47", "Me. And I bring the cake for Ana's birthday."),
+            s("Ops", "Gus", "2026-12-16 16:00", "The database backup runs every night at two. Retention is 14 days."),
+            s("Ops", "Hana", "2026-12-16 16:05", "We should raise the retention to 30 days after the audit."),
+        ];
+        for (question, expect_found) in [
+            ("When does the deploy of 2.14 start and who updates the ticket?", true),
+            ("How long do we keep database backups, and is a change planned?", true),
+            ("What is the budget for the team offsite?", false),
+        ] {
+            let words = keywords(question);
+            let mut picked: Vec<AskSource> = all.iter().filter(|m| score(&m.text, &words) > 0).cloned().collect();
+            if !expect_found {
+                // The retrieval of a real run finds loosely related messages. Give two of them.
+                picked = vec![all[5].clone(), all[3].clone()];
+            }
+            let mut streamed = String::new();
+            let out = answer(&mut e, question, &picked, &AtomicBool::new(false), &mut |ev| {
+                if let Event::Text(t) = ev {
+                    streamed.push_str(&t);
+                }
+            })
+            .unwrap();
+            println!("QUESTION: {question}\nKEYWORDS: {words:?}\nSOURCES: {}\nANSWER: {out}\n", picked.len());
+            assert!(!out.is_empty());
+            if expect_found {
+                assert!(out.contains('['), "no citation in: {out}");
+            } else {
+                assert_eq!(out, NOT_FOUND);
+            }
+        }
+    }
+
     /// Runs a real translation.
     #[test]
     #[ignore]

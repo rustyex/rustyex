@@ -219,6 +219,8 @@ pub fn run() {
             commands::llm::llm_summarize_thread,
             commands::llm::llm_rewrite,
             commands::llm::llm_translate,
+            commands::llm::llm_ask,
+            commands::llm::ask_retrieve,
             // end llm
         ])
         .run(tauri::generate_context!())

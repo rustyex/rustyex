@@ -171,7 +171,7 @@ pub fn chunk_lines(lines: &[String], max: usize) -> Vec<String> {
 
 /// Removes think blocks and holds back the end of a half written tag.
 /// An open block that is still running hides the rest of the text.
-fn visible(raw: &str) -> String {
+pub(crate) fn visible(raw: &str) -> String {
     const OPEN: &str = "<think>";
     const CLOSE: &str = "</think>";
     let mut out = String::new();

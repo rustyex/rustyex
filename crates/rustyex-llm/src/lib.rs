@@ -7,6 +7,7 @@
 //!
 //! Privacy rule: never log prompts or generated text. Log only counts and timings.
 
+pub mod ask;
 pub mod assist;
 pub mod model;
 pub mod summarize;
@@ -17,6 +18,7 @@ pub mod llama;
 #[cfg(feature = "llama")]
 pub use llama::LlamaEngine;
 pub use model::{ModelManager, ModelSpec, ModelStatus, Progress};
+pub use ask::Source as AskSource;
 pub use assist::{Preset, rewrite, translate};
 pub use summarize::{
     Event, Line, Scope, UnreadMessage, UnreadSpace, normalize_action_items, render_summary_file,

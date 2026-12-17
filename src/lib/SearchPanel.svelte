@@ -9,12 +9,14 @@
   import { openTranscript } from "./transcribe/callTranscribe.svelte";
   import { errText, formatBytes, formatDay, formatTime, plainText } from "./util";
   import PersonResult from "./PersonResult.svelte";
+  import AskPane from "./AskPane.svelte";
 
   type Editing = "from" | "in" | "date" | null;
   const emptyFilters = (): SearchFilters => ({ from: null, roomId: null, room: null, after: null, before: null, hasFile: false, mentionsMe: false });
   /** Matches the filter tokens that the backend reads from the query text. */
   const TOKEN = /(^|\s)(from|in|before|after|has):/i;
 
+  let mode = $state<"search" | "ask">("search");
   let query = $state("");
   let filters = $state<SearchFilters>(emptyFilters());
   let editing = $state<Editing>(null);
@@ -183,6 +185,13 @@
 {#if app.searchOpen}
   <div class="backdrop" role="presentation" onpointerdown={() => (app.searchOpen = false)}>
     <div class="glass panel" role="dialog" aria-modal="true" aria-label="Search messages, files and people" tabindex="-1" onpointerdown={(e) => e.stopPropagation()} onkeydown={keydown}>
+      <div class="modes" role="tablist" aria-label="Mode">
+        <button role="tab" aria-selected={mode === "search"} class:on={mode === "search"} onclick={() => (mode = "search")}>Search</button>
+        <button role="tab" aria-selected={mode === "ask"} class:on={mode === "ask"} onclick={() => (mode = "ask")}>Ask</button>
+      </div>
+      {#if mode === "ask"}
+        <AskPane />
+      {:else}
       <div class="bar">
         <input bind:this={input} bind:value={query} oninput={run} placeholder="Search. Try from:anna in:planning has:file" aria-label="Search query" role="combobox" aria-expanded={entries.length > 0} aria-controls="hits" aria-activedescendant={entries.length ? "hit-" + active : undefined} />
       </div>
@@ -260,11 +269,15 @@
           <button class="link" onclick={toggleBackfill}>{status.enabled ? "Pause indexing" : "Resume indexing"}</button>
         </div>
       {/if}
+      {/if}
     </div>
   </div>
 {/if}
 
 <style>
+  .modes { display: flex; gap: 4px; padding: 8px 10px 0; }
+  .modes button { padding: 2px 10px; border-radius: 999px; font-size: 12px; color: var(--fg-muted); background: transparent; border: 1px solid transparent; }
+  .modes button.on { color: var(--fg); background: var(--accent-soft); border-color: var(--accent); }
   .backdrop { position: fixed; inset: 0; z-index: 40; background: var(--overlay); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; }
   .panel { width: min(680px, 92vw); max-height: 70vh; display: flex; flex-direction: column; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow); overflow: hidden; }
   .bar { display: flex; align-items: center; gap: 10px; padding: 10px 10px 6px; }

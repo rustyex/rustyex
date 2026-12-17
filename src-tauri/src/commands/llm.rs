@@ -3,7 +3,10 @@
 //! Privacy rule: never log prompts or generated text. Log only counts and timings.
 
 use super::transcribe::{info, resolve, transcripts_dir};
-use super::{CmdResult, err};
+use super::{CmdResult, engine, err};
+use crate::state::AppState;
+use rustyex_core::SearchFilters;
+use rustyex_llm::{AskSource, ask};
 use rustyex_llm::{
     Engine, Error as LlmError, Event, LlamaEngine, Line, ModelManager, ModelSpec, ModelStatus,
     Preset, Scope, UnreadMessage, UnreadSpace, render_summary_file, rewrite, summarize_messages,
@@ -128,6 +131,100 @@ pub fn llm_model_remove(app: AppHandle, state: State<'_, LlmState>) -> CmdResult
     let m = manager(&app)?;
     m.remove().map_err(err)?;
     Ok(m.status())
+}
+
+/// One cached message that may answer a question. Mirrors `AskSource` in src/lib/types/llm.ts.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AskSourceView {
+    pub room_id: String,
+    pub space: String,
+    pub message_id: String,
+    pub parent_id: Option<String>,
+    pub author: String,
+    /// Day and time for the prompt, like "2026-12-17 09:10".
+    pub date: String,
+    /// The message text on one line, cut to the prompt limit.
+    pub text: String,
+}
+
+/// Finds cached messages for a question with the full text index. Nothing leaves the Mac.
+/// Each keyword and all keywords together run as searches. The messages that hold the most
+/// keywords come first. The best ones fill the prompt budget and sit in time order.
+#[tauri::command]
+pub async fn ask_retrieve(
+    state: State<'_, AppState>,
+    question: String,
+    room_id: Option<String>,
+) -> CmdResult<Vec<AskSourceView>> {
+    let words = ask::keywords(&question);
+    if words.is_empty() {
+        return Ok(Vec::new());
+    }
+    let engine = engine(&state).await?;
+    let filters = SearchFilters { room_id, ..SearchFilters::default() };
+    let mut queries: Vec<String> = vec![words.join(" ")];
+    queries.extend(words.iter().cloned());
+    let mut found = Vec::new();
+    for q in &queries {
+        found.extend(engine.store.search(q, &filters, 80).map_err(err)?);
+    }
+    Ok(pick_sources(found, &words))
+}
+
+/// Ranks hits, keeps the best within the budget and orders them by time.
+fn pick_sources(hits: Vec<rustyex_core::SearchHit>, words: &[String]) -> Vec<AskSourceView> {
+    let mut seen = std::collections::HashSet::new();
+    let mut ranked: Vec<(usize, rustyex_core::SearchHit)> = hits
+        .into_iter()
+        .filter(|h| !h.message.text.trim().is_empty() && seen.insert(h.message.id.clone()))
+        .map(|h| (ask::score(&h.message.text, words), h))
+        .collect();
+    ranked.sort_by(|a, b| b.0.cmp(&a.0).then(b.1.message.created.cmp(&a.1.message.created)));
+    let mut budget = ask::BUDGET_CHARS;
+    let mut picked = Vec::new();
+    for (_, h) in ranked {
+        let text = ask::clip(&h.message.text);
+        let len = text.chars().count();
+        if picked.len() == ask::MAX_SOURCES || len > budget {
+            continue;
+        }
+        budget -= len;
+        picked.push((h, text));
+    }
+    picked.sort_by_key(|a| a.0.message.created);
+    picked
+        .into_iter()
+        .map(|(h, text)| AskSourceView {
+            room_id: h.message.room_id.clone(),
+            space: h.room_title,
+            message_id: h.message.id.clone(),
+            parent_id: h.message.parent_id.clone(),
+            author: h.message.author_name.clone(),
+            date: h.message.created.format("%Y-%m-%d %H:%M").to_string(),
+            text,
+        })
+        .collect()
+}
+
+/// Answers a question with the messages that `ask_retrieve` found. The answer streams as events.
+/// Citations like [2] name the message number from 1 in the given order. Returns the job id.
+#[tauri::command]
+pub fn llm_ask(
+    app: AppHandle,
+    state: State<'_, LlmState>,
+    question: String,
+    sources: Vec<AskSourceView>,
+) -> CmdResult<String> {
+    let sources: Vec<AskSource> = sources
+        .into_iter()
+        .take(ask::MAX_SOURCES)
+        .map(|s| AskSource { space: s.space, author: s.author, date: s.date, text: s.text })
+        .collect();
+    start_job(&app, &state, move |engine, _label, cancel, emit| {
+        let text = ask::answer(engine, &question, &sources, cancel, emit).map_err(JobError::from)?;
+        Ok((text, None))
+    })
 }
 
 /// Stops the running summary. A "cancelled" event follows.

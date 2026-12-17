@@ -4,7 +4,7 @@ import type { LlmEvent, UnreadSpaceInput } from "../types";
 
 /** One summary run as the dialog shows it. */
 export interface Job {
-  kind: "transcript" | "unread" | "range" | "thread";
+  kind: "transcript" | "unread" | "range" | "thread" | "ask";
   title: string;
   /** Null until the first event names the job. */
   id: string | null;

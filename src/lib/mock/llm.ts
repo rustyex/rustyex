@@ -1,8 +1,9 @@
 // Mock of the language model commands for demo mode. Same shape as ../api/llm.ts.
 // ?demo&llm=ready starts with the model on disk. Without it the model is missing.
 import type { LlmApi } from "../api/llm";
-import type { LlmEvent, LlmModelStatus } from "../types";
-import { clone, delay } from "./core";
+import type { AskSource, LlmEvent, LlmModelStatus } from "../types";
+import { NOT_FOUND, askKeywords, askScore } from "../llm/askLogic";
+import { clone, delay, rooms, store } from "./core";
 import { transcribeMock } from "./transcribe";
 
 const query = typeof location !== "undefined" ? new URLSearchParams(location.search) : null;
@@ -158,6 +159,31 @@ export const llmMock: LlmApi = {
       busy.delete(jobId);
     }
     return "[" + language + "] " + text.trim();
+  },
+  askRetrieve: async (question, roomId = null) => {
+    const words = askKeywords(question);
+    if (words.length === 0) return delay([], 150);
+    const found: { s: AskSource; score: number; created: string }[] = [];
+    for (const room of rooms) {
+      if (roomId && room.id !== roomId) continue;
+      for (const m of store.get(room.id) ?? []) {
+        const score = askScore(m.text, words);
+        if (score === 0) continue;
+        const text = m.text.split(/\s+/).join(" ").slice(0, 600);
+        found.push({ score, created: m.created, s: { roomId: room.id, space: room.title, messageId: m.id, parentId: m.parentId, author: m.authorName, date: m.created.slice(0, 10) + " " + m.created.slice(11, 16), text } });
+      }
+    }
+    found.sort((a, b) => b.score - a.score || b.created.localeCompare(a.created));
+    const top = found.slice(0, 40).sort((a, b) => a.created.localeCompare(b.created));
+    return delay(top.map((x) => x.s), 250);
+  },
+  llmAsk: async (question, sources) => {
+    if (!model.present) throw "the language model is not downloaded";
+    if (!question.trim()) throw "the question is empty";
+    const text = sources.length === 0
+      ? NOT_FOUND
+      : sources.slice(0, 3).map((s, i) => s.author + " wrote in " + s.space + " on " + s.date.slice(0, 10) + ": " + s.text.slice(0, 80).replace(/[.\s]+$/, "") + " [" + (i + 1) + "].").join(" ");
+    return play(text, null);
   },
   llmCancel: async (jobId) => {
     cancelled.add(jobId);

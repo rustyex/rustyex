@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Ask in the search panel. The Ask tab takes a question and finds up to 60 cached messages with the search index. It extracts keywords, searches each one and ranks the messages by how many keywords they hold. The local model answers from them. Each claim ends with a number like [2] that jumps to the message, and the messages used are listed below the answer. When the messages do not answer, the answer says so. The answer streams and you can cancel. A scope selector limits the search to one space. Nothing leaves the Mac.
+
 - Rewrite in the composer. The sparkles button offers fix spelling, shorter, more formal and more friendly. The result shows for review and replaces the draft only when you click Replace draft. Undo brings the old draft back.
 - Translate in the message menu. The translation shows below the original and stays in memory for this session. The language follows the app or the choice in Settings, Advanced.
 - Space summaries have time ranges. The Summarize menu in the space header offers unread, the last hour, the last day and the last week. The sparkles button in a thread summarizes the thread.

@@ -38,3 +38,16 @@ export type LlmEvent =
   | { kind: "done"; jobId: string; text: string; saved: string | null }
   | { kind: "error"; jobId: string; message: string }
   | { kind: "cancelled"; jobId: string };
+
+/** One cached message that may answer a question. The citation number is the place in the list, from 1. Mirrors AskSourceView in src-tauri/src/commands/llm.rs. */
+export interface AskSource {
+  roomId: string;
+  space: string;
+  messageId: string;
+  parentId: string | null;
+  author: string;
+  /** Day and time, like "2026-12-17 09:10". */
+  date: string;
+  /** The message on one line, cut to the prompt limit. */
+  text: string;
+}
