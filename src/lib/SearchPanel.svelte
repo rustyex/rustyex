@@ -168,7 +168,7 @@
 
 {#if app.searchOpen}
   <div class="backdrop" role="presentation" onpointerdown={() => (app.searchOpen = false)}>
-    <div class="panel" role="dialog" aria-modal="true" aria-label="Search messages, files and people" tabindex="-1" onpointerdown={(e) => e.stopPropagation()} onkeydown={keydown}>
+    <div class="glass panel" role="dialog" aria-modal="true" aria-label="Search messages, files and people" tabindex="-1" onpointerdown={(e) => e.stopPropagation()} onkeydown={keydown}>
       <div class="bar">
         <input bind:this={input} bind:value={query} oninput={run} placeholder="Search. Try from:anna in:planning has:file" aria-label="Search query" role="combobox" aria-expanded={entries.length > 0} aria-controls="hits" aria-activedescendant={entries.length ? "hit-" + active : undefined} />
       </div>

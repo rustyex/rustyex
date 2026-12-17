@@ -1,7 +1,10 @@
 // Types of the settings area. Mirrors the Rust views in crates/rustex-core/src/view/. Change both together.
 
 export interface Settings {
-  theme: string; density: "comfortable" | "compact" | string; sendOnEnter: boolean; oauthClientId: string | null;
+  theme: string;
+  /** Color theme: "copper", "soft", "midnight" or "catppuccin". */
+  palette: string;
+  density: "comfortable" | "compact" | string; sendOnEnter: boolean; oauthClientId: string | null;
   /** Optional OAuth client secret. The env var RUSTEX_OAUTH_SECRET wins when it is set. */
   oauthClientSecret?: string | null;
   /** Extended Webex features through the read bridge. On by default. */

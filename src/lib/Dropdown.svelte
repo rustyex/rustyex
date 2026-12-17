@@ -41,7 +41,7 @@
   </button>
   {#if open}
     <div class="backdrop" role="presentation" onpointerdown={close}></div>
-    <div class="menu {placement}" role="menu" aria-label={label} tabindex="-1" bind:this={menuEl} onkeydown={keydown}>
+    <div class="glass menu {placement}" role="menu" aria-label={label} tabindex="-1" bind:this={menuEl} onkeydown={keydown}>
       {#each items as it (it.label)}
         {#if it.separatorBefore}<hr />{/if}
         <button role="menuitem" class:danger={it.danger} disabled={it.disabled} onclick={() => pick(it)}>

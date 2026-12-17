@@ -16,7 +16,7 @@
 </script>
 
 <button type="button" class="scrim" aria-label="Close" tabindex="-1" onpointerdown={onclose}></button>
-<div class="quick {placement}" role="menu" tabindex="-1" aria-label="Reactions" onkeydown={key}>
+<div class="glass quick {placement}" role="menu" tabindex="-1" aria-label="Reactions" onkeydown={key}>
   {#each QUICK_REACTIONS as e (e)}
     <button type="button" role="menuitem" onclick={() => onpick(e)} aria-label={e}>{e}</button>
   {/each}

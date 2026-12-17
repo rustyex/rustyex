@@ -81,7 +81,7 @@
 
 {#if app.paletteOpen}
   <div class="backdrop" role="presentation" onpointerdown={() => (app.paletteOpen = false)}>
-    <div class="panel" role="dialog" aria-modal="true" aria-label="Command palette" tabindex="-1" onpointerdown={(e) => e.stopPropagation()} onkeydown={keydown}>
+    <div class="glass panel" role="dialog" aria-modal="true" aria-label="Command palette" tabindex="-1" onpointerdown={(e) => e.stopPropagation()} onkeydown={keydown}>
       <input bind:this={input} bind:value={query} oninput={() => dir.set(query)} placeholder="Type a room, a person or an action" aria-label="Command" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-activedescendant={total ? "cmd-" + active : undefined} />
       <ul id="cmd-list" role="listbox">
         {#each items as it, i (it.id)}

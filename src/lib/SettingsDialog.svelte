@@ -32,6 +32,15 @@
       </select>
     </div>
     <div class="row">
+      <label for="set-palette">Color theme</label>
+      <select id="set-palette" value={app.settings.palette ?? "copper"} onchange={(e) => updateSettings({ palette: e.currentTarget.value })}>
+        <option value="copper">Copper</option>
+        <option value="soft">Soft, lower contrast</option>
+        <option value="midnight">Midnight, darker</option>
+        <option value="catppuccin">Catppuccin, Latte and Mocha</option>
+      </select>
+    </div>
+    <div class="row">
       <label for="set-density">Density</label>
       <select id="set-density" value={app.settings.density} onchange={(e) => updateSettings({ density: e.currentTarget.value })}>
         <option value="comfortable">Comfortable</option>

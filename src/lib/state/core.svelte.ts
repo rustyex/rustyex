@@ -110,7 +110,7 @@ export const app: AppState = $state({
   threads: [],
   threadsLoading: false,
   settings: {
-    theme: "system", density: "comfortable", sendOnEnter: true, oauthClientId: null, oauthClientSecret: null, bridge: true, notifications: true, inAppCalls: true,
+    theme: "system", palette: "copper", density: "comfortable", sendOnEnter: true, oauthClientId: null, oauthClientSecret: null, bridge: true, notifications: true, inAppCalls: true,
     showThreadReplies: false, groupMinutes: 5, timeFormat: "system", micDeviceId: null, cameraDeviceId: null, speakerDeviceId: null, fontSize: 14, zoom: 1,
   },
   conn: "connecting",

@@ -13,7 +13,8 @@
   <span
     class="avatar"
     class:square
-    style:background={showImg ? "var(--bg-sunken)" : colorFor(id)}
+    class:tone={!showImg}
+    style:--c={colorFor(id)}
     aria-hidden="true"
   >
     {#if showImg}<img {src} alt="" loading="lazy" referrerpolicy="no-referrer" onerror={() => (failed = true)} />{:else}{initials(name)}{/if}
@@ -31,7 +32,7 @@
     width: 100%;
     height: 100%;
     border-radius: 50%;
-    color: #fff;
+    background: var(--bg-sunken);
     font-size: calc(var(--size) * 0.38);
     font-weight: 600;
     letter-spacing: 0;
@@ -39,6 +40,11 @@
     user-select: none;
   }
   .avatar.square { border-radius: 28%; }
+  /* Initials sit on a muted tint of the person color. The text is a deep or light shade of the same color. */
+  .avatar.tone {
+    background: light-dark(color-mix(in oklab, var(--c) var(--av-tint-light), var(--bg-elev)), color-mix(in oklab, var(--c) var(--av-tint-dark), var(--bg-elev)));
+    color: light-dark(color-mix(in oklab, var(--c) 78%, #000), color-mix(in oklab, var(--c) 45%, #fff));
+  }
   img { width: 100%; height: 100%; object-fit: cover; }
   .dot { position: absolute; right: -2px; bottom: -2px; box-sizing: border-box; border-radius: 50%; background: var(--c); border: 2px solid var(--bg-elev); }
   .dot.ring { background: var(--bg-elev); border: 2px solid var(--c); }

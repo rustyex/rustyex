@@ -8,9 +8,13 @@ import { detectSystemClock, timePref, type TimeFormat } from "../timefmt.svelte"
 
 // ---------- settings ----------
 
+/** Color themes. theme.css has one token block for each. */
+export const PALETTES = ["copper", "soft", "midnight", "catppuccin"];
+
 export function applyTheme() {
   const root = document.documentElement;
   root.dataset.theme = ["light", "dark"].includes(app.settings.theme) ? app.settings.theme : "system";
+  root.dataset.palette = PALETTES.includes(app.settings.palette) ? app.settings.palette : "copper";
   root.dataset.density = app.settings.density === "compact" ? "compact" : "comfortable";
   const tf = app.settings.timeFormat;
   timePref.fmt = tf === "12h" || tf === "24h" ? (tf as TimeFormat) : "system";

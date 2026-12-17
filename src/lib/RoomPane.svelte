@@ -15,6 +15,8 @@
 
   let { room }: { room: RoomView } = $props();
   let composer = $state<Composer>();
+  // Height of the floating composer. The message list pads its end by this much.
+  let dockH = $state(0);
   export function focusComposer() { composer?.focus(); }
 
   const messages = $derived(app.messages[room.id] ?? []);
@@ -59,8 +61,8 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<section class="pane" aria-label="Conversation" ondragover={dragover} ondragleave={(e) => { if (e.currentTarget === e.target) dragFiles = false; }} ondrop={drop}>
-  <header>
+<section class="pane" style:--list-top="var(--header-h)" style:--list-bottom="{dockH}px" aria-label="Conversation" ondragover={dragover} ondragleave={(e) => { if (e.currentTarget === e.target) dragFiles = false; }} ondrop={drop}>
+  <header class="glass bar">
     <span class="av"><Avatar name={room.title} id={room.id} src={room.avatar} square={!room.isDirect} size={36} status={room.isDirect ? statusOf(room.personId) : null} /></span>
     <div class="titles">
       <h1>{room.title}</h1>
@@ -99,7 +101,7 @@
       showContext={app.settings.showThreadReplies}
       unreadCount={room.unreadCount > room.threadUnread ? room.unreadCount - room.threadUnread : undefined}
     />
-    <Composer bind:this={composer} roomId={room.id} placeholder="Message {room.title}" />
+    <div class="dock" bind:clientHeight={dockH}><Composer bind:this={composer} roomId={room.id} placeholder="Message {room.title}" /></div>
     {#if dragFiles}<div class="drop" aria-hidden="true">Drop files to attach</div>{/if}
   {:else if app.tab === "people"}
     <PeopleTab {room} />
@@ -109,23 +111,25 @@
 </section>
 
 <style>
-  .pane { container-type: inline-size; position: relative; display: flex; flex-direction: column; min-width: 0; height: 100%; }
-  header { display: flex; align-items: center; gap: var(--s3); padding: 0 var(--s3) 0 var(--pad); height: var(--header-h); border-bottom: 1px solid var(--border); flex: none; }
+  /* The header and the composer float over the message list, so messages scroll under the glass. */
+  .pane { container-type: inline-size; position: relative; display: grid; grid-template-rows: var(--header-h) minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); min-width: 0; height: 100%; }
+  header { grid-row: 1; grid-column: 1; z-index: 3; display: flex; align-items: center; gap: var(--s3); padding: 0 var(--s3) 0 var(--pad); height: var(--header-h); border-bottom: 1px solid; }
+  .pane > :global(.wrap) { grid-row: 1 / -1; grid-column: 1; }
+  .dock { grid-row: 3; grid-column: 1; z-index: 2; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--bg) 55%, transparent) 45%); }
   .titles { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 40px; line-height: 1.25; }
   h1 { margin: 0; font-size: 15px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .team { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tabs { display: flex; align-self: stretch; gap: var(--s1); margin-left: var(--s2); flex: none; }
-  .tab { position: relative; padding: 0 var(--s3); color: var(--fg-muted); font-weight: 500; transition: color 0.12s; }
+  .tabs { display: flex; align-items: center; gap: 2px; margin-left: var(--s2); padding: 3px; border: 1px solid var(--glass-border); border-radius: 999px; background: color-mix(in srgb, var(--bg-sunken) 70%, transparent); flex: none; }
+  .tab { position: relative; height: 28px; padding: 0 var(--s3); border-radius: 999px; color: var(--fg-muted); font-weight: 500; transition: color 0.12s, background 0.15s, box-shadow 0.15s; }
   .tab:hover { color: var(--fg); }
-  .tab.on { color: var(--accent); }
-  .tab.on::after { content: ""; position: absolute; left: var(--s2); right: var(--s2); bottom: -1px; height: 2px; border-radius: 2px 2px 0 0; background: var(--accent); }
+  .tab.on { color: var(--fg); background: var(--glass-solid); box-shadow: var(--glass-edge), 0 1px 3px light-dark(rgba(60, 32, 12, 0.14), rgba(0, 0, 0, 0.5)); }
   .right { display: flex; align-items: center; gap: var(--s2); flex: none; }
-  .meet { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .meet { background: var(--accent-grad); border-color: transparent; color: var(--accent-fg); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22); }
   .split { display: inline-flex; align-items: stretch; }
   .split > :global(button.meet) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
   .split :global(.dd) { align-items: stretch; }
-  .split :global(.dd > button.chev) { height: auto; padding: 0 var(--s2); border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 1px solid color-mix(in srgb, var(--accent-fg) 35%, transparent); background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
-  .meet:hover:not(:disabled) { background: var(--accent); filter: brightness(1.1); }
+  .split :global(.dd > button.chev) { height: auto; padding: 0 var(--s2); border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 1px solid color-mix(in srgb, var(--accent-fg) 35%, transparent); background: var(--accent-grad); border-color: transparent; color: var(--accent-fg); }
+  .meet:hover:not(:disabled) { background: var(--accent-grad); filter: brightness(1.1); }
   .drop { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 70%, var(--accent)); color: var(--accent); font-size: 18px; font-weight: 650; pointer-events: none; }
   .ti { display: none; }
   .tab { display: inline-flex; align-items: center; }
@@ -136,7 +140,6 @@
     header { padding: 0 var(--s2) 0 var(--s3); gap: var(--s2); }
     .tabs { flex: none; }
     .tab { padding: 0 var(--s2); }
-    .tab.on::after { left: var(--s1); right: var(--s1); }
     .right { gap: var(--s1); }
   }
 </style>

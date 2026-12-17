@@ -62,6 +62,7 @@ async function startCalling() {
 /** In demo mode, ?view=threads and ?open=thread show these states for screenshots. */
 async function demoHooks() {
   const q = new URLSearchParams(location.search);
+  if (q.get("colors")) await updateSettings({ palette: q.get("colors")! });
   if (q.get("view") === "threads") setView("threads");
   if (q.get("view") === "meetings") setView("meetings");
   if (q.get("view") === "saved") setView("saved");

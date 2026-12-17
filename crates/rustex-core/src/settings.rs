@@ -9,6 +9,8 @@ use std::path::{Path, PathBuf};
 pub struct Settings {
     /// "system", "light" or "dark", or the name of a custom theme.
     pub theme: String,
+    /// Color theme: "copper", "soft", "midnight" or "catppuccin".
+    pub palette: String,
     /// "comfortable" or "compact".
     pub density: String,
     pub send_on_enter: bool,
@@ -43,6 +45,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             theme: "system".into(),
+            palette: "copper".into(),
             density: "comfortable".into(),
             send_on_enter: true,
             oauth_client_id: None,

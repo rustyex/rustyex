@@ -7,7 +7,7 @@
 </script>
 
 <div class="backdrop" role="presentation" onpointerdown={onclose}></div>
-<div class="picker" role="dialog" aria-label="Emoji" tabindex="-1" onkeydown={keydown}>
+<div class="glass picker" role="dialog" aria-label="Emoji" tabindex="-1" onkeydown={keydown}>
   {#each EMOJI as e (e)}
     <button type="button" onclick={() => onpick(e)} aria-label={e}>{e}</button>
   {/each}

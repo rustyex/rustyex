@@ -60,7 +60,7 @@
   }
 </script>
 
-<aside class="side" aria-label="Rooms">
+<aside class="glass side" aria-label="Rooms">
   <header>
     <h1>Messaging</h1>
     <div class="tools">
@@ -154,12 +154,13 @@
 </aside>
 
 <style>
-  .side { display: flex; flex-direction: column; background: var(--bg-side); min-width: 0; height: 100%; }
+  /* The room list floats as an inset glass panel. */
+  .side { display: flex; flex-direction: column; min-width: 0; height: calc(100% - 2 * var(--s2)); margin: var(--s2) 0; border: 1px solid; border-radius: 16px; overflow: hidden; }
   header { display: flex; align-items: center; justify-content: space-between; padding: var(--s3) var(--s3) var(--s2) var(--s4); height: var(--header-h); }
   h1 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -0.02em; }
   .tools { display: flex; align-items: center; gap: 2px; }
-  .tools :global(.add) { background: var(--accent); color: var(--accent-fg); margin-left: var(--s1); }
-  .tools :global(.add:hover) { background: var(--accent); color: var(--accent-fg); filter: brightness(1.1); }
+  .tools :global(.add) { background: var(--accent-grad); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22); color: var(--accent-fg); margin-left: var(--s1); }
+  .tools :global(.add:hover) { background: var(--accent-grad); color: var(--accent-fg); filter: brightness(1.1); }
   .filter { position: relative; padding: 0 var(--s3); }
   .filter input { width: 100%; padding: 6px var(--s3) 6px 32px; background: var(--bg-sunken); border-color: transparent; border-radius: var(--radius); }
   .filter input:hover { border-color: var(--border-strong); }
@@ -192,9 +193,9 @@
   .flag { color: var(--fg-muted); display: inline-flex; }
   .flag.draft { color: var(--accent); }
   .time { font-size: 11px; color: var(--fg-muted); flex: none; }
-  .badge { min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--accent-fg); font-size: 11px; font-weight: 700; text-align: center; line-height: 18px; flex: none; }
+  .badge { display: inline-grid; place-items: center; line-height: 1; text-box: trim-both cap alphabetic; font-variant-numeric: tabular-nums; box-sizing: border-box; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--accent-fg); font-size: 11px; font-weight: 700; flex: none; }
   .badge.dot { min-width: 8px; width: 8px; height: 8px; padding: 0; background: var(--fg-muted); line-height: 8px; }
-  .at { width: 18px; height: 18px; border-radius: 50%; background: var(--warn); color: var(--warn-fg); font-size: 11px; font-weight: 700; text-align: center; line-height: 18px; flex: none; }
+  .at { display: inline-grid; place-items: center; line-height: 1; width: 18px; height: 18px; border-radius: 50%; background: var(--warn); color: var(--warn-fg); font-size: 11px; font-weight: 700; flex: none; }
   .tflag { display: inline-flex; color: var(--accent); flex: none; }
   .empty { padding: var(--s3); }
 </style>

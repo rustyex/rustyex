@@ -4,36 +4,59 @@
 :root {
   color-scheme: light dark;
 
-  --bg: light-dark(#ffffff, #16181d);
-  --bg-side: light-dark(#f8f9fb, #1a1d23);
-  --bg-rail: light-dark(#eef0f4, #111317);
-  --bg-elev: light-dark(#ffffff, #20232a);
-  --bg-hover: light-dark(#eef0f5, #262a32);
-  --bg-active: light-dark(#e1ebff, #243456);
-  --bg-sunken: light-dark(#f2f4f8, #1d2026);
-  --fg: light-dark(#1a1d24, #e9ebf0);
-  --fg-muted: light-dark(#596070, #a3aab7);
-  --border: light-dark(#e6e9ef, #2a2e37);
-  --border-strong: light-dark(#cfd4de, #3a3f4b);
-  --accent: light-dark(#1f5fd8, #7aa2ff);
-  --accent-fg: light-dark(#ffffff, #0a1228);
-  --accent-soft: light-dark(#e1ebff, #243456);
+  /* Warm graphite neutrals and copper accents from the rustyex mark. */
+  --bg: light-dark(#fdfcfb, #131315);
+  --bg-side: light-dark(#f6f5f3, #1a1a1d);
+  --bg-rail: light-dark(#efedea, #0c0c0e);
+  --bg-elev: light-dark(#ffffff, #1e1e22);
+  --bg-hover: light-dark(#f0eeeb, #26262b);
+  --bg-active: light-dark(#f7e4d7, #3a2619);
+  --bg-sunken: light-dark(#f1efec, #18181b);
+  --fg: light-dark(#1c1b1a, #ecebe9);
+  --fg-muted: light-dark(#5e5a55, #a8a49f);
+  --border: light-dark(#e9e6e2, #2a2a2f);
+  --border-strong: light-dark(#d4cfc9, #3c3c43);
+  --accent: light-dark(#a04c22, #e59662);
+  --accent-fg: light-dark(#ffffff, #1a0d05);
+  --accent-soft: light-dark(#f7e4d7, #3a2619);
+  --accent-hi: light-dark(#b85d2e, #f0a877);
+  --accent-lo: light-dark(#9a4a1f, #d97f4a);
+  --accent-grad: linear-gradient(180deg, var(--accent-hi), var(--accent-lo));
+  --glow: light-dark(rgba(224, 122, 58, 0.1), rgba(224, 122, 58, 0.14));
+  --glow-2: light-dark(rgba(160, 76, 34, 0.06), rgba(160, 76, 34, 0.1));
   --danger: light-dark(#c8283a, #ff7b86);
   --danger-fg: light-dark(#ffffff, #2a0a10);
   --ok: light-dark(#1e8a52, #4cc38a);
-  --warn: light-dark(#9a6100, #e5b341);
+  --warn: light-dark(#8a5a00, #e8c04a);
   --warn-fg: light-dark(#ffffff, #1a1d24);
-  --focus: light-dark(#1f5fd8, #7aa2ff);
-  --code-bg: light-dark(#f0f2f6, #262a32);
-  --mention-bg: light-dark(#dce8ff, #26365c);
-  --mention-me-bg: light-dark(#ffe9a8, #5a4a12);
-  --mention-fg: light-dark(#12409a, #b9ceff);
+  --focus: light-dark(#a04c22, #f0a877);
+  --code-bg: light-dark(#f2f0ed, #222226);
+  --mention-bg: light-dark(#f6e1d3, #3d281b);
+  --mention-me-bg: light-dark(#fdeaa6, #4f4214);
+  --mention-fg: light-dark(#8a3f17, #f3c09c);
   --hl: light-dark(#fff2bf, #3d3516);
-  --overlay: light-dark(rgba(16, 20, 30, 0.4), rgba(0, 0, 0, 0.6));
-  --shadow: light-dark(
-    0 8px 24px rgba(16, 20, 30, 0.14), 0 1px 3px rgba(16, 20, 30, 0.1),
-    0 8px 24px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4)
-  );
+  --overlay: light-dark(rgba(28, 20, 14, 0.28), rgba(0, 0, 0, 0.55));
+  --shadow:
+    0 8px 24px light-dark(rgba(40, 24, 12, 0.12), rgba(0, 0, 0, 0.5)),
+    0 1px 3px light-dark(rgba(40, 24, 12, 0.08), rgba(0, 0, 0, 0.4));
+
+  /* Glass surfaces. The .glass class draws them. */
+  /* Strength of the person color in avatar tints. */
+  --av-tint-light: 20%;
+  --av-tint-dark: 32%;
+
+  --glass-bg: color-mix(in srgb, var(--bg-elev) 60%, transparent);
+  --glass-bg-strong: color-mix(in srgb, var(--bg-elev) 78%, transparent);
+  --glass-solid: var(--bg-elev);
+  --glass-border: light-dark(rgba(60, 40, 24, 0.1), rgba(255, 255, 255, 0.09));
+  --glass-edge: inset 0 1px 0 light-dark(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.07));
+  --glass-filter: blur(22px) saturate(170%);
+  --glass-shadow:
+    0 14px 36px light-dark(rgba(60, 32, 12, 0.14), rgba(0, 0, 0, 0.55)),
+    0 2px 6px light-dark(rgba(60, 32, 12, 0.07), rgba(0, 0, 0, 0.35));
+  --ambient:
+    radial-gradient(1100px 700px at 0% 0%, var(--glow), transparent 62%),
+    radial-gradient(900px 640px at 100% 100%, var(--glow-2), transparent 60%);
 
   --s1: 4px;
   --s2: 8px;
@@ -54,6 +77,93 @@
   --header-h: 56px;
 }
 
+
+/* Color themes. Each block overrides the color tokens. The light and dark sides follow data-theme. */
+
+/* Soft has lower contrast and muted copper for long reading. */
+:root[data-palette="soft"] {
+  --bg: light-dark(#f3f1ee, #23211f);
+  --bg-side: light-dark(#ece9e5, #292724);
+  --bg-rail: light-dark(#e6e2dd, #1d1b19);
+  --bg-elev: light-dark(#f8f6f3, #2c2a27);
+  --bg-hover: light-dark(#e8e4df, #33302c);
+  --bg-active: light-dark(#efe0d5, #3f3229);
+  --bg-sunken: light-dark(#eae7e2, #272522);
+  --fg: light-dark(#3a3633, #d8d3cb);
+  --fg-muted: light-dark(#68625c, #a29b92);
+  --border: light-dark(#dfdad4, #36332f);
+  --border-strong: light-dark(#ccc5bd, #45413c);
+  --accent: light-dark(#94512c, #d7a27e);
+  --accent-fg: light-dark(#fbf6f1, #241409);
+  --accent-soft: light-dark(#efe0d5, #3f3229);
+  --accent-hi: light-dark(#9c5732, #dcab89);
+  --accent-lo: light-dark(#8a4a27, #cf9773);
+  --focus: light-dark(#94512c, #dcab89);
+  --code-bg: light-dark(#e9e5e0, #302d2a);
+  --mention-bg: light-dark(#eedcce, #44352a);
+  --mention-fg: light-dark(#7d4021, #ecc8ad);
+  --av-tint-light: 16%;
+  --av-tint-dark: 24%;
+  --glow: light-dark(rgba(200, 130, 90, 0.07), rgba(200, 130, 90, 0.07));
+  --glow-2: light-dark(rgba(160, 100, 70, 0.04), rgba(160, 100, 70, 0.05));
+}
+
+/* Midnight is a darker dark side with dimmer text. The light side stays copper. */
+:root[data-palette="midnight"] {
+  --bg: light-dark(#fdfcfb, #09090a);
+  --bg-side: light-dark(#f6f5f3, #0f0f11);
+  --bg-rail: light-dark(#efedea, #040405);
+  --bg-elev: light-dark(#ffffff, #141417);
+  --bg-hover: light-dark(#f0eeeb, #1b1b1f);
+  --bg-active: light-dark(#f7e4d7, #2b1b11);
+  --bg-sunken: light-dark(#f1efec, #0c0c0e);
+  --fg: light-dark(#1c1b1a, #dddad5);
+  --fg-muted: light-dark(#5e5a55, #8f8b85);
+  --border: light-dark(#e9e6e2, #1c1c20);
+  --border-strong: light-dark(#d4cfc9, #2a2a30);
+  --accent: light-dark(#a04c22, #dd8d5b);
+  --accent-soft: light-dark(#f7e4d7, #2b1b11);
+  --accent-hi: light-dark(#b85d2e, #e39a6b);
+  --accent-lo: light-dark(#9a4a1f, #c9774a);
+  --code-bg: light-dark(#f2f0ed, #17171a);
+  --mention-bg: light-dark(#f6e1d3, #2e1d12);
+  --glow: light-dark(rgba(224, 122, 58, 0.1), rgba(224, 122, 58, 0.08));
+  --glow-2: light-dark(rgba(160, 76, 34, 0.06), rgba(160, 76, 34, 0.05));
+}
+
+/* Catppuccin Latte on the light side and Mocha on the dark side, with the mauve accent. Palette from catppuccin.com, MIT license. */
+:root[data-palette="catppuccin"] {
+  --bg: light-dark(#eff1f5, #1e1e2e);
+  --bg-side: light-dark(#e6e9ef, #181825);
+  --bg-rail: light-dark(#dce0e8, #11111b);
+  --bg-elev: light-dark(#f5f6f9, #24243a);
+  --bg-hover: light-dark(#e1e4eb, #313244);
+  --bg-active: light-dark(#e3d9f7, #3a3150);
+  --bg-sunken: light-dark(#e6e9ef, #181825);
+  --fg: light-dark(#4c4f69, #cdd6f4);
+  --fg-muted: light-dark(#5c5f77, #a6adc8);
+  --border: light-dark(#ccd0da, #313244);
+  --border-strong: light-dark(#bcc0cc, #45475a);
+  --accent: light-dark(#7a2fdb, #cba6f7);
+  --accent-fg: light-dark(#ffffff, #11111b);
+  --accent-soft: light-dark(#e3d9f7, #3a3150);
+  --accent-hi: light-dark(#8839ef, #d4b5f9);
+  --accent-lo: light-dark(#7128d6, #b994f0);
+  --danger: light-dark(#d20f39, #f38ba8);
+  --danger-fg: light-dark(#ffffff, #11111b);
+  --ok: light-dark(#40a02b, #a6e3a1);
+  --warn: light-dark(#a8620c, #f9e2af);
+  --warn-fg: light-dark(#ffffff, #11111b);
+  --focus: light-dark(#7a2fdb, #cba6f7);
+  --code-bg: light-dark(#e6e9ef, #181825);
+  --mention-bg: light-dark(#e3d9f7, #3a3150);
+  --mention-me-bg: light-dark(#f6e3c3, #4a4232);
+  --mention-fg: light-dark(#6a24c4, #dcc4fb);
+  --hl: light-dark(#f4e8c8, #3e3a2c);
+  --glow: light-dark(rgba(136, 57, 239, 0.08), rgba(203, 166, 247, 0.09));
+  --glow-2: light-dark(rgba(30, 102, 245, 0.05), rgba(137, 180, 250, 0.06));
+}
+
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 
@@ -71,7 +181,8 @@ html, body, #app { height: 100%; }
 
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--ambient), var(--bg-rail);
+  background-attachment: fixed;
   color: var(--fg);
   font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: var(--font-size);
@@ -128,8 +239,8 @@ input:focus-visible, textarea:focus-visible, select:focus-visible {
 }
 .btn:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--border-strong); }
 .btn:active:not(:disabled) { transform: translateY(0.5px); }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
-.btn.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.1); }
+.btn.primary { background: var(--accent-grad); border-color: transparent; color: var(--accent-fg); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(60, 24, 8, 0.25); }
+.btn.primary:hover:not(:disabled) { background: var(--accent-grad); filter: brightness(1.08); }
 .btn.danger { background: var(--danger); border-color: var(--danger); color: var(--danger-fg); }
 .btn.danger:hover:not(:disabled) { background: var(--danger); filter: brightness(1.1); }
 .btn.ghost { border-color: transparent; background: transparent; }
@@ -189,6 +300,31 @@ kbd {
 .md th, .md td { border: 1px solid var(--border); padding: 2px var(--s2); }
 .md .mention { background: var(--mention-bg); color: var(--mention-fg); padding: 0 4px; border-radius: 4px; font-weight: 500; }
 .md .mention.me { background: var(--mention-me-bg); color: var(--fg); }
+
+/* Glass. The blur sits on a pseudo-element, so fixed menus inside keep the viewport as their containing block. */
+:where(.glass) { position: relative; }
+.glass {
+  isolation: isolate;
+  background: transparent !important;
+  border-color: var(--glass-border) !important;
+  box-shadow: var(--glass-edge), var(--glass-shadow) !important;
+}
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  pointer-events: none;
+}
+.glass.bar { box-shadow: var(--glass-edge) !important; }
+.glass.bar::before { background: var(--glass-bg); }
+@media (prefers-reduced-transparency: reduce) {
+  .glass::before, .glass.bar::before { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
 
 * { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 

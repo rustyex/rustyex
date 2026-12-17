@@ -1,7 +1,7 @@
 import { isTauri } from "./api";
 import { stripMarkdown } from "./markdown";
 
-// Avatar colors are dark enough for white text (contrast 4.5 or more).
+// Avatar base colors. Avatar.svelte mixes each into a muted tint with a matching text shade (contrast 5.7 or more).
 const COLORS = ["#c4343b", "#b24e0c", "#8a6000", "#1f7a50", "#0f766e", "#3556c8", "#7a3fb0", "#b3307f"];
 
 export function initials(name: string): string {

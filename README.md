@@ -42,6 +42,7 @@ Open http://localhost:1420/?demo in a browser to use fake data. Add flags to the
 - `call=video` shows the call UI with fake streams. `meetingToast` shows a meeting reminder.
 - `select=r-2` opens a space. `open=thread` opens a thread. `tab=people` opens the People tab.
 - `openMessage=r-1:m-3` scrolls to a message as a notification click does.
+- `colors=soft`, `colors=midnight` and `colors=catppuccin` pick a color theme.
 - `search`, `palette`, `profile`, `details`, `personal=1`, `menu`, `conn=offline` and `replies=1` open other states.
 
 ## Layout

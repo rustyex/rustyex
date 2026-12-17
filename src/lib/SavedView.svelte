@@ -83,7 +83,7 @@
   .tabs button { display: inline-flex; align-items: center; gap: 6px; padding: 5px var(--s3); border-radius: 14px; color: var(--fg-muted); font-weight: 550; }
   .tabs button:hover { background: var(--bg-hover); }
   .tabs button.on { background: var(--bg-active, var(--bg-hover)); color: var(--fg); }
-  .count { min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--bg-hover); font-size: 11px; line-height: 18px; text-align: center; color: var(--fg-muted); }
+  .count { display: inline-grid; place-items: center; line-height: 1; text-box: trim-both cap alphabetic; font-variant-numeric: tabular-nums; box-sizing: border-box; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--bg-hover); font-size: 11px; color: var(--fg-muted); }
   .count.due { background: var(--danger); color: var(--danger-fg); }
   .scroll { flex: 1; overflow-y: auto; padding: var(--s4) var(--s6) var(--s8); width: 100%; max-width: 860px; margin: 0 auto; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); }

@@ -52,7 +52,7 @@
 </script>
 
 <div class="backdrop" role="presentation" onpointerdown={onclose} oncontextmenu={(e) => { e.preventDefault(); onclose(); }}></div>
-<div class="menu" role="menu" aria-label={label} tabindex="-1" bind:this={el} style:left="{pos.x}px" style:top="{pos.y}px" style:width="{width}px" onkeydown={keydown}>
+<div class="glass menu" role="menu" aria-label={label} tabindex="-1" bind:this={el} style:left="{pos.x}px" style:top="{pos.y}px" style:width="{width}px" onkeydown={keydown}>
   {@render header?.()}
   {#if panel}
     {@render panel()}

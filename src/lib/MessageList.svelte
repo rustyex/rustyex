@@ -411,7 +411,7 @@
     </div>
     {#if editingId !== m.id && !isPending(m)}
       {@const flagged = isSaved(m.id, "flag")}
-      <div class="actions" class:open={pickerFor === m.id || menu?.m.id === m.id} role="toolbar" aria-label="Message actions">
+      <div class="glass actions" class:open={pickerFor === m.id || menu?.m.id === m.id} role="toolbar" aria-label="Message actions">
         {#if rxOn}
           <span class="anchor">
             <button class="icon-btn sm" onclick={() => { menu = null; pickerFor = pickerFor === m.id ? null : m.id; }} aria-label="React" title="React" aria-expanded={pickerFor === m.id}><Icon name="smile" size={15} /></button>
@@ -436,11 +436,11 @@
 <style>
   .inner { display: flow-root; }
   .wrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  .pill { position: absolute; z-index: 2; top: var(--s2); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 4px var(--s3); border-radius: 14px; background: var(--accent); color: var(--accent-fg, #fff); font-size: 12px; font-weight: 600; box-shadow: var(--shadow); }
+  .pill { position: absolute; z-index: 2; top: calc(var(--list-top, 0px) + var(--s2)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 4px var(--s3); border-radius: 14px; background: var(--accent); color: var(--accent-fg, #fff); font-size: 12px; font-weight: 600; box-shadow: var(--shadow); }
   .pill:hover { filter: brightness(1.08); }
   .newline { display: flex; align-items: center; gap: var(--s3); margin: var(--s3) var(--pad) var(--s1); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); }
   .newline::before, .newline::after { content: ""; flex: 1; height: 1px; background: var(--accent); opacity: 0.5; }
-  .list { flex: 1; overflow-y: auto; padding: var(--s2) 0 var(--s4); min-height: 0; }
+  .list { flex: 1; overflow-y: auto; padding: calc(var(--list-top, 0px) + var(--s2)) 0 calc(var(--list-bottom, 0px) + var(--s4)); scroll-padding-top: var(--list-top, 0px); scroll-padding-bottom: var(--list-bottom, 0px); min-height: 0; }
   .older { display: block; margin: var(--s1) auto var(--s2); padding: 3px var(--s3); border-radius: 12px; color: var(--fg-muted); border: 1px solid var(--border-strong); font-size: 12px; }
   .older:hover:not(:disabled) { background: var(--bg-hover); }
   .start, .empty { text-align: center; font-size: 12px; margin: var(--s2) 0; }

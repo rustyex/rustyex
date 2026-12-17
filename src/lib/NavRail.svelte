@@ -55,7 +55,7 @@
 </nav>
 
 <style>
-  .rail { width: var(--rail-w); display: flex; flex-direction: column; align-items: center; gap: var(--s4); padding: var(--s3) 0; background: var(--bg-rail); border-right: 1px solid var(--border); height: 100%; }
+  .rail { width: var(--rail-w); display: flex; flex-direction: column; align-items: center; gap: var(--s4); padding: var(--s3) 0; background: transparent; border-right: 1px solid var(--glass-border); height: 100%; }
   .me :global(.me-btn) { display: grid; border-radius: 50%; padding: 0; }
   .me :global(.me-btn:hover) { filter: brightness(1.08); }
   .items { display: flex; flex-direction: column; gap: var(--s1); flex: 1; width: 100%; padding: 0 var(--s1); }
@@ -65,7 +65,7 @@
   .item.active { background: var(--accent-soft); color: var(--accent); }
   .ico { position: relative; display: grid; place-items: center; width: 32px; height: 28px; }
   .lbl { font-size: 10.5px; font-weight: 500; line-height: 1; }
-  .badge { position: absolute; top: -2px; right: -6px; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--danger); color: var(--danger-fg); font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; }
+  .badge { position: absolute; top: -2px; right: -6px; display: inline-grid; place-items: center; line-height: 1; text-box: trim-both cap alphabetic; font-variant-numeric: tabular-nums; box-sizing: border-box; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--danger); color: var(--danger-fg); font-size: 10px; font-weight: 700; }
   .conn { display: inline-flex; padding: var(--s1); }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fg-muted); }
   .dot.online { background: var(--ok); }

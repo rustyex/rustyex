@@ -25,7 +25,7 @@
 </script>
 
 <div class="backdrop" role="presentation" onpointerdown={onclose}>
-  <div class="dlg" role="dialog" aria-modal="true" aria-label={title} tabindex="-1" bind:this={el} style:width="min({width}px, 92vw)" onpointerdown={(e) => e.stopPropagation()} onkeydown={keydown}>
+  <div class="glass dlg" role="dialog" aria-modal="true" aria-label={title} tabindex="-1" bind:this={el} style:width="min({width}px, 92vw)" onpointerdown={(e) => e.stopPropagation()} onkeydown={keydown}>
     <header>
       <h2>{title}</h2>
       <button class="icon-btn sm" onclick={onclose} aria-label="Close"><Icon name="close" size={16} /></button>

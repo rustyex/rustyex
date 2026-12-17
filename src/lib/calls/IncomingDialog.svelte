@@ -31,7 +31,7 @@
 {#if meetingToasts.list.length}
   <div class="mtoasts" role="region" aria-label="Meetings that started in your spaces" style:bottom="{toastBottom}px">
     {#each meetingToasts.list as t (t.id)}
-      <div class="mt" role="alert">
+      <div class="glass mt" role="alert">
         <div class="mwho">
           <Avatar name={t.space} id={t.id} size={40} />
           <div class="mtxt">
@@ -49,7 +49,7 @@
 {/if}
 
 {#if call.incoming}
-  <div class="ring" role="alertdialog" aria-label="Incoming call from {call.incoming.callerName}">
+  <div class="glass ring" role="alertdialog" aria-label="Incoming call from {call.incoming.callerName}">
     <div class="who">
       <span class="pulse"><Avatar name={call.incoming.callerName} size={48} /></span>
       <div class="t">

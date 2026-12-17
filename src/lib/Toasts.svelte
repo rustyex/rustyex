@@ -5,7 +5,7 @@
 
 <div class="toasts" aria-live="polite">
   {#each app.toasts as t (t.id)}
-    <div class="toast" role="status">
+    <div class="glass toast" role="status">
       <span class="text">{t.text}</span>
       {#if t.action}
         <button class="btn small primary" onclick={() => { t.action?.run(); dismissToast(t.id); }}>{t.action.label}</button>

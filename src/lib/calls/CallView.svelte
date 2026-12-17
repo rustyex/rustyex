@@ -266,7 +266,7 @@
   .time { font-variant-numeric: tabular-nums; color: var(--fg); font-weight: 600; }
   .hbtns { display: flex; gap: var(--s1); flex: none; }
   .hbtns .icon-btn { position: relative; }
-  .count { position: absolute; top: 0; right: 0; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; background: var(--accent); color: var(--accent-fg); font-size: 10px; font-weight: 700; display: grid; place-items: center; }
+  .count { position: absolute; top: 0; right: 0; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; background: var(--accent); color: var(--accent-fg); font-size: 10px; font-weight: 700; display: grid; place-items: center; line-height: 1; text-box: trim-both cap alphabetic; font-variant-numeric: tabular-nums; }
   .body { flex: 1; min-height: 0; display: flex; }
   .stage { position: relative; flex: 1; min-width: 0; padding: var(--s3); display: flex; }
   .media { position: relative; flex: 1; min-height: 0; display: flex; gap: var(--s2); }

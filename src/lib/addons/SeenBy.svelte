@@ -40,7 +40,7 @@
       </button>
       {#if open}
         <button type="button" class="scrim" aria-label="Close" tabindex="-1" onpointerdown={() => (open = false)}></button>
-        <ul class="pop" aria-label="Seen by">
+        <ul class="glass pop" aria-label="Seen by">
           {#each readers as r (r.personId)}
             {@const p = person(r.personId)}
             <li><Avatar name={p.name} id={r.personId} src={p.avatar} size={20} /><span>{p.name}</span></li>

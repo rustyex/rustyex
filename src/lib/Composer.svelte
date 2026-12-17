@@ -349,7 +349,7 @@
 
 <form class="composer" onsubmit={(e) => { e.preventDefault(); void submit(); }}>
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="box" class:drag ondragover={dragover} ondragleave={() => (drag = false)} ondrop={drop}>
+  <div class="glass box" class:drag ondragover={dragover} ondragleave={() => (drag = false)} ondrop={drop}>
     {#if pending.length > 0}
       <ul class="chips" aria-label="Attachments">
         {#each pending as p (p.id)}
@@ -399,7 +399,7 @@
     </div>
 
     {#if laterOpen}
-      <div class="laterpop" role="menu" aria-label="Send later">
+      <div class="glass laterpop" role="menu" aria-label="Send later">
         <div class="lh">Send later</div>
         {#each presets as p (p.label)}
           <button type="button" role="menuitem" class="li" onclick={() => submitLater(p.when)}>
@@ -419,7 +419,7 @@
     {/if}
 
     {#if mentionStart >= 0 && candidates.length > 0}
-      <ul class="mentions" role="listbox" aria-label="Mention a person">
+      <ul class="glass mentions" role="listbox" aria-label="Mention a person">
         {#each candidates as c, i (c.id)}
           <li role="option" aria-selected={i === mentionIndex}>
             <button type="button" class:active={i === mentionIndex} onmousedown={(e) => { e.preventDefault(); pickMention(c); }} onpointermove={() => (mentionIndex = i)} tabindex="-1">
@@ -437,9 +437,9 @@
 </form>
 
 <style>
-  .composer { container-type: inline-size; padding: var(--s2) var(--pad) var(--pad); background: var(--bg); }
+  .composer { container-type: inline-size; padding: var(--s2) var(--pad) var(--pad); }
   .box { position: relative; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--bg-elev); transition: border-color 0.12s, box-shadow 0.12s; }
-  .box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+  .box:focus-within { border-color: var(--accent) !important; box-shadow: var(--glass-edge), 0 0 0 3px var(--accent-soft), var(--glass-shadow) !important; }
   .box.drag { border-color: var(--accent); border-style: dashed; }
   textarea { display: block; width: 100%; resize: none; border: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: transparent; padding: var(--s3) var(--s3) var(--s1); line-height: 1.45; max-height: 220px; outline: none; }
   textarea:focus-visible { outline: none; }

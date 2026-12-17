@@ -34,11 +34,11 @@
   .card {
     display: flex; align-items: center; gap: var(--s3); width: 100%; max-width: 520px; margin-top: 6px;
     padding: 6px var(--s3) 6px var(--s3); text-align: left;
-    background: var(--bg-elev); border: 1px solid var(--border); border-left: 3px solid var(--border-strong);
+    background: var(--bg-elev); border: 1px solid var(--border);
     border-radius: var(--radius); transition: background 0.12s, border-color 0.12s;
   }
   .card:hover { background: var(--bg-hover); border-color: var(--border-strong); }
-  .card.unread { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 55%, var(--bg-elev)); }
+  .card.unread { background: color-mix(in srgb, var(--accent-soft) 55%, var(--bg-elev)); }
   .card.unread:hover { background: var(--accent-soft); }
   .stack { display: flex; flex: none; }
   .av { display: inline-flex; border-radius: 50%; box-shadow: 0 0 0 2px var(--bg-elev); }
@@ -46,7 +46,7 @@
   .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
   .line1 { display: flex; align-items: center; gap: var(--s2); font-size: 12px; }
   .count { font-weight: 650; color: var(--accent); }
-  .new { padding: 0 6px; border-radius: 9px; background: var(--accent); color: var(--accent-fg); font-size: 11px; font-weight: 700; line-height: 16px; }
+  .new { display: inline-grid; place-items: center; line-height: 1; text-box: trim-both cap alphabetic; font-variant-numeric: tabular-nums; height: 16px; padding: 0 6px; border-radius: 9px; background: var(--accent); color: var(--accent-fg); font-size: 11px; font-weight: 700; }
   .when { color: var(--fg-muted); }
   .line2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--fg-muted); }
   .who { font-weight: 600; color: var(--fg); }
