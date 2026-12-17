@@ -19,6 +19,8 @@
   import FileAttachment from "./FileAttachment.svelte";
   import ThreadCard from "./ThreadCard.svelte";
   import Translation from "./llm/Translation.svelte";
+  import LinkPreviewCard from "./LinkPreviewCard.svelte";
+  import { messageIsPinned, pinMessage, unpinMessage } from "./state/pins.svelte";
   import { hideTranslation, shown, translateMessage } from "./state/assist.svelte";
   import { addons } from "./addons";
   import { formatClock, formatDay, formatTime, formatWhen, openExternal, plainText, spaceDeepLink } from "./util";
@@ -286,6 +288,9 @@
       { label: "Quote", icon: "quote", run: () => act(() => quoteInto(scopeKey, m.text)) },
       { label: "Copy link", icon: "link", run: () => act(() => void copyText(messageLinkText(spaceDeepLink(m.roomId), m.text))) },
     ];
+    out.push(messageIsPinned(m.roomId, m.id)
+      ? { label: "Unpin", icon: "pin", run: () => act(() => unpinMessage(m.roomId, m.id)) }
+      : { label: "Pin on this Mac", icon: "pin", run: () => act(() => pinMessage(m)) });
     if (m.text.trim()) {
       out.push(shown[m.id]
         ? { label: "Hide translation", icon: "sparkles", run: () => act(() => hideTranslation(m.id)) }
@@ -430,6 +435,7 @@
         {/if}
       {/if}
       <Translation messageId={m.id} />
+      {#if m.text && editingId !== m.id}<LinkPreviewCard text={m.text} />{/if}
       {#if m.files.length > 0}
         <div class="files">
           {#each m.files as f, i (f + i)}

@@ -12,6 +12,8 @@
   import SdkSettings from "./calls/SdkSettings.svelte";
   import LlmSettings from "./llm/LlmSettings.svelte";
   import { undoDelay } from "./state/undoSend";
+  import RulesSettings from "./RulesSettings.svelte";
+  import { linkPreviews, setLinkPreviews, clearLinkPreviews } from "./state/linkPreviews.svelte";
   import HotkeyField from "./HotkeyField.svelte";
   import { DEFAULT_HOTKEY } from "./hotkey";
   import { DAY_NAMES, DAY_ORDER, quietConfigOf, toggleDay } from "./quietHours";
@@ -237,11 +239,19 @@
             <option value="0">Always</option>
           </select>
         </div>
+        <label class="check">
+          <input type="checkbox" checked={linkPreviews.enabled} onchange={(e) => { setLinkPreviews(e.currentTarget.checked); if (!e.currentTarget.checked) clearLinkPreviews(); }} />
+          <span>
+            Link previews
+            <small class="muted">Off by default. When on, rustyex loads the page of a link in a message to show a small card. The site sees a request from this Mac. Private and local addresses are skipped. Cards stay in memory until you quit.</small>
+          </span>
+        </label>
         <div class="row stack">
           <label for="set-giphy">GIPHY API key</label>
           <input id="set-giphy" type="password" autocomplete="off" spellcheck="false" placeholder="Paste a key" value={ext.giphyApiKey ?? ""} onchange={(e) => updateSettings({ giphyApiKey: e.currentTarget.value.trim() || null })} />
           <small class="muted">Turns on the GIF tab in the emoji picker. Search text goes to GIPHY. Get a free key at <a href="https://developers.giphy.com/" onclick={(e) => { e.preventDefault(); void openExternal("https://developers.giphy.com/"); }}>developers.giphy.com</a>.</small>
         </div>
+        <RulesSettings />
         {/if}
         {#if settingsNav.tab === "advanced"}
         <LlmSettings />

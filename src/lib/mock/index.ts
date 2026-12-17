@@ -26,6 +26,7 @@ import { sdkMock } from "./sdk";
 import { exportMock } from "./export";
 import { shellMock } from "./shell";
 import { calendarMock } from "./calendar";
+import { linkPreviewMock } from "./linkpreview";
 
 export const mockApi: Api = {
   ...sessionMock,
@@ -54,6 +55,7 @@ export const mockApi: Api = {
   ...exportMock,
   ...shellMock,
   ...calendarMock,
+  ...linkPreviewMock,
 };
 
 export { mockOnCoreEvent } from "./events";

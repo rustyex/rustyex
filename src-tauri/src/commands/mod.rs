@@ -8,6 +8,7 @@ pub mod drafts;
 pub mod export;
 pub mod files;
 pub mod forward;
+pub mod linkpreview;
 pub mod llm;
 pub mod meetings;
 pub mod messages;

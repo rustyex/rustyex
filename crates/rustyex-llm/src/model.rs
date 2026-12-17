@@ -246,14 +246,14 @@ mod tests {
             source_url: "https://example.org/model".into(),
             no_think: false,
         };
+        // The clock can give two tests the same value, so a counter makes the folder unique.
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let root = std::env::temp_dir().join(format!(
             "rustyex-llm-test-{}-{}",
             std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
+            NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
         ));
+        let _ = std::fs::remove_dir_all(&root);
         (server, ModelManager::new(&root, spec), root)
     }
 

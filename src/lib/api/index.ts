@@ -26,6 +26,7 @@ import { sdkApi } from "./sdk";
 import { exportApi } from "./export";
 import { shellApi } from "./shell";
 import { calendarApi } from "./calendar";
+import { linkPreviewApi } from "./linkpreview";
 import { mockApi } from "../mock";
 import { isTauri } from "./tauri";
 
@@ -56,6 +57,7 @@ const real = {
   ...exportApi,
   ...shellApi,
   ...calendarApi,
+  ...linkPreviewApi,
 };
 
 export type Api = typeof real;

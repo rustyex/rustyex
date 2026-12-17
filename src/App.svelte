@@ -9,6 +9,8 @@
   import Login from "./lib/Login.svelte";
   import NavRail from "./lib/NavRail.svelte";
   import Sidebar from "./lib/Sidebar.svelte";
+  import TitleBar from "./lib/TitleBar.svelte";
+  import { goBack, goForward, pruneHistory, recordVisit } from "./lib/state/navigation.svelte";
   import SplitView from "./lib/SplitView.svelte";
   import type RoomPane from "./lib/RoomPane.svelte";
   import { hydrateSplit, onPrimaryChange, toggleSplit } from "./lib/state/split.svelte";
@@ -39,6 +41,7 @@
   import CallBar from "./lib/calls/CallBar.svelte";
   import IncomingDialog from "./lib/calls/IncomingDialog.svelte";
   import { muted, startQuietClock, toggleQuietHours } from "./lib/state/quiet.svelte";
+  import { onRoomsChanged, startRulesClock } from "./lib/state/rules.svelte";
   import { currentTrayInfo, startTraySync } from "./lib/state/tray.svelte";
   import { joinMeetingLink } from "./lib/calls/entry";
   import { api, onAppAction } from "./lib/api";
@@ -64,6 +67,7 @@
     void init();
     void maybeRunSelftest();
     const stopClock = startQuietClock();
+    const stopRules = startRulesClock();
     // Menu bar item and global shortcut. Nothing arrives in a browser.
     const off = onAppAction((a) => {
       if (app.phase !== "ready") return;
@@ -72,7 +76,14 @@
       else if (a.action === "toggle-quiet") toggleQuietHours();
       else if (a.action === "join") void joinMeetingLink(a.webLink, a.title);
     });
-    return () => { stopClock(); void off.then((f) => f()); };
+    return () => { stopClock(); stopRules(); void off.then((f) => f()); };
+  });
+
+  // Local rules for spaces. They run for all spaces at the start and for each new space.
+  $effect(() => {
+    if (app.phase !== "ready") return;
+    void app.rooms.map((r) => r.id).join();
+    onRoomsChanged();
   });
 
   // Keep the menu bar item current. It reads the rooms, the next meeting and the quiet hours state.
@@ -94,6 +105,17 @@
   $effect(() => {
     const id = app.selectedId;
     untrack(() => { onPrimaryChange(id, lastSelected); lastSelected = id; });
+  });
+
+  // Record the visited views and spaces for the back and forward buttons.
+  $effect(() => {
+    if (app.phase !== "ready") return;
+    const view = app.view, id = app.selectedId;
+    untrack(() => recordVisit(view, id));
+  });
+  $effect(() => {
+    void app.rooms.length;
+    untrack(pruneHistory);
   });
 
   let sheetOpen = $state(false);
@@ -254,6 +276,11 @@
     // The file viewer handles its own keys. App shortcuts wait until it closes.
     if (app.viewer) return;
     const mod = e.metaKey || e.ctrlKey;
+    if (mod && !e.altKey && !e.shiftKey && (e.code === "BracketLeft" || e.code === "BracketRight")) {
+      if (e.code === "BracketLeft") goBack(); else goForward();
+      e.preventDefault();
+      return;
+    }
     const typing = isTyping(e.target);
     const el = e.target as HTMLTextAreaElement | null;
     const composerEmpty = typing && el?.tagName === "TEXTAREA" && el.value === "" && !el.closest("article");
@@ -268,9 +295,11 @@
 {#if app.phase === "loading"}
   <div class="boot muted" role="status">Loading...</div>
 {:else if app.phase === "login"}
+  <div class="dragstrip" data-tauri-drag-region></div>
   <Login />
 {:else}
   <div class="app">
+  <TitleBar />
   {#if callBar}<CallBar />{/if}
   <OfflineBanner />
   {#if app.view === "messaging"}
@@ -334,6 +363,7 @@
 {/if}
 
 <style>
+  .dragstrip { position: fixed; top: 0; left: 0; right: 0; height: 44px; z-index: 1; }
   .boot { height: 100%; display: grid; place-items: center; }
   .app { display: flex; flex-direction: column; height: 100%; }
   .shell { position: relative; display: grid; flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }

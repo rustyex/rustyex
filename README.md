@@ -68,6 +68,9 @@ All screenshots show demo mode with fake data.
 - A line under the message list that shows who types. rustyex receives typing events and never sends them.
 - Name suggestion in direct spaces. After Hi, Hello or Hallo, Tab adds the first name of the other person.
 - A bookmarks bar for each space. You keep links under the header. They stay on your Mac.
+- Local pins. The message menu has Pin on this Mac. The Pinned tab of a space lists them and jumps to the message. Pins stay on your Mac and other people do not see them.
+- Local rules for spaces. Settings, Messaging has a rule list. A rule checks the name or the type of a space and moves it to a folder, mutes it, mutes it on weekends or sets the notification level. Rules run at the start, for each new space and when the day changes. Webex does not know them.
+- Link previews. Off by default. After you turn them on in Settings, Messaging, a small card with title, description and image shows under a message with a link. Rust loads the page with a 5 second timeout and size limits and skips private and local network addresses. Cards stay in memory.
 - Inline reply from a notification. In an installed app bundle, a message notification has a Reply button with a text field. The reply goes to the outbox of the same space or thread. A run without a bundle shows a plain notification.
 - Voice clips. The microphone button in the composer records a clip with a live waveform and the length, and sends it as an audio file. Audio attachments play inline.
 - A command palette and keyboard shortcuts.

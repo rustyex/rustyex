@@ -15,6 +15,8 @@
   import Composer from "./Composer.svelte";
   import PeopleTab from "./PeopleTab.svelte";
   import FilesTab from "./FilesTab.svelte";
+  import PinsTab from "./PinsTab.svelte";
+  import { pinsOf } from "./state/pins.svelte";
   import { closeSplit, loadOlderSplit, openSplit, split } from "./state/split.svelte";
   import { visibleRooms } from "./state/sections.svelte";
   import { summarizeRangeOfRoom, summarizeUnreadOfRoom } from "./state/llm.svelte";
@@ -38,6 +40,7 @@
   const tabs: { id: Tab; label: string; icon: IconName }[] = [
     { id: "messages", label: "Messages", icon: "chat" },
     { id: "people", label: "People", icon: "users" },
+    { id: "pins", label: "Pinned", icon: "pin" },
     { id: "files", label: "Files", icon: "file" },
   ];
   const inCall = $derived(call.status !== "idle");
@@ -92,7 +95,7 @@
     </div>
     <div class="tabs" role="tablist" aria-label="Room sections" use:slidePill>
       {#each tabs as t (t.id)}
-        <button role="tab" class="tab" class:on={tab === t.id} aria-selected={tab === t.id} onclick={() => setTab(t.id)} title={t.label} aria-label={t.label}><span class="ti"><Icon name={t.icon} size={16} /></span><span class="lbl">{t.label}</span></button>
+        <button role="tab" class="tab" class:on={tab === t.id} aria-selected={tab === t.id} onclick={() => setTab(t.id)} title={t.label} aria-label={t.label}><span class="ti"><Icon name={t.icon} size={16} /></span><span class="lbl">{t.label}{#if t.id === "pins" && pinsOf(room.id).length > 0}<span class="cnt">{pinsOf(room.id).length}</span>{/if}</span></button>
       {/each}
     </div>
     <div class="right">
@@ -142,6 +145,8 @@
     {#if dragFiles}<div class="drop" aria-hidden="true">Drop files to attach</div>{/if}
   {:else if tab === "people"}
     <PeopleTab {room} />
+  {:else if tab === "pins"}
+    <PinsTab {room} onshow={() => setTab("messages")} />
   {:else}
     <FilesTab {room} />
   {/if}
@@ -171,6 +176,7 @@
   .split :global(.dd > button.chev) { height: auto; padding: 0 var(--s2); border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 1px solid color-mix(in srgb, var(--accent-fg) 35%, transparent); background: var(--accent-grad); border-color: transparent; color: var(--accent-fg); }
   .meet:hover:not(:disabled) { background: var(--accent-grad); filter: brightness(1.1); }
   .drop { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 70%, var(--accent)); color: var(--accent); font-size: 18px; font-weight: 650; pointer-events: none; }
+  .cnt { margin-left: 6px; font-size: 11px; color: var(--fg-muted); font-variant-numeric: tabular-nums; }
   .ti { display: none; }
   .tab { display: inline-flex; align-items: center; }
   @container (max-width: 640px) { .ml { display: none; } .tabs { margin-left: 0; } .tab { padding: 0 var(--s2); } }

@@ -4,6 +4,7 @@ mod audio;
 mod calendar;
 mod commands;
 mod diag;
+mod linkpreview;
 mod notify;
 mod reply;
 mod shell;
@@ -67,6 +68,9 @@ pub fn run() {
             commands::settings::get_settings,
             commands::settings::save_settings,
             // end settings
+            // begin linkpreview
+            commands::linkpreview::fetch_link_preview,
+            // end linkpreview
             // begin shell
             commands::shell::update_tray,
             commands::shell::set_global_hotkey,

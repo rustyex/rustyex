@@ -11,12 +11,10 @@
   import { createFolder, deleteFolder, renameFolder } from "./state/folders.svelte";
   import { suggestName } from "./state/filters";
   import { onMount, tick } from "svelte";
-  import { DEFAULT_HOTKEY, hotkeySymbols } from "./hotkey";
 
   onMount(() => { void loadDrafts(); });
   import { formatShort, plainText } from "./util";
 
-  const hotkeyKeys = $derived(hotkeySymbols(app.settings.globalHotkey ?? DEFAULT_HOTKEY));
   const sections = $derived(buildSections(app.rooms, app.roomFilter, app.chip, filters.folder, filters.emptyFolders));
   const current = $derived(activeFilter());
   const canSave = $derived(canSaveFilter());
@@ -250,11 +248,6 @@
       <p class="empty muted">No rooms match.</p>
     {/each}
   </nav>
-  {#if hotkeyKeys}
-    <button class="hotkey" onclick={openPalette} title="Command palette from anywhere" aria-label="Command palette from anywhere, shortcut {hotkeyKeys}">
-      <span class="muted">Palette from anywhere</span><kbd>{hotkeyKeys}</kbd>
-    </button>
-  {/if}
 </aside>
 
 <style>
@@ -290,8 +283,6 @@
   .gacts { display: inline-flex; opacity: 0; transition: opacity 0.1s; }
   .group.folder:hover .gacts, .group.folder:focus-within .gacts { opacity: 1; }
   .emptyf { margin: 0; padding: 2px var(--s2) var(--s2) var(--s6); font-size: 12px; color: var(--fg-muted); }
-  .hotkey { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin: 0 var(--s3) var(--s2); padding: 3px var(--s2); border-radius: var(--radius); font-size: 11px; }
-  .hotkey:hover { background: var(--bg-hover); }
   .list { flex: 1; overflow-y: auto; padding: 0 var(--s2) var(--s3); }
   .head { display: flex; align-items: center; gap: var(--s1); width: 100%; padding: var(--s3) var(--s2) var(--s1); font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-muted); }
   .chev { display: inline-flex; transition: transform 0.12s; }

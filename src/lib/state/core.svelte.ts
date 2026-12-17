@@ -8,7 +8,7 @@ export interface DraftDirect { email: string; name: string; id: string | null; a
 /** The built-in views, or the id of a view that views/index.ts registers. */
 export type View = "messaging" | "threads" | "meetings" | "mentions" | (string & {});
 export type Chip = "all" | "unread" | "direct" | "spaces" | "mentions";
-export type Tab = "messages" | "people" | "files";
+export type Tab = "messages" | "people" | "files" | "pins";
 export type DialogName = "settings" | "createSpace" | "direct" | "rename" | null;
 
 export interface MenuState { roomId: string; x: number; y: number }
