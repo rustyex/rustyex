@@ -29,6 +29,7 @@ import { windowApi } from "./window";
 import { repairApi } from "./repair";
 import { calendarApi } from "./calendar";
 import { linkPreviewApi } from "./linkpreview";
+import { mcpApi } from "./mcp";
 import { mockApi } from "../mock";
 import { isTauri } from "./tauri";
 
@@ -62,6 +63,7 @@ const real = {
   ...repairApi,
   ...calendarApi,
   ...linkPreviewApi,
+  ...mcpApi,
 };
 
 export type Api = typeof real;
@@ -69,5 +71,6 @@ export { isTauri };
 export { onCoreEvent, onAppAction, type AppAction } from "./events";
 export { onTranscribeEvent } from "./transcribe";
 export { onLlmEvent } from "./llm";
+export { onMcpEvent } from "./mcp";
 
 export const api: Api = isTauri ? real : mockApi;

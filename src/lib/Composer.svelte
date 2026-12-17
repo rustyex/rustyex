@@ -569,7 +569,7 @@
 <style>
   .composer { container-type: inline-size; padding: var(--s2) var(--pad) var(--pad); }
   .box { position: relative; border: 1px solid var(--border-strong); border-radius: 18px; transition: border-color 0.15s, box-shadow 0.15s; }
-  .box:focus-within { border-color: var(--accent) !important; box-shadow: var(--glass-edge), 0 0 0 3px var(--accent-soft), var(--glass-shadow) !important; }
+  .box:focus-within { border-color: color-mix(in srgb, var(--accent) 38%, var(--glass-border)) !important; box-shadow: var(--glass-edge), 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent), var(--glass-shadow), var(--accent-glow) !important; }
   .box.drag { border-color: var(--accent); border-style: dashed; }
   textarea { display: block; width: 100%; resize: none; border: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: transparent; padding: var(--s3) var(--s3) var(--s1); line-height: 1.45; max-height: 220px; outline: none; }
   textarea:focus-visible { outline: none; }

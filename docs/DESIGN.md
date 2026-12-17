@@ -1707,8 +1707,8 @@ None.
 ### Layout regions
 
 1. The nav rail on the left is 64 px wide. It holds the avatar menu, the views Messaging, Threads, Meetings, Mentions, later Saved and Calling, then Settings and the connection dot.
-2. The sidebar is 240 to 480 px wide with 320 px default. It holds the header with search, palette and new buttons, the filter field, the chips and the space list with sections.
-3. The main area holds the space header with title, tabs Messages, People and Files, and the call buttons. Below it sit the timeline and the composer.
+2. The sidebar is 240 to 480 px wide with 350 px default. Its first row has the filter control, a filter icon, the new button and the sort button. A click on the filter icon opens the text field. The room list follows with sections.
+3. The rail and the sidebar are one glass surface that runs the full window height, under the window buttons. The top bar covers only the content column. The main area holds the space header with title, tabs Messages, People, Pinned and Files, the Meet button and the space menu. Below it sit the timeline and the composer.
 4. The right panel is 300 to 640 px wide. It holds a thread, space details or the second space of the split view.
 5. Overlays are the command palette, menus, dialogs, toasts and the call view.
 
@@ -1752,7 +1752,7 @@ Webex uses the same regions. It puts Calling, Contacts and Vidcast in the rail a
 The look follows macOS 26 Tahoe. Floating parts are glass. Content areas stay calm and solid.
 
 Glass parts.
-- The top bar, the nav rail, the room list and the space header.
+- The surface of the nav rail and the room list, and the composer. The top bar and the space header take the tone of the content.
 - Menus, dropdowns, popovers, the emoji picker and the mention list.
 - The command palette, the search panel, dialogs and toasts.
 - The composer and the call controls.
@@ -1764,7 +1764,7 @@ Material in src/styles/theme.css.
 - Every glass part has the class `glass`. The class draws the material with two pseudo-elements. Components do not draw their own background or shadow.
 - `::before` holds the blur, the sheen and the inner glow. It paints under the content. The sheen is a light gradient from the top. The glow is an inset shadow.
 - `::after` draws the rim light as a 1 px ring. It is bright on the top left and dim on the bottom right. It never covers text.
-- Bars and side panels use `glass bar`, `glass side` and `glass rail`. They sit flush with the window. They have no ring and no drop shadow.
+- The rail and the room list share one `glass chrome` surface in App.svelte. The space header uses `glass bar`. Both sit flush with the window. They have no ring, no border and no drop shadow.
 - Floating parts have three shadow layers in `--glass-shadow`.
 - Radius tokens are `--radius-glass` at 14 px for menus and popovers and `--radius-glass-lg` at 20 px for dialogs. The composer is 18 px. Capsules in the top bar are round.
 - Motion is short. Dialogs and menus scale in over 0.1 to 0.18 s. `prefers-reduced-motion` turns animation and transition off.
@@ -1782,11 +1782,14 @@ Tokens.
 | `--glass-rim-hi`, `--glass-rim-lo` | Ends of the rim gradient. |
 | `--glass-border` | Border color of glass parts. |
 | `--glass-shadow` | Three layers of drop shadow. |
+| `--accent-glow` | Glow on accent parts. Empty except in Neon. |
+| `--header-shadow` | Soft shadow under the scrolled space header. |
+| `--titlebar-h` | Height of the top bar and of the top row of the rail. 44 px. |
 
 Contrast.
 - Body text needs 4.5 to 1 over every backdrop, also pure white and pure black.
 - Muted text needs 4.5 to 1 over the page colors and a mid gray photo. It needs 3 to 1 over pure white and pure black.
-- The rail has only the page behind it. It follows the page rule.
+- The shared surface of rail and room list has only the page behind it. It follows the page rule. The test has the surfaces strong, bar, header and chrome.
 - src/styles/glassContrast.test.ts mixes each surface over these backdrops for the light and dark side of every color theme. A change to an opacity or a color token must keep the test green.
 - The soft theme needs the highest opacity, because its muted text has the lowest contrast.
 
@@ -1801,6 +1804,23 @@ Window material.
 - The web view is transparent, so the glass shows where the page has no solid color. These are the rail, the top bar and the room list. The page paints `--bg-rail` until the material is on.
 - The community plugin tauri-plugin-liquid-glass wraps the same AppKit class and adds tint and material variants. rustyex does not need them, so it does not add the plugin.
 - The material is not tested on a real macOS 26 window yet. Browser demos show a fake desktop with `?demo&vibrancy=1`. `?demo&transparency=reduced` shows the solid look.
+
+### Surfaces and separation
+
+- No hard 1 px lines separate the rail, the room list, the top bar and the content. The tone of each surface sets them apart. The resize handles show a soft bar on hover only.
+- The space header shows a soft shadow under it, `--header-shadow`, only while messages scroll under it. MessageList reports this through `bind:scrolled`.
+- The composer border shows only on focus, in a soft mix of the accent and the glass border.
+- The first 44 px of the shared surface are `--titlebar-h`. They keep space for the window buttons and drag the window with `data-tauri-drag-region`.
+- Room rows are 60 px high with a 36 px avatar. Preview text is 12 px. Section headers are small plain labels in sentence case without counts. Unread badges are 16 px with no shadow.
+- The space header keeps the tabs and Meet. Audio drop in, the bookmarks bar and the summaries are in the space menu.
+
+### Color themes
+
+- Eight themes are in src/styles/theme.css, copper, soft, midnight, catppuccin, neon, aurora, sunset and graphite. Each block overrides the color tokens with `light-dark()`.
+- Neon is dark on both sides. It sets `color-scheme: dark` and sets `--accent-glow`, a soft glow on the primary button, the Meet button, the add button, the active rail item and the focused composer. All other themes leave `--accent-glow` empty.
+- Aurora has green and teal, sunset has warm pink and orange and graphite is monochrome with a slate accent.
+- Each block has the selector `.swatch[data-palette="x"]` in front of `:root[data-palette="x"]`. Settings, Appearance draws small preview swatches with it. A swatch shows the current light or dark side.
+- glassContrast.test.ts checks every theme. A new theme needs one block, one entry in `PALETTES` in settings.svelte.ts and one entry in SettingsDialog.svelte.
 
 ### Components
 

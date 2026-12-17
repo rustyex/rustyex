@@ -79,6 +79,12 @@ pub struct Settings {
     pub system_accent: bool,
     /// Solid surfaces instead of glass. The system setting Reduce transparency does the same.
     pub reduce_transparency: bool,
+    /// The MCP server for AI agents. Off until the user turns it on.
+    pub mcp_enabled: bool,
+    /// Port of the MCP server on 127.0.0.1.
+    pub mcp_port: u16,
+    /// Mode per MCP tool. "ask", "allow" or "off". A missing tool uses its default.
+    pub mcp_tools: std::collections::BTreeMap<String, String>,
 }
 
 impl Default for Settings {
@@ -118,6 +124,9 @@ impl Default for Settings {
             window_vibrancy: false,
             system_accent: false,
             reduce_transparency: false,
+            mcp_enabled: false,
+            mcp_port: 47830,
+            mcp_tools: std::collections::BTreeMap::new(),
         }
     }
 }
@@ -217,6 +226,9 @@ mod tests {
         assert!(!loaded.window_vibrancy);
         assert!(!loaded.system_accent);
         assert!(!loaded.reduce_transparency);
+        assert!(!loaded.mcp_enabled);
+        assert_eq!(loaded.mcp_port, 47830);
+        assert!(loaded.mcp_tools.is_empty());
         let dev = Settings {
             mic_device_id: Some("mic1".into()),
             camera_device_id: Some("cam1".into()),
@@ -238,6 +250,9 @@ mod tests {
             window_vibrancy: true,
             system_accent: true,
             reduce_transparency: true,
+            mcp_enabled: true,
+            mcp_port: 50123,
+            mcp_tools: [("send_message".to_string(), "allow".to_string())].into(),
             ..Settings::default()
         };
         dev.save_to(&p).unwrap();

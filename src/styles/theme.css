@@ -1,7 +1,7 @@
 /* Design tokens. Spacing follows a 4 px scale.
    Each color token holds a light and a dark value with light-dark().
    The color-scheme property picks the side. The system theme follows the OS. */
-:root {
+.swatch[data-palette="copper"], :root {
   color-scheme: light dark;
 
   /* Warm graphite neutrals and copper accents from the rustyex mark. */
@@ -22,6 +22,8 @@
   --accent-hi: light-dark(#b85d2e, #f0a877);
   --accent-lo: light-dark(#9a4a1f, #d97f4a);
   --accent-grad: linear-gradient(180deg, var(--accent-hi), var(--accent-lo));
+  /* Glow on accent parts. Only the Neon theme sets a value. */
+  --accent-glow: 0 0 0 transparent;
   --glow: light-dark(rgba(224, 122, 58, 0.1), rgba(224, 122, 58, 0.14));
   --glow-2: light-dark(rgba(160, 76, 34, 0.06), rgba(160, 76, 34, 0.1));
   --danger: light-dark(#c8283a, #ff7b86);
@@ -86,13 +88,16 @@
   --avatar: 36px;
   --rail-w: 64px;
   --header-h: 56px;
+  --titlebar-h: 44px;
+  /* Soft shadow under the space header while the list is scrolled. */
+  --header-shadow: 0 10px 14px -12px light-dark(rgba(40, 24, 12, 0.35), rgba(0, 0, 0, 0.8));
 }
 
 
 /* Color themes. Each block overrides the color tokens. The light and dark sides follow data-theme. */
 
 /* Soft has lower contrast and muted copper for long reading. */
-:root[data-palette="soft"] {
+.swatch[data-palette="soft"], :root[data-palette="soft"] {
   --bg: light-dark(#f3f1ee, #23211f);
   --bg-side: light-dark(#ece9e5, #292724);
   --bg-rail: light-dark(#e6e2dd, #1d1b19);
@@ -122,7 +127,7 @@
 }
 
 /* Midnight is a darker dark side with dimmer text. The light side stays copper. */
-:root[data-palette="midnight"] {
+.swatch[data-palette="midnight"], :root[data-palette="midnight"] {
   --bg: light-dark(#fdfcfb, #09090a);
   --bg-side: light-dark(#f6f5f3, #0f0f11);
   --bg-rail: light-dark(#efedea, #040405);
@@ -147,7 +152,7 @@
 }
 
 /* Catppuccin Latte on the light side and Mocha on the dark side, with the mauve accent. Palette from catppuccin.com, MIT license. */
-:root[data-palette="catppuccin"] {
+.swatch[data-palette="catppuccin"], :root[data-palette="catppuccin"] {
   --bg: light-dark(#eff1f5, #1e1e2e);
   --bg-side: light-dark(#e6e9ef, #181825);
   --bg-rail: light-dark(#dce0e8, #11111b);
@@ -179,8 +184,138 @@
   --glow-2: light-dark(rgba(30, 102, 245, 0.05), rgba(137, 180, 250, 0.06));
 }
 
+/* Neon has a deep dark base with cyan, magenta and violet. It is dark on both sides and glows on accent parts. */
+.swatch[data-palette="neon"], :root[data-palette="neon"] {
+  color-scheme: dark;
+  --bg: light-dark(#080814, #080814);
+  --bg-side: light-dark(#0c0c1c, #0c0c1c);
+  --bg-rail: light-dark(#05050e, #05050e);
+  --bg-elev: light-dark(#11112a, #11112a);
+  --bg-hover: light-dark(#1b1b3a, #1b1b3a);
+  --bg-active: light-dark(#1d2250, #1d2250);
+  --bg-sunken: light-dark(#0b0b1a, #0b0b1a);
+  --fg: light-dark(#e9edff, #e9edff);
+  --fg-muted: light-dark(#a0a8d6, #a0a8d6);
+  --border: light-dark(#1e1e40, #1e1e40);
+  --border-strong: light-dark(#31316a, #31316a);
+  --accent: light-dark(#2de6ff, #2de6ff);
+  --accent-fg: light-dark(#03121a, #03121a);
+  --accent-soft: light-dark(#10304a, #10304a);
+  --accent-hi: light-dark(#6af0ff, #6af0ff);
+  --accent-lo: light-dark(#7d9bff, #7d9bff);
+  --accent-grad: linear-gradient(135deg, var(--accent-hi), var(--accent-lo));
+  --accent-glow: 0 0 14px rgba(45, 230, 255, 0.38);
+  --danger: light-dark(#ff5c93, #ff5c93);
+  --danger-fg: light-dark(#2a0612, #2a0612);
+  --ok: light-dark(#3dffb0, #3dffb0);
+  --warn: light-dark(#ffd54a, #ffd54a);
+  --warn-fg: light-dark(#1a1500, #1a1500);
+  --focus: light-dark(#6af0ff, #6af0ff);
+  --code-bg: light-dark(#14142e, #14142e);
+  --mention-bg: light-dark(#3a1458, #3a1458);
+  --mention-me-bg: light-dark(#4a1a5c, #4a1a5c);
+  --mention-fg: light-dark(#f7b8ff, #f7b8ff);
+  --hl: light-dark(#2a2552, #2a2552);
+  --av-tint-light: 28%;
+  --av-tint-dark: 34%;
+  --glass-a: 88%;
+  --glass-a-bar: 88%;
+  --glass-border: rgba(130, 150, 255, 0.18);
+  --glass-rim-hi: rgba(110, 240, 255, 0.4);
+  --glass-rim-lo: rgba(255, 80, 240, 0.2);
+  --glow: rgba(255, 61, 240, 0.14);
+  --glow-2: rgba(45, 230, 255, 0.12);
+  --ambient:
+    radial-gradient(900px 600px at 0% 0%, var(--glow), transparent 62%),
+    radial-gradient(900px 640px at 100% 0%, rgba(124, 92, 255, 0.16), transparent 60%),
+    radial-gradient(900px 640px at 100% 100%, var(--glow-2), transparent 60%);
+}
+
+/* Aurora has green and teal. */
+.swatch[data-palette="aurora"], :root[data-palette="aurora"] {
+  --bg: light-dark(#f6fbf9, #0a1512);
+  --bg-side: light-dark(#ebf5f1, #0e1c18);
+  --bg-rail: light-dark(#dcece6, #060f0c);
+  --bg-elev: light-dark(#fcfffe, #122320);
+  --bg-hover: light-dark(#e0eee8, #19302a);
+  --bg-active: light-dark(#cdeee2, #17382f);
+  --bg-sunken: light-dark(#eaf3ef, #0c1914);
+  --fg: light-dark(#14231e, #e3f4ee);
+  --fg-muted: light-dark(#4a6158, #96b5aa);
+  --border: light-dark(#d6e6df, #1b302a);
+  --border-strong: light-dark(#bdd4ca, #2a463d);
+  --accent: light-dark(#0b7a5a, #4fe0b0);
+  --accent-fg: light-dark(#ffffff, #03140e);
+  --accent-soft: light-dark(#cdeee2, #14382d);
+  --accent-hi: light-dark(#0d805f, #7af0c6);
+  --accent-lo: light-dark(#086249, #2fc794);
+  --focus: light-dark(#0b7a5a, #7af0c6);
+  --code-bg: light-dark(#e6f1ec, #15271f);
+  --mention-bg: light-dark(#cdeee2, #14382d);
+  --mention-fg: light-dark(#07634a, #a8f3d8);
+  --glow: light-dark(rgba(20, 184, 140, 0.1), rgba(79, 224, 176, 0.09));
+  --glow-2: light-dark(rgba(20, 150, 190, 0.07), rgba(40, 180, 210, 0.08));
+}
+
+/* Sunset has warm pink and orange. */
+.swatch[data-palette="sunset"], :root[data-palette="sunset"] {
+  --bg: light-dark(#fffaf8, #170c10);
+  --bg-side: light-dark(#fcefea, #1e1016);
+  --bg-rail: light-dark(#f8e2db, #10070a);
+  --bg-elev: light-dark(#ffffff, #26151c);
+  --bg-hover: light-dark(#f9e8e2, #321a24);
+  --bg-active: light-dark(#fcdcd2, #44202f);
+  --bg-sunken: light-dark(#faeee9, #1a0e13);
+  --fg: light-dark(#2a1618, #fbe9ec);
+  --fg-muted: light-dark(#6c474c, #c8a3ab);
+  --border: light-dark(#f0dbd4, #351b25);
+  --border-strong: light-dark(#e2c4bb, #4a2a37);
+  --accent: light-dark(#c2255c, #ff7a9c);
+  --accent-fg: light-dark(#ffffff, #2a0710);
+  --accent-soft: light-dark(#fcdde5, #44202e);
+  --accent-hi: light-dark(#cf2a5a, #ff9ab3);
+  --accent-lo: light-dark(#b8381a, #ff9a62);
+  --focus: light-dark(#c2255c, #ff9ab3);
+  --code-bg: light-dark(#f8ebe6, #2a161d);
+  --mention-bg: light-dark(#fcdde5, #44202e);
+  --mention-fg: light-dark(#a01a4a, #ffc2d0);
+  --glow: light-dark(rgba(255, 110, 130, 0.12), rgba(255, 110, 140, 0.1));
+  --glow-2: light-dark(rgba(255, 160, 70, 0.09), rgba(255, 150, 80, 0.08));
+}
+
+/* Graphite is a calm monochrome theme with a slate accent. */
+.swatch[data-palette="graphite"], :root[data-palette="graphite"] {
+  --bg: light-dark(#fafafa, #141517);
+  --bg-side: light-dark(#f1f1f3, #1a1b1e);
+  --bg-rail: light-dark(#e8e8eb, #0d0e10);
+  --bg-elev: light-dark(#ffffff, #1f2023);
+  --bg-hover: light-dark(#ebebee, #2a2b30);
+  --bg-active: light-dark(#e0e1e6, #33353c);
+  --bg-sunken: light-dark(#efeff1, #17181a);
+  --fg: light-dark(#1a1b1e, #ececee);
+  --fg-muted: light-dark(#585b62, #a0a3ab);
+  --border: light-dark(#e3e3e7, #2a2b30);
+  --border-strong: light-dark(#cfd0d6, #3a3c43);
+  --accent: light-dark(#3f4654, #c9ceda);
+  --accent-fg: light-dark(#ffffff, #14151a);
+  --accent-soft: light-dark(#e0e1e6, #33353c);
+  --accent-hi: light-dark(#4b5363, #dde1ea);
+  --accent-lo: light-dark(#343a46, #b4bac8);
+  --focus: light-dark(#3f4654, #dde1ea);
+  --code-bg: light-dark(#eceef0, #222327);
+  --mention-bg: light-dark(#e0e1e6, #33353c);
+  --mention-fg: light-dark(#2a2f3a, #e4e7ee);
+  --glow: light-dark(rgba(110, 120, 140, 0.07), rgba(150, 160, 180, 0.05));
+  --glow-2: light-dark(rgba(110, 120, 140, 0.04), rgba(150, 160, 180, 0.04));
+}
+
+/* A swatch in Settings shows the side of the page. */
+.swatch[data-palette] { color-scheme: inherit; }
+
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
+/* Neon stays dark. This rule comes after the theme rules and wins. */
+:root[data-palette="neon"], .swatch[data-palette="neon"] { color-scheme: dark; }
 
 :root[data-density="compact"] {
   --font-size: 13px;
@@ -254,7 +389,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible {
 }
 .btn:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--border-strong); }
 .btn:active:not(:disabled) { transform: translateY(0.5px); }
-.btn.primary { background: var(--accent-grad); border-color: transparent; color: var(--accent-fg); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(60, 24, 8, 0.25); }
+.btn.primary { background: var(--accent-grad); border-color: transparent; color: var(--accent-fg); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(60, 24, 8, 0.25), var(--accent-glow); }
 .btn.primary:hover:not(:disabled) { background: var(--accent-grad); filter: brightness(1.08); }
 .btn.danger { background: var(--danger); border-color: var(--danger); color: var(--danger-fg); }
 .btn.danger:hover:not(:disabled) { background: var(--danger); filter: brightness(1.1); }
@@ -355,22 +490,23 @@ kbd {
   pointer-events: none;
 }
 /* Bars and side panels sit flush with the window. They keep the material and drop the shadow and the ring. */
-.glass.bar, .glass.side, .glass.rail { box-shadow: none !important; }
-.glass.bar::before, .glass.side::before, .glass.rail::before { background: var(--glass-sheen), var(--glass-bg); box-shadow: none; }
-.glass.bar::after, .glass.side::after, .glass.rail::after { display: none; }
-.glass.rail::before { background: var(--glass-sheen), color-mix(in srgb, var(--bg-rail) var(--glass-a-bar), transparent); }
+.glass.bar, .glass.chrome { box-shadow: none !important; }
+.glass.bar::before, .glass.chrome::before { background: var(--glass-sheen), var(--glass-bg); box-shadow: none; }
+.glass.bar::after, .glass.chrome::after { display: none; }
+/* The rail and the room list share one surface. No seam and no line. The tone of the surface sets them apart from the content. */
+.glass.chrome { border: 0 !important; }
+.glass.chrome::before { background: var(--glass-sheen), color-mix(in srgb, var(--bg-side) var(--glass-a-bar), transparent); }
 /* Reduce transparency. The setting or the system turns the blur off and every surface becomes solid. */
 :root[data-transparency="reduced"] .glass::before,
 :root[data-transparency="reduced"] .glass.bar::before,
-:root[data-transparency="reduced"] .glass.side::before { background: var(--glass-solid); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-:root[data-transparency="reduced"] .glass.rail::before { background: var(--bg-rail); }
+:root[data-transparency="reduced"] .glass.chrome::before { background: var(--bg-side); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 :root[data-transparency="reduced"] .glass::after { display: none; }
-:root[data-transparency="reduced"] .glass:not(.bar):not(.side):not(.rail) { box-shadow: var(--shadow) !important; }
+:root[data-transparency="reduced"] .glass:not(.bar):not(.chrome) { box-shadow: var(--shadow) !important; }
 @media (prefers-reduced-transparency: reduce) {
-  .glass::before, .glass.bar::before, .glass.side::before { background: var(--glass-solid); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .glass.rail::before { background: var(--bg-rail); }
+  .glass::before, .glass.bar::before { background: var(--glass-solid); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass.chrome::before { background: var(--bg-side); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .glass::after { display: none; }
-  .glass:not(.bar):not(.side):not(.rail) { box-shadow: var(--shadow) !important; }
+  .glass:not(.bar):not(.chrome) { box-shadow: var(--shadow) !important; }
 }
 
 /* System accent color. It replaces the accent of the color theme. Without the keyword the theme stays. */
@@ -395,21 +531,16 @@ kbd {
 /* Window material. The page turns transparent behind the rail and the room list, so the sidebar
    material of macOS shows through. The attribute is set only after the window accepted the material. */
 :root[data-vibrancy="on"] body { background: transparent; }
-:root[data-vibrancy="on"] .rail.glass::before { background: var(--glass-sheen), color-mix(in srgb, var(--bg-rail) 28%, transparent); }
-:root[data-vibrancy="on"] .side.glass::before {
-  background: var(--glass-sheen), color-mix(in srgb, var(--bg-side) 32%, transparent);
+:root[data-vibrancy="on"] .chrome.glass::before {
+  background: var(--glass-sheen), color-mix(in srgb, var(--bg-side) 30%, transparent);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-/* The top bar lets the material through too, so the window reads as one sheet of glass. */
-:root[data-vibrancy="on"] .glass.bar.top::before { background: var(--glass-sheen), color-mix(in srgb, var(--bg-side) 40%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
 @media (prefers-reduced-transparency: reduce) {
   :root[data-vibrancy="on"] body { background: var(--ambient), var(--bg-rail); }
 }
 :root[data-transparency="reduced"][data-vibrancy="on"] body { background: var(--ambient), var(--bg-rail); }
-:root[data-transparency="reduced"][data-vibrancy="on"] .rail.glass::before { background: var(--bg-rail); }
-:root[data-transparency="reduced"][data-vibrancy="on"] .side.glass::before,
-:root[data-transparency="reduced"][data-vibrancy="on"] .glass.bar.top::before { background: var(--glass-solid); }
+:root[data-transparency="reduced"][data-vibrancy="on"] .chrome.glass::before { background: var(--bg-side); }
 /* A browser shows a fake desktop behind the page. */
 :root[data-vibrancy="on"][data-vibrancy-preview] {
   background: linear-gradient(135deg, light-dark(#c9d6ee, #1d2a44), light-dark(#e7d3e8, #2c2142) 55%, light-dark(#f2dfc9, #3a2a20));

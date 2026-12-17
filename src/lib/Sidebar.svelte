@@ -8,6 +8,7 @@
   import Avatar from "./Avatar.svelte";
   import PersonLink from "./PersonLink.svelte";
   import Dropdown from "./Dropdown.svelte";
+  import { slidePill } from "./pill";
   import { hasDraft, loadDrafts } from "./state/drafts.svelte";
   import { activeFilter, applyFilter, canSaveFilter, clearFilter, currentCriteria, deleteFilter, filters, saveCurrentFilter } from "./state/filters.svelte";
   import { createFolder, deleteFolder, renameFolder } from "./state/folders.svelte";
@@ -109,7 +110,14 @@
     void tick().then(() => document.getElementById("rename-folder-name")?.focus());
   }
   let filterEl = $state<HTMLInputElement>();
-  export function focusFilter() { filterEl?.focus(); }
+  // The filter icon opens the text field. A text in the field keeps it open.
+  let filterOpen = $state(false);
+  const filterShown = $derived(filterOpen || app.roomFilter !== "");
+  function openFilter() { filterOpen = true; void tick().then(() => filterEl?.focus()); }
+  function toggleFilter() {
+    if (filterShown) { app.roomFilter = ""; filterOpen = false; } else openFilter();
+  }
+  export function focusFilter() { openFilter(); }
 
   const chips: { id: Chip; label: string }[] = [
     { id: "all", label: "All" },
@@ -163,48 +171,53 @@
   }
 </script>
 
-<aside class="glass side" aria-label="Rooms">
-  <header>
-    <h1>Messaging</h1>
-    <div class="tools">
+<aside class="side" aria-label="Rooms">
+  <header data-tauri-drag-region>
+    <div class="seg" role="group" aria-label="Room filters" use:slidePill>
+      {#each chips as c (c.id)}
+        <button class="seg-b" class:on={app.chip === c.id} aria-pressed={app.chip === c.id} onclick={() => (app.chip = c.id)}>
+          {c.label}{#if c.id === "unread" && chipCount(c.id) > 0}<span class="n">{chipCount(c.id)}</span>{/if}
+        </button>
+      {/each}
+    </div>
+    <div class="tools" data-tauri-drag-region>
+      <button class="icon-btn sm" class:on={filterShown} onclick={toggleFilter} aria-pressed={filterShown} aria-label="Filter rooms by name" title="Filter rooms by name"><Icon name="filter" size={15} /></button>
       <Dropdown
         label="New"
         icon="plus"
-        triggerClass="icon-btn add"
+        triggerClass="icon-btn sm add"
         items={[
           { label: "Create a space", icon: "users", run: () => openDialog("createSpace") },
           { label: "Message a person", icon: "chat", run: () => openDialog("direct") },
           { label: "Create a folder", icon: "folder", run: startNewFolder },
         ]}
       />
-      <Dropdown label="Sort rooms: {ROOM_SORTS.find((m) => m.id === sort.mode)?.label}" icon="list" placement="down-left" items={sortItems} />
+      <Dropdown label="Sort rooms: {ROOM_SORTS.find((m) => m.id === sort.mode)?.label}" icon="list" placement="down-left" items={sortItems} triggerClass="icon-btn sm" />
     </div>
   </header>
 
-  <div class="filter">
-    <span class="mag"><Icon name="search" size={14} /></span>
-    <input
-      bind:this={filterEl}
-      type="search"
-      placeholder="Filter rooms"
-      aria-label="Filter rooms"
-      bind:value={app.roomFilter}
-      onkeydown={(e) => { if (e.key === "Escape" && app.roomFilter) { app.roomFilter = ""; e.stopPropagation(); } }}
-    />
-  </div>
+  {#if filterShown}
+    <div class="filter">
+      <span class="mag"><Icon name="search" size={14} /></span>
+      <input
+        bind:this={filterEl}
+        type="search"
+        placeholder="Filter rooms"
+        aria-label="Filter rooms"
+        bind:value={app.roomFilter}
+        onblur={() => { if (!app.roomFilter) filterOpen = false; }}
+        onkeydown={(e) => { if (e.key === "Escape") { app.roomFilter = ""; filterOpen = false; e.stopPropagation(); } }}
+      />
+    </div>
+  {/if}
 
-  <div class="chips" role="group" aria-label="Room filters">
-    {#each chips as c (c.id)}
-      <button class="chip" class:on={app.chip === c.id} aria-pressed={app.chip === c.id} onclick={() => (app.chip = c.id)}>
-        {c.label}{#if c.id !== "all" && chipCount(c.id) > 0 && c.id !== "direct" && c.id !== "spaces"}<span class="n">{chipCount(c.id)}</span>{/if}
-      </button>
-    {/each}
-    {#if filters.folder}
+  {#if filters.folder}
+    <div class="chips" role="group" aria-label="Folder filter">
       <button class="chip on" onclick={() => (filters.folder = null)} aria-label="Remove the folder filter {filters.folder}" title="Remove the folder filter">
         <Icon name="folder" size={11} />{filters.folder}<Icon name="close" size={11} />
       </button>
-    {/if}
-  </div>
+    </div>
+  {/if}
 
   {#if filters.saved.length > 0 || canSave}
     <div class="chips saved" role="group" aria-label="Saved filters">
@@ -237,9 +250,8 @@
     {#each sections as section (section.key)}
       <section>
         <button class="head" aria-expanded={!app.collapsed[section.key]} onclick={() => toggleSection(section.key)}>
-          <span class="chev" class:open={!app.collapsed[section.key]}><Icon name="chevron" size={12} /></span>
           {section.title}
-          <span class="count">{section.count}</span>
+          <span class="chev" class:open={!app.collapsed[section.key]}><Icon name="chevron" size={10} /></span>
         </button>
         {#if !app.collapsed[section.key]}
           {#each section.groups as g (g.title)}
@@ -315,24 +327,30 @@
 </aside>
 
 <style>
-  /* The room list floats as an inset glass panel. */
-  .side { display: flex; flex-direction: column; min-width: 0; height: 100%; border: 0; border-right: 1px solid var(--border); border-radius: 0; overflow: hidden; }
-  .side.glass { box-shadow: none; }
-  header { display: flex; align-items: center; justify-content: space-between; padding: var(--s3) var(--s3) var(--s2) var(--s4); height: var(--header-h); }
-  h1 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -0.02em; }
-  .tools { display: flex; align-items: center; gap: 2px; }
-  .tools :global(.add) { background: var(--accent-grad); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22); color: var(--accent-fg); margin-left: var(--s1); }
+  /* The room list sits on the shared surface of App.svelte. It has no background and no border. */
+  .side { flex: 1; display: flex; flex-direction: column; min-width: 0; height: 100%; overflow: hidden; container-type: inline-size; }
+  /* The header row has the height of the top bar. It holds the filter control and the tools next to the window buttons. */
+  header { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-height: var(--titlebar-h); padding: 0 var(--s2) 0 var(--s1); }
+  .seg { display: inline-flex; align-items: center; padding: 2px; border-radius: 999px; background: color-mix(in srgb, var(--bg-sunken) 75%, transparent); box-shadow: inset 0 1px 2px light-dark(rgba(60, 32, 12, 0.07), rgba(0, 0, 0, 0.3)); }
+  .seg-b { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 var(--s2); border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--fg-muted); white-space: nowrap; transition: color 0.12s; }
+  .seg-b:hover { color: var(--fg); }
+  .seg-b.on { color: var(--fg); }
+  .seg-b .n { font-size: 11px; font-variant-numeric: tabular-nums; color: var(--fg-muted); }
+  .seg :global(.pill-ind) { border-radius: 999px; background: var(--glass-solid); box-shadow: var(--glass-edge), 0 1px 2px light-dark(rgba(60, 32, 12, 0.14), rgba(0, 0, 0, 0.45)); }
+  .tools { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+  .tools :global(.icon-btn) { width: 28px; height: 28px; border-radius: 50%; }
+  .tools :global(.add) { background: var(--accent-grad); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), var(--accent-glow); color: var(--accent-fg); margin: 0 var(--s1); }
   .tools :global(.add:hover) { background: var(--accent-grad); color: var(--accent-fg); filter: brightness(1.1); }
-  .filter { position: relative; padding: 0 var(--s3); }
-  .filter input { width: 100%; padding: 6px var(--s3) 6px 32px; background: var(--bg-sunken); border-color: transparent; border-radius: var(--radius); }
+  @container (max-width: 300px) { header { flex-wrap: wrap; padding-bottom: var(--s1); } .seg { order: 2; } }
+  .filter { position: relative; padding: 0 var(--s2) var(--s2); }
+  .filter input { width: 100%; padding: 6px var(--s3) 6px 32px; background: color-mix(in srgb, var(--bg-sunken) 75%, transparent); border-color: transparent; border-radius: 999px; }
   .filter input:hover { border-color: var(--border-strong); }
-  .mag { position: absolute; left: var(--s5); top: 50%; transform: translateY(-50%); color: var(--fg-muted); display: inline-flex; pointer-events: none; }
-  .chips { display: flex; flex-wrap: wrap; gap: var(--s1); padding: var(--s2) var(--s3) var(--s2); }
-  .chip { display: inline-flex; align-items: center; gap: var(--s1); padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border-strong); font-size: 12px; font-weight: 500; color: var(--fg-muted); transition: background 0.12s, color 0.12s; }
+  .mag { position: absolute; left: var(--s4); top: calc(50% - 4px); transform: translateY(-50%); color: var(--fg-muted); display: inline-flex; pointer-events: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: var(--s1); padding: 0 var(--s3) var(--s2); }
+  .chip { display: inline-flex; align-items: center; gap: var(--s1); padding: 2px 10px; border-radius: 999px; border: 1px solid var(--glass-border); font-size: 12px; font-weight: 500; color: var(--fg-muted); transition: background 0.12s, color 0.12s; }
   .chip:hover { background: var(--bg-hover); color: var(--fg); }
   .chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-  .chip .n { font-size: 11px; opacity: 0.85; }
-  .chips.saved { padding-top: 0; }
+    .chips.saved { padding-top: 0; }
   .chip.sv { padding: 0; gap: 0; overflow: hidden; }
   .chip.sv:hover { background: var(--bg-hover); color: var(--fg); }
   .chip.sv .apply { padding: 2px 4px 2px 10px; color: inherit; font: inherit; }
@@ -348,11 +366,11 @@
   .group.folder:hover .gacts, .group.folder:focus-within .gacts { opacity: 1; }
   .emptyf { margin: 0; padding: 2px var(--s2) var(--s2) var(--s6); font-size: 12px; color: var(--fg-muted); }
   .list { flex: 1; overflow-y: auto; padding: 0 var(--s2) var(--s3); }
-  .head { display: flex; align-items: center; gap: var(--s1); width: 100%; padding: var(--s3) var(--s2) var(--s1); font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-muted); }
-  .chev { display: inline-flex; transition: transform 0.12s; }
+  .head { display: flex; align-items: center; gap: var(--s1); width: 100%; padding: var(--s4) var(--s3) var(--s1); font-size: 11.5px; font-weight: 500; color: var(--fg-muted); }
+  .chev { display: inline-flex; opacity: 0; transition: transform 0.12s, opacity 0.12s; }
   .chev.open { transform: rotate(90deg); }
-  .count { margin-left: auto; font-weight: 400; }
-  .group { padding: var(--s2) var(--s2) 2px var(--s6); font-size: 11px; color: var(--fg-muted); font-weight: 600; }
+  .head:hover .chev, .head:focus-visible .chev { opacity: 1; }
+  .group { padding: var(--s2) var(--s3) 2px var(--s3); font-size: 11.5px; color: var(--fg-muted); font-weight: 500; }
   .rowwrap { position: relative; }
   .rowwrap.dragging { opacity: 0.5; }
   .rowwrap.drop-before::before, .rowwrap.drop-after::after { content: ""; position: absolute; left: var(--s2); right: var(--s2); height: 2px; border-radius: 1px; background: var(--accent); z-index: 2; pointer-events: none; }
@@ -360,25 +378,26 @@
   .rowwrap.drop-after::after { bottom: -1px; }
   .room.manual { cursor: grab; }
   .rowwrap.dragging .room { cursor: grabbing; user-select: none; -webkit-user-select: none; }
-  .rowdots { position: absolute; right: 6px; top: 6px; opacity: 0; background: var(--bg-side); transition: opacity 0.1s; }
+  .rowdots { position: absolute; right: 6px; top: 10px; opacity: 0; background: var(--bg-side); transition: opacity 0.1s; }
   .rowwrap:hover .rowdots, .rowdots:focus-visible { opacity: 1; }
   .rowwrap:hover .time { visibility: hidden; }
   .rowwrap:hover .rowdots { background: var(--bg-hover); }
-  .room { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: var(--row-h); padding: var(--s1) var(--s2); border-radius: var(--radius); transition: background 0.1s; }
+  .icon-btn.on { background: var(--accent-soft); color: var(--accent); }
+  .room { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: calc(var(--row-h) + 4px); padding: 6px var(--s2); border-radius: var(--radius-lg); transition: background 0.1s; }
   .room:hover { background: var(--bg-hover); }
   .room.selected { background: var(--bg-active); }
-  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .line1, .line2 { display: flex; align-items: center; gap: var(--s1); min-width: 0; }
   .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
   .room.unread .title { font-weight: 700; }
-  .prev { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--fg-muted); }
+  .prev { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 400; color: var(--fg-muted); }
   .room.muted .title { color: var(--fg-muted); }
   .flag { color: var(--fg-muted); display: inline-flex; }
   .flag.draft { color: var(--accent); }
   .time { font-size: 11px; color: var(--fg-muted); flex: none; }
-  .badge { display: inline-grid; place-items: center; line-height: 1; text-box: trim-both cap alphabetic; font-variant-numeric: tabular-nums; box-sizing: border-box; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--accent-fg); font-size: 11px; font-weight: 700; flex: none; }
+  .badge { display: inline-grid; place-items: center; line-height: 1; text-box: trim-both cap alphabetic; font-variant-numeric: tabular-nums; box-sizing: border-box; min-width: 16px; height: 16px; padding: 0 5px; border-radius: 8px; background: var(--accent); color: var(--accent-fg); font-size: 10.5px; font-weight: 700; flex: none; box-shadow: none; }
   .badge.dot { min-width: 8px; width: 8px; height: 8px; padding: 0; background: var(--fg-muted); line-height: 8px; }
-  .at { display: inline-grid; place-items: center; line-height: 1; width: 18px; height: 18px; border-radius: 50%; background: var(--warn); color: var(--warn-fg); font-size: 11px; font-weight: 700; flex: none; }
+  .at { display: inline-grid; place-items: center; line-height: 1; width: 16px; height: 16px; border-radius: 50%; background: var(--warn); color: var(--warn-fg); font-size: 10.5px; font-weight: 700; flex: none; }
   .tflag { display: inline-flex; color: var(--accent); flex: none; }
   .empty { padding: var(--s3); }
 </style>

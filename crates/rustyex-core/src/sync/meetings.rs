@@ -98,6 +98,11 @@ impl Engine {
         }
     }
 
+    /// One meeting by id, straight from Webex.
+    pub async fn get_meeting(&self, meeting_id: &str) -> Result<MeetingView> {
+        Ok(to_view(self.client.get_meeting(meeting_id).await?))
+    }
+
     /// Creates a meeting or a recurring series.
     pub async fn create_meeting(&self, input: NewMeeting) -> Result<MeetingView> {
         let body = body_of(&input)?;

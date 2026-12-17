@@ -5,10 +5,12 @@
   import Menu from "./Menu.svelte";
   import { notifyLevelOf, setNotifyLevel } from "./state/prefs.svelte";
   import type { NotifyLevel } from "./types";
+  import { SUMMARY_RANGES } from "./llm/assistLogic";
+  import { summarizeRangeOfRoom, summarizeUnreadOfRoom } from "./state/llm.svelte";
 
   const menu = $derived(app.menu);
   const room = $derived(app.rooms.find((r) => r.id === menu?.roomId));
-  let view = $state<"main" | "folder" | "notify">("main");
+  let view = $state<"main" | "folder" | "notify" | "summary">("main");
   const LEVELS: { level: NotifyLevel; label: string }[] = [
     { level: "all", label: "All messages" },
     { level: "mentions", label: "Mentions only" },
@@ -16,7 +18,7 @@
   ];
   let newFolder = $state("");
 
-  const items = $derived(room ? spaceMenuItems(room, { close, act, showFolders: () => (view = "folder"), showNotifications: () => (view = "notify") }) : []);
+  const items = $derived(room ? spaceMenuItems(room, { close, act, showFolders: () => (view = "folder"), showNotifications: () => (view = "notify"), showSummary: () => (view = "summary") }) : []);
 
   $effect(() => {
     if (menu) {
@@ -32,8 +34,19 @@
 </script>
 
 {#if menu && room}
-  <Menu {items} x={menu.x} y={menu.y} label="Actions for {room.title}" onclose={close} focusKey={view} rows={view === "main" ? items.length : view === "notify" ? 5 : folderNames().length + 4} panel={view === "folder" ? folderPanel : view === "notify" ? notifyPanel : undefined} />
+  <Menu {items} x={menu.x} y={menu.y} label="Actions for {room.title}" onclose={close} focusKey={view} rows={view === "main" ? items.length : view === "notify" ? 5 : view === "summary" ? 5 : folderNames().length + 4} panel={view === "folder" ? folderPanel : view === "notify" ? notifyPanel : view === "summary" ? summaryPanel : undefined} />
 {/if}
+
+{#snippet summaryPanel()}
+  {#if room}
+    <div class="title">Summarize on this Mac</div>
+    <button role="menuitem" disabled={room.unreadCount === 0} onclick={() => act(() => void summarizeUnreadOfRoom(room))}><Icon name="mark-unread" size={14} /> Unread messages</button>
+    {#each SUMMARY_RANGES as r (r.id)}
+      <button role="menuitem" onclick={() => act(() => void summarizeRangeOfRoom(room, r))}><Icon name="clock" size={14} /> {r.label}</button>
+    {/each}
+    <button role="menuitem" onclick={() => (view = "main")}>Back</button>
+  {/if}
+{/snippet}
 
 {#snippet notifyPanel()}
   {#if room}

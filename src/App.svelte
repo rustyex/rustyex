@@ -51,7 +51,7 @@
   const saved = (() => {
     try { return JSON.parse(localStorage.getItem("rustyex.layout") ?? "{}"); } catch { return {}; }
   })();
-  let left = $state<number>(saved.left ?? 320);
+  let left = $state<number>(saved.left ?? 350);
   let right = $state<number>(saved.right ?? 400);
   const clamp = (v: number, [lo, hi]: readonly [number, number]) => Math.min(hi, Math.max(lo, v));
 
@@ -61,6 +61,7 @@
   let threadPanel = $state<ThreadPanel>();
 
   const room = $derived(app.rooms.find((r) => r.id === app.selectedId));
+  const messaging = $derived(app.view === "messaging");
   const showThread = $derived(app.view === "messaging" && app.tab === "messages" && !!app.thread);
 
   onMount(() => {
@@ -299,46 +300,45 @@
   <Login />
 {:else}
   <div class="app">
-  <TitleBar />
-  {#if callBar}<CallBar />{/if}
-  <OfflineBanner />
-  {#if app.view === "messaging"}
-    <div
-      class="shell"
-      style:grid-template-columns={showThread
-        ? "var(--rail-w) min(" + left + "px, 28vw) 1px minmax(280px, 1fr) 1px min(" + right + "px, 36vw)"
-        : "var(--rail-w) " + left + "px 1px minmax(280px, 1fr)"}
-    >
+  <div class="shell" style:grid-template-columns={messaging
+    ? "calc(var(--rail-w) + " + (showThread ? "min(" + left + "px, 28vw)" : left + "px") + ") 0px minmax(0, 1fr)"
+    : "var(--rail-w) minmax(0, 1fr)"}
+  >
+    <!-- One glass surface holds the rail and the room list. It runs under the window buttons. -->
+    <div class="glass chrome">
       <NavRail />
-      <Sidebar />
+      {#if messaging}<Sidebar />{/if}
+    </div>
+    {#if messaging}
       <Resizer label="Resize room list" value={left} min={LIMITS.left[0]} max={LIMITS.left[1]} onresize={(d) => { left = clamp(left + d, LIMITS.left); saveLayout(); }} />
-      <main class="center">
-        {#if room}
-          <SplitView bind:pane {room} />
-        {:else if app.draftDirect}
-          <DraftChat person={app.draftDirect} />
-        {:else}
-          <div class="empty muted">Select a room, or press <kbd>Cmd+K</kbd> to find one.</div>
+    {/if}
+    <div class="col">
+      <TitleBar />
+      {#if callBar}<CallBar />{/if}
+      <OfflineBanner />
+      <div class="stage" style:grid-template-columns={messaging && showThread ? "minmax(280px, 1fr) 0px min(" + right + "px, 36vw)" : "minmax(0, 1fr)"}>
+        <main class="center">
+          {#if messaging}
+            {#if room}
+              <SplitView bind:pane {room} />
+            {:else if app.draftDirect}
+              <DraftChat person={app.draftDirect} />
+            {:else}
+              <div class="empty muted">Select a room, or press <kbd>Cmd+K</kbd> to find one.</div>
+            {/if}
+          {:else if app.view === "meetings"}<MeetingsView />{:else if app.view === "threads"}<ThreadsView />{:else if app.view === "mentions"}<MentionsView />{:else}
+            {@const ext = railViews().find((v) => v.id === app.view)}
+            {#if ext}<ext.component />{:else}<MentionsView />{/if}
+          {/if}
+          {#if callOpen}<div class="callpane"><CallView /></div>{/if}
+        </main>
+        {#if messaging && showThread}
+          <Resizer label="Resize thread panel" value={right} min={LIMITS.right[0]} max={LIMITS.right[1]} onresize={(d) => { right = clamp(right - d, LIMITS.right); saveLayout(); }} />
+          <ThreadPanel bind:this={threadPanel} />
         {/if}
-        {#if callOpen}<div class="callpane"><CallView /></div>{/if}
-      </main>
-      {#if showThread}
-        <Resizer label="Resize thread panel" value={right} min={LIMITS.right[0]} max={LIMITS.right[1]} onresize={(d) => { right = clamp(right - d, LIMITS.right); saveLayout(); }} />
-        <ThreadPanel bind:this={threadPanel} />
-      {/if}
+      </div>
     </div>
-  {:else}
-    <div class="shell" style:grid-template-columns="var(--rail-w) minmax(0, 1fr)">
-      <NavRail />
-      <main class="center">
-        {#if app.view === "meetings"}<MeetingsView />{:else if app.view === "threads"}<ThreadsView />{:else if app.view === "mentions"}<MentionsView />{:else}
-          {@const ext = railViews().find((v) => v.id === app.view)}
-          {#if ext}<ext.component />{:else}<MentionsView />{/if}
-        {/if}
-        {#if callOpen}<div class="callpane"><CallView /></div>{/if}
-      </main>
-    </div>
-  {/if}
+  </div>
   </div>
   <SearchPanel />
   <CommandPalette />
@@ -365,8 +365,11 @@
 <style>
   .dragstrip { position: fixed; top: 0; left: 0; right: 0; height: 44px; z-index: 1; }
   .boot { height: 100%; display: grid; place-items: center; }
-  .app { display: flex; flex-direction: column; height: 100%; }
-  .shell { position: relative; display: grid; flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .app { height: 100%; }
+  .shell { position: relative; display: grid; height: 100%; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .chrome { display: flex; min-width: 0; height: 100%; overflow: hidden; }
+  .col { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); }
+  .stage { position: relative; display: grid; flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
   .callpane { position: absolute; inset: 0; z-index: 30; background: var(--bg); }
   .center { position: relative; display: flex; flex-direction: column; min-width: 0; height: 100%; background: var(--bg); }
   .empty { margin: auto; }</style>

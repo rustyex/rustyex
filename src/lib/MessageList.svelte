@@ -50,11 +50,16 @@
     showContext?: boolean;
     /** Unread messages of other people at the time the space opened. Defaults to the last known room count. */
     unreadCount?: number;
+    /** True while messages scroll under the header. The space header shows a soft shadow then. */
+    scrolled?: boolean;
   }
   let {
     messages, scopeKey, loading = false, loadingOlder = false, hasMore = false, onLoadOlder, onOpenThread, onFollowUp,
-    emptyText = "No messages yet.", pinned = null, threadCards = true, showContext = false, unreadCount,
+    emptyText = "No messages yet.", pinned = null, threadCards = true, showContext = false, unreadCount, scrolled = $bindable(false),
   }: Props = $props();
+
+  // A new space starts at the top of its own scroll position.
+  $effect(() => { void scopeKey; scrolled = false; });
 
   const { Reactions, SeenBy, Cards, OutboxRow } = addons;
 
@@ -199,6 +204,7 @@
 
   function onscroll() {
     if (!el) return;
+    scrolled = el.scrollTop > 2;
     const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
     if (atBottom) stick = true;
     else if (Date.now() - userAt < 1000) stick = false;

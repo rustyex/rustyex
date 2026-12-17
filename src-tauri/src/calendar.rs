@@ -214,6 +214,16 @@ mod mac {
 
     /// Events with a join link between two unix times in seconds, sorted by start.
     pub fn events(from: f64, to: f64) -> Vec<CalendarEvent> {
+        scan(from, to, true)
+    }
+
+    /// All timed events between two unix times in seconds, sorted by start. Events without a
+    /// join link have an empty provider and join_url. The MCP server uses this to find free time.
+    pub fn all_events(from: f64, to: f64) -> Vec<CalendarEvent> {
+        scan(from, to, false)
+    }
+
+    fn scan(from: f64, to: f64, links_only: bool) -> Vec<CalendarEvent> {
         if access() != CalendarAccess::Granted {
             return Vec::new();
         }
@@ -232,9 +242,10 @@ mod mac {
                 let url = ev.URL().and_then(|u| u.absoluteString()).map(|s| s.to_string()).unwrap_or_default();
                 let location = string(ev.location());
                 let notes = string(ev.notes());
-                let Some(link) = detect_join_link(&[&url, &location, &notes]) else {
+                let link = detect_join_link(&[&url, &location, &notes]);
+                if links_only && link.is_none() {
                     continue;
-                };
+                }
                 let s = ev.startDate().timeIntervalSince1970();
                 let e = ev.endDate().timeIntervalSince1970();
                 let (Some(sd), Some(ed)) = (
@@ -253,8 +264,8 @@ mod mac {
                     start: sd.to_rfc3339(),
                     end: ed.to_rfc3339(),
                     calendar: ev.calendar().map(|c| c.title().to_string()).unwrap_or_default(),
-                    provider: link.provider.to_string(),
-                    join_url: link.url,
+                    provider: link.as_ref().map(|l| l.provider.to_string()).unwrap_or_default(),
+                    join_url: link.map(|l| l.url).unwrap_or_default(),
                     location: (!location.is_empty() && !location.starts_with("http")).then_some(location),
                 });
             }
@@ -265,7 +276,7 @@ mod mac {
 }
 
 #[cfg(target_os = "macos")]
-pub use mac::{access, events, request_access};
+pub use mac::{access, all_events, events, request_access};
 
 #[cfg(not(target_os = "macos"))]
 pub fn access() -> CalendarAccess {
@@ -277,6 +288,10 @@ pub fn request_access() -> CalendarAccess {
 }
 #[cfg(not(target_os = "macos"))]
 pub fn events(_from: f64, _to: f64) -> Vec<CalendarEvent> {
+    Vec::new()
+}
+#[cfg(not(target_os = "macos"))]
+pub fn all_events(_from: f64, _to: f64) -> Vec<CalendarEvent> {
     Vec::new()
 }
 

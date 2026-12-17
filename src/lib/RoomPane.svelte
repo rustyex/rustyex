@@ -1,7 +1,7 @@
 <script lang="ts">
   import { slidePill } from "./pill";
   import { app, closeThread, loadOlder, openThread, loadMembers, statusOf, type Tab } from "./state.svelte";
-  import { audioDropIn, callPerson, callsExternal, joinSpaceMeeting, shareContent } from "./calls/entry";
+  import { callPerson, callsExternal, joinSpaceMeeting, shareContent } from "./calls/entry";
   import { scheduleForRoom } from "./state/meetings.svelte";
   import Dropdown, { type MenuItem } from "./Dropdown.svelte";
   import { call } from "./calls/service.svelte";
@@ -19,10 +19,8 @@
   import { pinsOf } from "./state/pins.svelte";
   import { closeSplit, loadOlderSplit, openSplit, split } from "./state/split.svelte";
   import { visibleRooms } from "./state/sections.svelte";
-  import { summarizeRangeOfRoom, summarizeUnreadOfRoom } from "./state/llm.svelte";
-  import { SUMMARY_RANGES } from "./llm/assistLogic";
   import { typingLine } from "./state/typing.svelte";
-  import { barVisible, toggleBar, bookmarksOf } from "./state/bookmarks.svelte";
+  import { barVisible } from "./state/bookmarks.svelte";
   import BookmarksBar from "./BookmarksBar.svelte";
   import { postingBlocked } from "./state/announce";
   import MeetingSuggestion from "./MeetingSuggestion.svelte";
@@ -36,6 +34,8 @@
   let dockH = $state(0);
   // Height of the bookmarks bar under the header. The message list pads its start by this much.
   let barH = $state(0);
+  // True while messages scroll under the header. The header shows a soft shadow then.
+  let scrolled = $state(false);
   export function focusComposer() { composer?.focus(); }
 
   const messages = $derived(app.messages[room.id] ?? []);
@@ -60,10 +60,6 @@
     app.menu = { roomId: room.id, x: r.right - 232, y: r.bottom + 4 };
   }
 
-  const summaryItems = $derived<MenuItem[]>([
-    { label: "Unread messages", icon: "mark-unread", disabled: room.unreadCount === 0, run: () => void summarizeUnreadOfRoom(room) },
-    ...SUMMARY_RANGES.map((r, i): MenuItem => ({ label: r.label, icon: "clock", separatorBefore: i === 0, run: () => void summarizeRangeOfRoom(room, r) })),
-  ]);
   const switchItems = $derived<MenuItem[]>(visibleRooms().filter((r) => r.id !== app.selectedId).slice(0, 20).map((r) => ({ label: r.title, icon: "chat", disabled: r.id === room.id, run: () => openSplit(r.id) })));
 
   function setTab(t: Tab) {
@@ -90,7 +86,7 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <section class="pane" class:secondary style:--list-top="calc(var(--header-h) + {barH}px)" style:--list-bottom="{dockH}px" aria-label="Conversation" ondragover={dragover} ondragleave={(e) => { if (e.currentTarget === e.target) dragFiles = false; }} ondrop={drop}>
-  <header class="glass bar">
+  <header class="glass bar" class:scrolled>
     <span class="av"><PersonLink person={room.isDirect ? refFromRoom(room) : null} kind="avatar"><Avatar name={room.title} id={room.id} src={room.avatar} square={!room.isDirect} size={36} status={room.isDirect ? statusOf(room.personId) : null} /></PersonLink></span>
     <div class="titles">
       <h1><PersonLink person={room.isDirect ? refFromRoom(room) : null}>{room.title}</PersonLink></h1>
@@ -105,9 +101,6 @@
       {#if room.isDirect}
         <button class="btn" onclick={() => callPerson(room, false)} disabled={inCall} title="Audio call" aria-label="Audio call"><Icon name="phone" size={16} /><span class="ml">Audio call</span></button>
       {/if}
-      {#if !room.isDirect}
-        <button class="icon-btn" onclick={() => audioDropIn(room)} disabled={inCall} title={callsExternal() ? "Audio drop in. Opens the space in the Webex app" : "Audio drop in. Join with the microphone and no camera"} aria-label="Audio drop in"><Icon name="headphones" /></button>
-      {/if}
       <span class="split">
         {#if room.isDirect}
           <button class="btn meet" onclick={() => callPerson(room, true)} disabled={inCall} title="Video call" aria-label="Video call"><Icon name="video" size={16} /><span class="ml">Video call</span></button>
@@ -120,10 +113,6 @@
         <Dropdown items={switchItems} label="Change the space of this pane" icon="columns" />
         <button class="icon-btn" onclick={onclose ?? closeSplit} aria-label="Close split view" title="Close split view"><Icon name="close" /></button>
       {/if}
-      {#if tab === "messages" && bookmarksOf(room.id).length === 0}
-        <button class="icon-btn" onclick={() => toggleBar(room.id)} aria-label="Bookmarks" title="Show the bookmarks bar" aria-pressed={barVisible(room.id)}><Icon name="link" /></button>
-      {/if}
-      <Dropdown items={summaryItems} label="Summarize this space on this Mac" icon="sparkles" />
       <button class="icon-btn" onclick={openMenu} aria-label="Space actions" title="Space actions" aria-haspopup="menu"><Icon name="more" /></button>
     </div>
   </header>
@@ -140,6 +129,7 @@
       onOpenThread={openThread}
       showContext={app.settings.showThreadReplies}
       unreadCount={room.unreadCount > room.threadUnread ? room.unreadCount - room.threadUnread : undefined}
+      bind:scrolled
     />
     <div class="dock" bind:clientHeight={dockH}>
       {#if typingLine(room.id)}<p class="typing muted" role="status" aria-live="polite">{typingLine(room.id)}…</p>{/if}
@@ -163,7 +153,10 @@
 <style>
   /* The header and the composer float over the message list, so messages scroll under the glass. */
   .pane { container-type: inline-size; position: relative; display: grid; grid-template-rows: var(--header-h) minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); min-width: 0; height: 100%; }
-  header { grid-row: 1; grid-column: 1; z-index: 3; display: flex; align-items: center; gap: var(--s3); padding: 0 var(--s3) 0 var(--pad); height: var(--header-h); border-bottom: 1px solid; }
+  header { grid-row: 1; grid-column: 1; z-index: 3; display: flex; align-items: center; gap: var(--s3); padding: 0 var(--s3) 0 var(--pad); height: var(--header-h); transition: box-shadow 0.2s; }
+  /* The header has the tone of the content, so top bar and header read as one. The frosted look shows when messages scroll under it. */
+  header.glass.bar::before { background: color-mix(in srgb, var(--bg) var(--glass-a-bar), transparent); }
+  header.scrolled { box-shadow: var(--header-shadow) !important; }
   .pane > :global(.wrap) { grid-row: 1 / -1; grid-column: 1; }
   .notice { display: flex; align-items: center; justify-content: center; gap: var(--s2); margin: var(--s2) var(--pad) var(--s3); padding: var(--s3); border-radius: var(--radius); color: var(--fg-muted); font-size: 13px; }
   .dock { grid-row: 3; grid-column: 1; z-index: 2; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--bg) 55%, transparent) 45%); }
@@ -178,7 +171,7 @@
   .tab.on { color: var(--fg); }
   .tabs :global(.pill-ind) { border-radius: 999px; background: var(--glass-solid); box-shadow: var(--glass-edge), 0 1px 3px light-dark(rgba(60, 32, 12, 0.14), rgba(0, 0, 0, 0.5)); }
   .right { display: flex; align-items: center; gap: var(--s2); flex: none; }
-  .meet { background: var(--accent-grad); border-color: transparent; color: var(--accent-fg); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22); }
+  .meet { background: var(--accent-grad); border-color: transparent; color: var(--accent-fg); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), var(--accent-glow); }
   .split { display: inline-flex; align-items: stretch; }
   .split > :global(button.meet) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
   .split :global(.dd) { align-items: stretch; }

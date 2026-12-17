@@ -1,0 +1,27 @@
+[package]
+name = "rustyex-mcp"
+description = "MCP server and stdio bridge for rustyex"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+rmcp = { version = "3.16", default-features = false, features = ["server", "transport-streamable-http-server"] }
+rustyex-core.workspace = true
+webex-api.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+reqwest.workspace = true
+chrono.workspace = true
+tracing.workspace = true
+futures-util.workspace = true
+axum = { version = "0.8", default-features = false, features = ["tokio", "http1"] }
+async-trait = "0.1"
+getrandom = "0.3"
+tokio-util = "0.7"
+
+[dev-dependencies]
+wiremock = "0.6"
+# A real MCP client for the tests.
+rmcp = { version = "3.16", default-features = false, features = ["client", "reqwest", "transport-streamable-http-client-reqwest", "transport-async-rw"] }

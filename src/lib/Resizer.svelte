@@ -38,7 +38,8 @@
 ></div>
 
 <style>
-  .resizer { width: 5px; margin: 0 -2px; cursor: col-resize; position: relative; z-index: 2; touch-action: none; }
-  .resizer::after { content: ""; position: absolute; left: 2px; top: 0; bottom: 0; width: 1px; background: var(--border); }
-  .resizer:hover::after, .resizer.dragging::after { background: var(--accent); width: 2px; left: 1.5px; }
+  /* The grid gives the handle a column of 0 px. The handle has no line. A soft bar shows on hover and while dragging. */
+  .resizer { width: 8px; margin: 0 -4px; cursor: col-resize; position: relative; z-index: 2; touch-action: none; }
+  .resizer::after { content: ""; position: absolute; left: 3px; top: 0; bottom: 0; width: 2px; border-radius: 1px; background: var(--accent); opacity: 0; transition: opacity 0.15s; }
+  .resizer:hover::after, .resizer.dragging::after, .resizer:focus-visible::after { opacity: 0.45; }
 </style>

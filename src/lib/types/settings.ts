@@ -2,7 +2,7 @@
 
 export interface Settings {
   theme: string;
-  /** Color theme: "copper", "soft", "midnight" or "catppuccin". */
+  /** Color theme: "copper", "soft", "midnight", "catppuccin", "neon", "aurora", "sunset" or "graphite". */
   palette: string;
   density: "comfortable" | "compact" | string; sendOnEnter: boolean; oauthClientId: string | null;
   /** Optional OAuth client secret. The env var RUSTYEX_OAUTH_SECRET wins when it is set. */
@@ -59,4 +59,10 @@ export interface Settings {
   systemAccent?: boolean;
   /** Solid surfaces instead of glass. The system setting Reduce transparency does the same. Missing means off. */
   reduceTransparency?: boolean;
+  /** The MCP server for AI agents. Missing means off. */
+  mcpEnabled?: boolean;
+  /** Port of the MCP server on 127.0.0.1. Missing means the default. */
+  mcpPort?: number;
+  /** Mode per MCP tool. A missing tool uses its default. */
+  mcpTools?: Record<string, string>;
 }

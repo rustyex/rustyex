@@ -37,7 +37,7 @@
   }
 </script>
 
-<header class="glass bar top" data-tauri-drag-region>
+<header class="bar" data-tauri-drag-region>
   <div class="left" data-tauri-drag-region>
     <button class="icon" onclick={goBack} disabled={!canBack(nav)} title="Back (Cmd+[)" aria-label="Back">
       <span class="flip"><Icon name="chevron" size={16} /></span>
@@ -70,18 +70,18 @@
 </header>
 
 <style>
-  .bar { flex: none; height: 44px; display: grid; grid-template-columns: 1fr minmax(200px, 420px) 1fr; align-items: center; gap: var(--s3); padding: 0 var(--s3) 0 80px; border-bottom: 1px solid var(--border); user-select: none; -webkit-user-select: none; }
+  .bar { flex: none; height: var(--titlebar-h); display: grid; grid-template-columns: minmax(0, 1fr) minmax(160px, 400px) auto; align-items: center; gap: var(--s3); padding: 0 var(--s3) 0 var(--s4); background: var(--bg); user-select: none; -webkit-user-select: none; }
   .left, .right { display: flex; align-items: center; gap: var(--s1); min-width: 0; }
-  .right { justify-content: flex-end; gap: var(--s2); }
+  .right { justify-content: flex-end; gap: var(--s2); flex: none; }
   .center { display: flex; justify-content: center; min-width: 0; }
   .icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: var(--fg-muted); transition: background 0.15s, color 0.15s; }
   .icon:hover:not(:disabled) { background: var(--bg-hover); color: var(--fg); }
   .icon:disabled { opacity: 0.35; cursor: default; }
   .flip { display: grid; transform: scaleX(-1); }
-  .field { display: flex; align-items: center; gap: var(--s2); width: 100%; height: 28px; padding: 0 var(--s3); border: 1px solid var(--glass-border); border-radius: 999px; background: color-mix(in srgb, var(--bg-sunken) 62%, transparent); box-shadow: inset 0 1px 2px light-dark(rgba(60, 32, 12, 0.08), rgba(0, 0, 0, 0.35)), 0 1px 0 var(--glass-rim-hi); color: var(--fg-muted); font-size: 12.5px; text-align: left; transition: border-color 0.15s, background 0.15s; }
+  .field { box-sizing: border-box; overflow: hidden; display: flex; align-items: center; gap: var(--s2); width: 100%; height: 28px; padding: 0 var(--s3); border: 1px solid var(--glass-border); border-radius: 999px; background: color-mix(in srgb, var(--bg-sunken) 62%, transparent); box-shadow: inset 0 1px 2px light-dark(rgba(60, 32, 12, 0.08), rgba(0, 0, 0, 0.35)), 0 1px 0 var(--glass-rim-hi); color: var(--fg-muted); font-size: 12.5px; text-align: left; transition: border-color 0.15s, background 0.15s; }
   .field:hover { border-color: var(--accent); }
   .ph { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  kbd { font-size: 11px; color: var(--fg-muted); }
+  kbd { flex: none; font-size: 11px; color: var(--fg-muted); }
   .join, .new { display: inline-flex; align-items: center; gap: var(--s1); height: 28px; padding: 0 var(--s3); border-radius: 999px; font-size: 12.5px; white-space: nowrap; transition: background 0.15s, filter 0.15s; }
   .join { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
   .join.running { background: var(--accent); color: var(--accent-fg); }

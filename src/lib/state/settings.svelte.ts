@@ -10,7 +10,7 @@ import { materialWanted, transparencyReduced } from "../glass";
 // ---------- settings ----------
 
 /** Color themes. theme.css has one token block for each. */
-export const PALETTES = ["copper", "soft", "midnight", "catppuccin"];
+export const PALETTES = ["copper", "soft", "midnight", "catppuccin", "neon", "aurora", "sunset", "graphite"];
 
 export function applyTheme() {
   const root = document.documentElement;

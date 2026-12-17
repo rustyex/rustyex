@@ -5,11 +5,22 @@ mod calendar;
 mod commands;
 mod diag;
 mod linkpreview;
+mod mcp;
 mod notify;
 mod reply;
 mod shell;
 mod state;
 mod window;
+
+/// True when an agent started the app as the stdio bridge of the MCP server.
+pub fn is_mcp_bridge(args: &[String]) -> bool {
+    mcp::is_bridge_invocation(args)
+}
+
+/// Runs the stdio bridge. It starts no window and prints no logs. Returns the exit code.
+pub fn run_mcp_bridge(args: &[String]) -> i32 {
+    mcp::run_mcp_bridge(args)
+}
 
 pub fn run() {
     tracing_subscriber::fmt()
@@ -48,6 +59,16 @@ pub fn run() {
                 tracing::warn!("{e}");
             }
             window::set_keep_running(settings.keep_running);
+            // The MCP server is off until the user turns it on.
+            use tauri::Manager as _;
+            app.manage(mcp::McpState::new(app.handle()));
+            if settings.mcp_enabled {
+                let handle = app.handle().clone();
+                let saved = settings.clone();
+                tauri::async_runtime::spawn(async move {
+                    handle.state::<mcp::McpState>().apply(&saved).await;
+                });
+            }
             if settings.window_vibrancy
                 && !settings.reduce_transparency
                 && let Err(e) = window::set_vibrancy(app.handle(), true)
@@ -94,6 +115,16 @@ pub fn run() {
             commands::repair::repair_recount_unread,
             commands::repair::repair_clear_cache,
             // end repair
+            // begin mcp
+            commands::mcp::mcp_status,
+            commands::mcp::mcp_apply,
+            commands::mcp::mcp_token,
+            commands::mcp::mcp_regenerate_token,
+            commands::mcp::mcp_tools,
+            commands::mcp::mcp_activity,
+            commands::mcp::mcp_clear_activity,
+            commands::mcp::mcp_approval_respond,
+            // end mcp
             // begin sync
             commands::sync::reconcile_room,
             // end sync

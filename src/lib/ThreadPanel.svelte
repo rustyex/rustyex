@@ -32,8 +32,8 @@
 {/if}
 
 <style>
-  .thread { display: flex; flex-direction: column; min-width: 0; height: 100%; background: var(--bg); }
-  header { display: flex; align-items: center; gap: var(--s2); padding: 0 var(--s3) 0 var(--pad); height: var(--header-h); border-bottom: 1px solid var(--border); }
+  .thread { display: flex; flex-direction: column; min-width: 0; height: 100%; background: var(--bg-side); }
+  header { display: flex; align-items: center; gap: var(--s2); padding: 0 var(--s3) 0 var(--pad); height: var(--header-h); }
   h2 { margin: 0; font-size: 15px; font-weight: 650; }
   .sum { margin-left: auto; }
   .close { margin-left: 0; }

@@ -106,6 +106,10 @@ All screenshots show demo mode with fake data.
 - A Files tab for each space.
 - A viewer for PDFs, images and text files.
 
+### AI agents
+
+- An MCP server inside the app. AI agents such as Claude Desktop and Claude Code can list your spaces, read and search messages, look up people, list your meetings and Mac calendar events and find free time to plan meetings. With your approval they can also send messages and schedule, change or cancel meetings. The server is off by default, listens on 127.0.0.1 only and needs a bearer token. Each write tool asks every time, or you set it to always allow or off. Settings, Integrations has the token, the config for Claude Desktop and Claude Code and an activity log. See [docs/MCP.md](docs/MCP.md).
+
 ### Privacy and local processing
 
 - Your token stays on your machine and goes only to Webex hosts.
@@ -176,6 +180,7 @@ Run `pnpm dev` and open http://localhost:1420/?demo in a browser. The app then u
 - `crates/rustyex-core` has the SQLite cache, full text search, sync and settings.
 - `crates/rustyex-transcribe` has the on-device speech to text.
 - `crates/rustyex-llm` has the local language model for summaries.
+- `crates/rustyex-mcp` has the MCP server and the stdio bridge for AI agents.
 - `src-tauri` has the Tauri commands.
 - `src` has the Svelte UI.
 - `docs` has the design document, the licensing review, the benchmark and the brand files.

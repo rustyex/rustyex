@@ -10,6 +10,7 @@ pub mod files;
 pub mod forward;
 pub mod linkpreview;
 pub mod llm;
+pub mod mcp;
 pub mod meetings;
 pub mod messages;
 pub mod outbox;

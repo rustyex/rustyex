@@ -21,7 +21,7 @@
   const badgeFor = (v: View) => (v === "messaging" ? unread : v === "mentions" ? mentions : v === "threads" ? threadUnread : (railViews().find((d) => d.id === v)?.badge?.() ?? 0));
 </script>
 
-<nav class="glass rail" aria-label="Main">
+<nav class="rail" aria-label="Main" data-tauri-drag-region>
   <div class="me">
     <AvailabilityMenu
       extra={[
@@ -55,17 +55,18 @@
 </nav>
 
 <style>
-  .rail { width: var(--rail-w); display: flex; flex-direction: column; align-items: center; gap: var(--s4); padding: var(--s3) 0; background: transparent; border-right: 1px solid var(--glass-border); height: 100%; }
+  /* The rail sits on the shared surface of App.svelte. The top part clears the window buttons and drags the window. */
+  .rail { flex: none; width: var(--rail-w); display: flex; flex-direction: column; align-items: center; gap: var(--s4); padding: calc(var(--titlebar-h) + var(--s1)) 0 var(--s3); height: 100%; }
   .me :global(.me-btn) { display: grid; border-radius: 50%; padding: 0; }
   .me :global(.me-btn:hover) { filter: brightness(1.08); }
   .items { display: flex; flex-direction: column; gap: var(--s1); flex: 1; width: 100%; padding: 0 4px; }
   .bottom { display: flex; flex-direction: column; align-items: center; gap: var(--s2); width: 100%; padding: 0 var(--s1); }
   .item { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 0 8px; overflow: visible; border-radius: var(--radius-glass); color: var(--fg-muted); transition: background 0.15s, color 0.15s, box-shadow 0.15s; }
   .item:hover { background: var(--bg-hover); color: var(--fg); }
-  .item.active { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 1px 0 var(--glass-rim-hi), inset 0 0 12px var(--glass-glow), 0 1px 3px light-dark(rgba(60, 32, 12, 0.12), rgba(0, 0, 0, 0.4)); }
+  .item.active { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 1px 0 var(--glass-rim-hi), inset 0 0 12px var(--glass-glow), 0 1px 3px light-dark(rgba(60, 32, 12, 0.12), rgba(0, 0, 0, 0.4)), var(--accent-glow); }
   .ico { position: relative; display: grid; place-items: center; width: 32px; height: 28px; }
   .lbl { max-width: 100%; font-size: 10px; font-weight: 500; line-height: 1.3; letter-spacing: -0.2px; white-space: nowrap; }
-  .badge { position: absolute; top: -2px; right: -6px; display: inline-grid; place-items: center; line-height: 1; text-box: trim-both cap alphabetic; font-variant-numeric: tabular-nums; box-sizing: border-box; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--danger); color: var(--danger-fg); font-size: 10px; font-weight: 700; }
+  .badge { position: absolute; top: -2px; right: -6px; display: inline-grid; place-items: center; line-height: 1; text-box: trim-both cap alphabetic; font-variant-numeric: tabular-nums; box-sizing: border-box; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px; background: var(--danger); color: var(--danger-fg); font-size: 10px; font-weight: 700; }
   .conn { display: inline-flex; padding: var(--s1); }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fg-muted); }
   .dot.online { background: var(--ok); }

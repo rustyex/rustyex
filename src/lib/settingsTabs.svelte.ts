@@ -1,5 +1,5 @@
 // Which settings tab is open. The value lives for the session only.
-export type SettingsTab = "general" | "appearance" | "notifications" | "av" | "meetings" | "messaging" | "advanced";
+export type SettingsTab = "general" | "appearance" | "notifications" | "av" | "meetings" | "messaging" | "integrations" | "advanced";
 
 export const settingsNav = $state<{ tab: SettingsTab }>({ tab: "general" });
 

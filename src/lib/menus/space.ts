@@ -2,7 +2,9 @@
 import { app, copyText, hideDirectRoom, markRoomRead, markRoomUnread, openDetails, openEdit, requestDeleteSpace, requestLeave, selectRoom, setPrefs, setSpaceAnnouncementOnly, setSpaceLocked } from "../state.svelte";
 import type { RoomView } from "../types";
 import { spaceDeepLink } from "../util";
-import { shareContent } from "../calls/entry";
+import { audioDropIn, shareContent } from "../calls/entry";
+import { call } from "../calls/service.svelte";
+import { barVisible, toggleBar } from "../state/bookmarks.svelte";
 import { scheduleForRoom } from "../state/meetings.svelte";
 import { openSplit } from "../state/split.svelte";
 import { exportSpace, openJumpToDate } from "../state/spaceTools.svelte";
@@ -18,13 +20,15 @@ export interface SpaceMenuCtx {
   showFolders: () => void;
   /** Show the notification levels. */
   showNotifications: () => void;
+  /** Show the summary ranges. */
+  showSummary: () => void;
 }
 
 export type SpaceItemProvider = (room: RoomView, ctx: SpaceMenuCtx) => MenuItem[];
 
 // Order of the groups follows Webex.
 // 1 Pin, mute, read state, folder. 2 Copy. 3 People, edit, details, lock, hide. 4 Leave and delete.
-const coreItems: SpaceItemProvider = (r, { act, showFolders, showNotifications }) => {
+const coreItems: SpaceItemProvider = (r, { act, showFolders, showNotifications, showSummary }) => {
   const details = app.details[r.id];
   const iAmModerator = details?.isModerator ?? r.isModerator ?? false;
   const out: MenuItem[] = [
@@ -37,6 +41,9 @@ const coreItems: SpaceItemProvider = (r, { act, showFolders, showNotifications }
     { label: "Share content", icon: "screen", sep: true, run: () => act(() => void shareContent(r)) },
     { label: "Schedule a meeting", icon: "calendar", run: () => act(() => void scheduleForRoom(r)) },
     { label: "Open in split view", icon: "columns", disabled: r.id === app.selectedId, run: () => act(() => openSplit(r.id)) },
+    ...(r.isDirect ? [] : [{ label: "Audio drop in", icon: "headphones" as const, disabled: call.status !== "idle", run: () => act(() => void audioDropIn(r)) }]),
+    { label: barVisible(r.id) ? "Hide bookmarks bar" : "Show bookmarks bar", icon: "link", run: () => act(() => toggleBar(r.id)) },
+    { label: "Summarize on this Mac", icon: "sparkles", sub: true, run: showSummary },
     { label: "Copy space link", icon: "link", sep: true, run: () => act(() => void copyText(spaceDeepLink(r.id))) },
     { label: "Copy space ID", icon: "copy", run: () => act(() => void copyText(r.id)) },
     { label: "Jump to date", icon: "calendar", sep: true, run: () => act(() => openJumpToDate(r.id)) },

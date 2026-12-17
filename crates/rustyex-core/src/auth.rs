@@ -130,6 +130,23 @@ pub fn clear_client_secret() -> Result<()> {
     store::clear_named(SECRET_KEY)
 }
 
+/// Key of the MCP server token in the store.
+const MCP_TOKEN_KEY: &str = "mcp-token";
+
+/// The bearer token of the MCP server, from the store of this build type.
+pub fn load_mcp_token() -> Result<Option<String>> {
+    store::load_named(MCP_TOKEN_KEY)
+}
+
+/// Stores the bearer token of the MCP server.
+pub fn save_mcp_token(token: &str) -> Result<()> {
+    store::save_named(MCP_TOKEN_KEY, token.trim())
+}
+
+pub fn clear_mcp_token() -> Result<()> {
+    store::clear_named(MCP_TOKEN_KEY)
+}
+
 /// The access token only. Reads RUSTYEX_TOKEN first, then the store of this build type.
 pub fn load_token() -> Result<Option<String>> {
     Ok(load_credentials()?.map(|c| c.access_token))

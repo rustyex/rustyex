@@ -7,6 +7,17 @@
   import { slidePill } from "./pill";
   import { openExternal } from "./util";
   import { settingsNav, type SettingsTab } from "./settingsTabs.svelte";
+
+  const THEMES = [
+    { id: "copper", label: "Copper", note: "Warm graphite with copper" },
+    { id: "soft", label: "Soft", note: "Lower contrast for long reading" },
+    { id: "midnight", label: "Midnight", note: "A darker dark side" },
+    { id: "catppuccin", label: "Catppuccin", note: "Latte and Mocha" },
+    { id: "neon", label: "Neon", note: "Deep dark with a glow, dark only" },
+    { id: "aurora", label: "Aurora", note: "Green and teal" },
+    { id: "sunset", label: "Sunset", note: "Warm pink and orange" },
+    { id: "graphite", label: "Graphite", note: "Calm monochrome" },
+  ];
   import BackgroundPicker from "./calls/background/BackgroundPicker.svelte";
   import { SDK_DOCS_URL, inAppCallsAvailable } from "./calls/availability";
   import SdkSettings from "./calls/SdkSettings.svelte";
@@ -17,6 +28,7 @@
   import HotkeyField from "./HotkeyField.svelte";
   import LaunchSettings from "./LaunchSettings.svelte";
   import RepairSettings from "./RepairSettings.svelte";
+  import McpSettings from "./McpSettings.svelte";
   import { isTauri } from "./api";
   import { DEFAULT_HOTKEY } from "./hotkey";
   import { DAY_NAMES, DAY_ORDER, quietConfigOf, toggleDay } from "./quietHours";
@@ -55,6 +67,7 @@
     { id: "av", label: "Audio and video" },
     { id: "meetings", label: "Meetings" },
     { id: "messaging", label: "Messaging" },
+    { id: "integrations", label: "Integrations" },
     { id: "advanced", label: "Advanced" },
   ];
   const tabEls: Record<string, HTMLElement | undefined> = {};
@@ -118,14 +131,20 @@
             <option value="dark">Dark</option>
           </select>
         </div>
-        <div class="row">
-          <label for="set-palette">Color theme</label>
-          <select id="set-palette" value={app.settings.palette ?? "copper"} onchange={(e) => updateSettings({ palette: e.currentTarget.value })}>
-            <option value="copper">Copper</option>
-            <option value="soft">Soft, lower contrast</option>
-            <option value="midnight">Midnight, darker</option>
-            <option value="catppuccin">Catppuccin, Latte and Mocha</option>
-          </select>
+        <div class="row stack">
+          <span id="set-palette-label" class="plabel">Color theme</span>
+          <div class="swatches" role="radiogroup" aria-labelledby="set-palette-label">
+            {#each THEMES as t (t.id)}
+              <button type="button" role="radio" aria-checked={(app.settings.palette ?? "copper") === t.id} class="swatch-btn" class:on={(app.settings.palette ?? "copper") === t.id} title={t.note} onclick={() => updateSettings({ palette: t.id })}>
+                <span class="swatch" data-palette={t.id} aria-hidden="true">
+                  <span class="s-rail"></span><span class="s-side"></span>
+                  <span class="s-main"><i class="s-a"></i><i class="s-b"></i><i class="s-c"></i></span>
+                </span>
+                <span class="s-name">{t.label}</span>
+              </button>
+            {/each}
+          </div>
+          <small class="muted">Neon stays dark, also when the theme above is Light.</small>
         </div>
         <div class="row">
           <label for="set-density">Density</label>
@@ -282,6 +301,9 @@
         </div>
         <RulesSettings />
         {/if}
+        {#if settingsNav.tab === "integrations"}
+        <McpSettings />
+        {/if}
         {#if settingsNav.tab === "advanced"}
         <LlmSettings />
         <RepairSettings />
@@ -329,6 +351,20 @@
   .row label { font-weight: 500; }
   .row.stack { flex-direction: column; align-items: stretch; gap: var(--s2); }
   select { width: 220px; max-width: 100%; }
+  .plabel { font-weight: 500; }
+  .swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); }
+  .swatch-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px; border-radius: var(--radius-lg); color: var(--fg-muted); font-size: 12px; font-weight: 500; transition: background 0.12s, color 0.12s; }
+  .swatch-btn:hover { background: var(--bg-hover); color: var(--fg); }
+  .swatch-btn.on { color: var(--fg); background: var(--accent-soft); }
+  /* The swatch takes its colors from the theme block of its own data-palette value. */
+  .swatch { display: flex; width: 100%; max-width: 84px; height: 48px; border-radius: 10px; overflow: hidden; background: var(--bg); box-shadow: inset 0 0 0 1px var(--border-strong); }
+  .s-rail { width: 9px; background: var(--bg-rail); }
+  .s-side { width: 20px; background: var(--bg-side); }
+  .s-main { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 7px 6px; background: var(--bg); }
+  .s-main i { display: block; height: 5px; border-radius: 3px; }
+  .s-a { width: 75%; background: var(--fg); opacity: 0.6; }
+  .s-b { width: 50%; background: var(--fg-muted); opacity: 0.55; }
+  .s-c { width: 42%; height: 8px !important; margin-top: auto; border-radius: 4px !important; background: var(--accent); }
   .slider { display: flex; align-items: center; gap: var(--s2); }
   .slider input { padding: 0; width: 120px; accent-color: var(--accent); border: 0; background: none; }
   output { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; color: var(--fg-muted); }

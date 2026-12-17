@@ -33,6 +33,11 @@ impl WebexClient {
         Ok(list.items)
     }
 
+    /// GET /meetings/{id}. One meeting or one series. Untested against the real API.
+    pub async fn get_meeting(&self, id: &str) -> Result<Meeting> {
+        self.get_json(self.url(&["meetings", id])?).await
+    }
+
     /// GET /rooms/{id}/meetingInfo. The personal meeting room of a space.
     pub async fn room_meeting_info(&self, room_id: &str) -> Result<RoomMeeting> {
         self.get_json(self.url(&["rooms", room_id, "meetingInfo"])?)
@@ -102,6 +107,19 @@ mod tests {
         let m = client.create_meeting(&body()).await.unwrap();
         assert_eq!(m.id, "m1");
         assert_eq!(m.meeting_series_id.as_deref(), Some("s1"));
+    }
+
+    #[tokio::test]
+    async fn get_reads_one_meeting() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/meetings/m1"))
+            .respond_with(ResponseTemplate::new(200).set_body_raw(MEETING, "application/json"))
+            .expect(1)
+            .mount(&server)
+            .await;
+        let client = WebexClient::with_base_url("tok", server.uri());
+        assert_eq!(client.get_meeting("m1").await.unwrap().title, "Sync");
     }
 
     #[tokio::test]

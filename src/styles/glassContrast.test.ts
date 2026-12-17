@@ -53,15 +53,17 @@ const palettes = ["copper", ...[...css.matchAll(/:root\[data-palette="(\w+)"\] \
 const extremes: Rgb[] = [[255, 255, 255], [0, 0, 0]];
 const photo: Rgb = [128, 128, 128];
 const pageTokens = ["bg", "bg-side", "bg-rail", "bg-sunken", "code-bg"];
+// The room header and the top bar use the page tone. The rail and the room list share one surface of the side tone.
 const surfaces: [string, string, string][] = [
-  ["strong", "elev", "glass-a"],
-  ["bar", "elev", "glass-a-bar"],
-  ["rail", "rail", "glass-a-bar"],
+  ["strong", "bg-elev", "glass-a"],
+  ["bar", "bg-elev", "glass-a-bar"],
+  ["header", "bg", "glass-a-bar"],
+  ["chrome", "bg-side", "glass-a-bar"],
 ];
 
 describe("glass contrast", () => {
-  it("finds the four color themes", () => {
-    expect(palettes).toEqual(["copper", "soft", "midnight", "catppuccin"]);
+  it("finds the eight color themes", () => {
+    expect(palettes).toEqual(["copper", "soft", "midnight", "catppuccin", "neon", "aurora", "sunset", "graphite"]);
   });
 
   for (const palette of palettes) {
@@ -71,18 +73,18 @@ describe("glass contrast", () => {
     for (const [side, idx] of [["light", 0], ["dark", 1]] as const) {
       for (const [name, bgToken, alphaToken] of surfaces) {
         const alpha = alphas[alphaToken];
-        const bg = rgb(tokens[bgToken === "elev" ? "bg-elev" : "bg-rail"][idx]);
+        const bg = rgb(tokens[bgToken][idx]);
         for (const textToken of ["fg", "fg-muted", "accent"] as const) {
           // Accent text is a link or an icon on these surfaces. It needs 3:1.
           if (textToken === "accent" && name !== "strong") continue;
           it(`${palette} ${side} ${name}: ${textToken} stays readable`, () => {
             const text = rgb(tokens[textToken][idx]);
-            // The rail has only the page behind it. Content never scrolls under it.
-            const page = (name === "rail" ? ["bg", "bg-rail"] : pageTokens).map((t) => rgb(tokens[t][idx]));
+            // The shared surface of rail and room list has only the page behind it. Content never scrolls under it.
+            const page = (name === "chrome" ? ["bg", "bg-rail", "bg-side"] : pageTokens).map((t) => rgb(tokens[t][idx]));
             const strictMin = textToken === "accent" ? 3 : 4.5;
             const extremeMin = textToken === "fg" ? 4.5 : 3;
-            for (const back of name === "rail" ? page : [...page, photo]) expect(contrast(text, mix(bg, back, alpha))).toBeGreaterThanOrEqual(strictMin);
-            if (name !== "rail") for (const back of extremes) expect(contrast(text, mix(bg, back, alpha))).toBeGreaterThanOrEqual(extremeMin);
+            for (const back of name === "chrome" ? page : [...page, photo]) expect(contrast(text, mix(bg, back, alpha))).toBeGreaterThanOrEqual(strictMin);
+            if (name !== "chrome") for (const back of extremes) expect(contrast(text, mix(bg, back, alpha))).toBeGreaterThanOrEqual(extremeMin);
           });
         }
       }
