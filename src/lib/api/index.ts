@@ -23,6 +23,7 @@ import { audioApi } from "./audio";
 import { transcribeApi } from "./transcribe";
 import { sdkApi } from "./sdk";
 import { exportApi } from "./export";
+import { shellApi } from "./shell";
 import { mockApi } from "../mock";
 import { isTauri } from "./tauri";
 
@@ -50,11 +51,12 @@ const real = {
   ...transcribeApi,
   ...sdkApi,
   ...exportApi,
+  ...shellApi,
 };
 
 export type Api = typeof real;
 export { isTauri };
-export { onCoreEvent } from "./events";
+export { onCoreEvent, onAppAction, type AppAction } from "./events";
 export { onTranscribeEvent } from "./transcribe";
 
 export const api: Api = isTauri ? real : mockApi;

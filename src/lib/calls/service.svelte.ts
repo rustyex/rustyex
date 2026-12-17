@@ -10,6 +10,7 @@ import { SDK_BUNDLED, inAppCallsAvailable } from "./availability";
 import { sdkFile } from "./sdkState.svelte";
 import { refreshSdkFile } from "./sdkFile";
 import { startRing, stopRing } from "./ringtone";
+import { muted } from "../state/quiet.svelte";
 import { callAudio, callEnded, demoTranscription } from "../transcribe/callTranscribe.svelte";
 
 export interface CallRequest {
@@ -359,7 +360,7 @@ function handleIncoming(s: Session, caller: string | null) {
       }
     },
   };
-  startRing();
+  if (!muted()) startRing();
   clearTimeout(ringTimeout);
   ringTimeout = setTimeout(() => { if (pending === s) void declineIncoming(); }, 60_000);
 }

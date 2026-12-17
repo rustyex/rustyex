@@ -61,6 +61,9 @@ All screenshots show demo mode with fake data.
 - An inbox with the unread messages of all spaces, newest first, with jump to message and mark as read.
 - Reminders on messages with presets and a custom time. A desktop notification fires at the time and the Saved view lists them.
 - Notification levels per space, a dock badge and Do not disturb.
+- Quiet hours. Pick days and a time range in Settings, Notifications. They mute notifications, reminders and the ring tone like Do not disturb, and a moon shows on your avatar. The schedule stays on your Mac.
+- A menu bar item with the unread count and the next meeting. Its menu has Open, Join, New message, a Quiet hours switch and Quit.
+- A global shortcut that brings rustyex to the front and opens the command palette. The default is Cmd+Shift+Space. Change it in Settings, General.
 - Presence of your contacts and your own availability with a duration.
 - A command palette and keyboard shortcuts.
 - A split view to read two spaces side by side. Open it from the space menu, the command palette or Cmd+Backslash. Each pane has its own header, messages and composer. You can drag the divider, and the app remembers the split.

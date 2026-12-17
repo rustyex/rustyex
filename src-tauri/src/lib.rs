@@ -4,6 +4,7 @@ mod audio;
 mod commands;
 mod diag;
 mod notify;
+mod shell;
 mod state;
 
 pub fn run() {
@@ -17,6 +18,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(state::AppState::default())
         .manage(commands::transcribe::TranscribeState::default())
         .setup(|app| {
@@ -30,6 +32,15 @@ pub fn run() {
                     );
                     tracing::debug!(removed = n, "preview cache pruned");
                 });
+            }
+            if let Err(e) = shell::init(app.handle()) {
+                tracing::warn!("could not create the menu bar item: {e}");
+            }
+            let hotkey = rustyex_core::settings::Settings::load()
+                .unwrap_or_default()
+                .global_hotkey;
+            if let Err(e) = shell::set_hotkey(app.handle(), &hotkey) {
+                tracing::warn!("{e}");
             }
             Ok(())
         })
@@ -53,6 +64,10 @@ pub fn run() {
             commands::settings::get_settings,
             commands::settings::save_settings,
             // end settings
+            // begin shell
+            commands::shell::update_tray,
+            commands::shell::set_global_hotkey,
+            // end shell
             // begin sync
             commands::sync::reconcile_room,
             // end sync

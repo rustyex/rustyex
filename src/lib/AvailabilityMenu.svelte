@@ -3,6 +3,7 @@
   // The avatar menu with the availability of the user (S21). The nav rail puts it in place of its account Dropdown.
   import { app } from "./state/core.svelte";
   import { mine, setAvailability, type Duration } from "./state/presence.svelte";
+  import { quietActive, quietUntil, quietEnabled, toggleQuietHours } from "./state/quiet.svelte";
   import type { Availability } from "./bridge/presence";
   import Avatar from "./Avatar.svelte";
   import Dropdown, { type MenuItem } from "./Dropdown.svelte";
@@ -24,11 +25,15 @@
 
   const until = $derived(mine.until ? new Date(mine.until).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: hour12() }) : null);
   const current = $derived(names[mine.mode] + (until ? " until " + until : ""));
+  // Quiet hours show the moon of Do not disturb on the avatar while the status is Available.
+  const quiet = $derived(quietActive());
+  const shownStatus = $derived(quiet && mine.mode === "active" ? "DoNotDisturb" : app.me ? app.presence[app.me.id] : null);
 
   const items = $derived.by<MenuItem[]>(() => {
     const out: MenuItem[] = [
       { label: app.me?.displayName ?? "Account", icon: "users", run: () => {}, disabled: true },
       { label: "Status is " + current, run: () => {}, disabled: true },
+      ...(quiet ? [{ label: "Quiet hours " + (quietUntil() ?? "are on"), icon: "moon" as const, run: () => {}, disabled: true }] : []),
       { label: "Available", icon: "check", run: () => void setAvailability("active"), separatorBefore: true },
     ];
     for (const mode of ["dnd", "away"] as const) {
@@ -36,6 +41,7 @@
       out.push({ label: names[mode] + " for a custom time", run: () => { customFor = mode; } });
       out.push({ label: names[mode] + " until I turn it off", run: () => void setAvailability(mode, "forever") });
     }
+    out.push({ label: quietEnabled() ? "Turn quiet hours off" : "Turn quiet hours on", icon: "moon", run: toggleQuietHours, separatorBefore: true });
     if (extra.length) out.push({ ...extra[0], separatorBefore: true }, ...extra.slice(1));
     return out;
   });
@@ -50,7 +56,7 @@
 </script>
 
 <Dropdown label="Account menu and status" placement="right" triggerClass="me-btn" {items}>
-  <Avatar name={app.me?.displayName ?? "?"} id={app.me?.id} src={app.me?.avatar} {size} status={app.me ? app.presence[app.me.id] : null} />
+  <Avatar name={app.me?.displayName ?? "?"} id={app.me?.id} src={app.me?.avatar} {size} status={shownStatus} />
 </Dropdown>
 
 {#if customFor}

@@ -52,6 +52,17 @@ pub struct Settings {
     pub split_room_id: Option<String>,
     /// Width share of the first pane in the split view, from 0.25 to 0.75.
     pub split_ratio: f64,
+    /// Quiet hours. Local only. They mute notifications and sounds like Do not disturb.
+    pub quiet_hours_enabled: bool,
+    /// Days of the week that have quiet hours. 0 is Sunday and 6 is Saturday.
+    /// An overnight range belongs to the day on which it starts.
+    pub quiet_days: Vec<u8>,
+    /// Start and end of the quiet hours as "HH:MM" in local time.
+    pub quiet_start: String,
+    pub quiet_end: String,
+    /// System wide shortcut that brings the window to the front and opens the command palette.
+    /// A Tauri accelerator such as "CommandOrControl+Shift+Space". Empty turns it off.
+    pub global_hotkey: String,
 }
 
 impl Default for Settings {
@@ -79,6 +90,11 @@ impl Default for Settings {
             giphy_api_key: None,
             split_room_id: None,
             split_ratio: 0.5,
+            quiet_hours_enabled: false,
+            quiet_days: vec![0, 1, 2, 3, 4, 5, 6],
+            quiet_start: "22:00".into(),
+            quiet_end: "07:00".into(),
+            global_hotkey: "CommandOrControl+Shift+Space".into(),
         }
     }
 }
@@ -167,6 +183,11 @@ mod tests {
         assert_eq!(loaded.giphy_api_key, None);
         assert_eq!(loaded.split_room_id, None);
         assert_eq!(loaded.split_ratio, 0.5);
+        assert!(!loaded.quiet_hours_enabled);
+        assert_eq!(loaded.quiet_days, vec![0, 1, 2, 3, 4, 5, 6]);
+        assert_eq!(loaded.quiet_start, "22:00");
+        assert_eq!(loaded.quiet_end, "07:00");
+        assert_eq!(loaded.global_hotkey, "CommandOrControl+Shift+Space");
         let dev = Settings {
             mic_device_id: Some("mic1".into()),
             camera_device_id: Some("cam1".into()),
@@ -177,6 +198,11 @@ mod tests {
             giphy_api_key: Some("key".into()),
             split_room_id: Some("room-2".into()),
             split_ratio: 0.4,
+            quiet_hours_enabled: true,
+            quiet_days: vec![1, 2, 3],
+            quiet_start: "20:30".into(),
+            quiet_end: "06:15".into(),
+            global_hotkey: String::new(),
             ..Settings::default()
         };
         dev.save_to(&p).unwrap();

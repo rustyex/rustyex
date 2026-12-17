@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Quiet hours. Settings, Notifications has days and a time range. During quiet hours, notifications, meeting reminders and the call ring tone stay off, like Do not disturb. Your avatar shows a moon. The schedule is local and Webex does not know it.
+- A menu bar item shows the unread count and the next meeting. Its menu has Open, Join, New message, Quiet hours and Quit.
+- A global shortcut brings the window to the front and opens the command palette. The default is Cmd+Shift+Space. Settings, General changes it. Backspace turns it off. The app uses the official Tauri global shortcut plugin.
+
+## Unreleased
+
 - Undo send. A new text message waits 5 seconds in the outbox and a toast offers Undo. Undo puts the text back into the composer. Settings, Messaging sets the delay. 0 turns it off. Messages with files go out at once.
 - Copy link in the message menu copies the quoted text and the space link. Webex documents no link to a single message.
 - Jump to date in the space menu loads older messages until it reaches the day and scrolls there.

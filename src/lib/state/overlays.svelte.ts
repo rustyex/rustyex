@@ -6,6 +6,7 @@ import { closeThread } from "./threads.svelte";
 import { setPrefs, openDetails, openPersonalRoom } from "./spaces.svelte";
 import { split, toggleSplit } from "./split.svelte";
 import { updateSettings, toggleTheme, toggleDensity, toggleSendOnEnter } from "./settings.svelte";
+import { toggleQuietHours, quietEnabled } from "./quiet.svelte";
 
 // ---------- overlays ----------
 
@@ -48,6 +49,7 @@ export function actions(): Action[] {
     { id: "density", title: "Toggle compact mode", hint: app.settings.density === "compact" ? "On" : "Off", run: toggleDensity },
     { id: "replies", title: "Toggle thread replies in timeline", hint: app.settings.showThreadReplies ? "On" : "Off", run: () => void updateSettings({ showThreadReplies: !app.settings.showThreadReplies }) },
     { id: "enter", title: "Toggle send on Enter", hint: app.settings.sendOnEnter ? "On" : "Off", run: toggleSendOnEnter },
+    { id: "quiet", title: "Toggle quiet hours", hint: quietEnabled() ? "On" : "Off", run: toggleQuietHours },
     { id: "search", title: "Search messages", hint: "Cmd+Shift+F", run: openSearch },
     { id: "logout", title: "Log out", run: () => void logout() },
   ];

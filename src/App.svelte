@@ -38,8 +38,10 @@
   import CallView from "./lib/calls/CallView.svelte";
   import CallBar from "./lib/calls/CallBar.svelte";
   import IncomingDialog from "./lib/calls/IncomingDialog.svelte";
-  import { dndActive } from "./lib/state/presence.svelte";
-  import { api } from "./lib/api";
+  import { muted, startQuietClock, toggleQuietHours } from "./lib/state/quiet.svelte";
+  import { currentTrayInfo, startTraySync } from "./lib/state/tray.svelte";
+  import { joinMeetingLink } from "./lib/calls/entry";
+  import { api, onAppAction } from "./lib/api";
   import { call, demoMeetingToast, initCalls, runDemo, shutdownCalls } from "./lib/calls/service.svelte";
 
   const LIMITS = { left: [240, 480], right: [300, 640] } as const;
@@ -58,7 +60,31 @@
   const room = $derived(app.rooms.find((r) => r.id === app.selectedId));
   const showThread = $derived(app.view === "messaging" && app.tab === "messages" && !!app.thread);
 
-  onMount(() => { void init(); void maybeRunSelftest(); });
+  onMount(() => {
+    void init();
+    void maybeRunSelftest();
+    const stopClock = startQuietClock();
+    // Menu bar item and global shortcut. Nothing arrives in a browser.
+    const off = onAppAction((a) => {
+      if (app.phase !== "ready") return;
+      if (a.action === "palette") openPalette();
+      else if (a.action === "new-message") openDialog("direct");
+      else if (a.action === "toggle-quiet") toggleQuietHours();
+      else if (a.action === "join") void joinMeetingLink(a.webLink, a.title);
+    });
+    return () => { stopClock(); void off.then((f) => f()); };
+  });
+
+  // Keep the menu bar item current. It reads the rooms, the next meeting and the quiet hours state.
+  $effect(() => {
+    if (app.phase !== "ready") return;
+    return startTraySync();
+  });
+  $effect(() => {
+    if (app.phase !== "ready") return;
+    const info = currentTrayInfo();
+    api.updateTray(info).catch(() => {});
+  });
 
   // Restore the split view once the spaces are known. The second pane never shows the selected space.
   $effect(() => {
@@ -113,9 +139,9 @@
     });
   });
 
-  // Tell the desktop notifications about Do not disturb.
+  // Tell the desktop notifications about Do not disturb and quiet hours.
   $effect(() => {
-    api.setDnd(dndActive()).catch(() => {});
+    api.setDnd(muted()).catch(() => {});
   });
 
   const callOpen = $derived(call.status !== "idle" && !call.minimized);

@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { acceleratorFromEvent, hotkeyLabel, keyName } from "./hotkey";
+
+const ev = (code: string, mods: Partial<{ metaKey: boolean; ctrlKey: boolean; altKey: boolean; shiftKey: boolean }> = {}) => ({
+  key: "", code, metaKey: false, ctrlKey: false, altKey: false, shiftKey: false, ...mods,
+});
+
+describe("keyName", () => {
+  it("maps letters, digits, function keys and names", () => {
+    expect(keyName("KeyK")).toBe("K");
+    expect(keyName("Digit4")).toBe("4");
+    expect(keyName("F12")).toBe("F12");
+    expect(keyName("ArrowUp")).toBe("Up");
+    expect(keyName("Space")).toBe("Space");
+  });
+  it("skips modifiers and unknown keys", () => {
+    expect(keyName("MetaLeft")).toBeNull();
+    expect(keyName("ShiftRight")).toBeNull();
+    expect(keyName("MediaPlay")).toBeNull();
+  });
+});
+
+describe("acceleratorFromEvent", () => {
+  it("builds a chord in a fixed order", () => {
+    expect(acceleratorFromEvent(ev("Space", { metaKey: true, shiftKey: true }))).toBe("Command+Shift+Space");
+    expect(acceleratorFromEvent(ev("KeyJ", { ctrlKey: true, altKey: true }))).toBe("Control+Alt+J");
+  });
+  it("needs a modifier other than Shift", () => {
+    expect(acceleratorFromEvent(ev("KeyK"))).toBeNull();
+    expect(acceleratorFromEvent(ev("KeyK", { shiftKey: true }))).toBeNull();
+  });
+  it("waits for a key after the modifiers", () => {
+    expect(acceleratorFromEvent(ev("MetaLeft", { metaKey: true }))).toBeNull();
+  });
+});
+
+describe("hotkeyLabel", () => {
+  it("shortens names", () => {
+    expect(hotkeyLabel("CommandOrControl+Shift+Space")).toBe("Cmd+Shift+Space");
+    expect(hotkeyLabel("Control+Alt+J")).toBe("Ctrl+Alt+J");
+  });
+  it("says Off for an empty value", () => {
+    expect(hotkeyLabel("")).toBe("Off");
+    expect(hotkeyLabel(undefined)).toBe("Off");
+  });
+});

@@ -21,6 +21,7 @@ pub mod sdk;
 pub mod search;
 pub mod session;
 pub mod settings;
+pub mod shell;
 pub mod sync;
 pub mod teams;
 pub mod transcribe;

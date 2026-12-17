@@ -7,6 +7,7 @@ export * from "./state/core.svelte";
 export * from "./state/sections.svelte";
 export * from "./state/session.svelte";
 export * from "./state/presence.svelte";
+export * from "./state/quiet.svelte";
 export * from "./state/clipboard.svelte";
 export * from "./state/views.svelte";
 export * from "./state/rooms.svelte";

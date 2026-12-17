@@ -8,7 +8,7 @@ import { loadMembers, selectRoom } from "../state.svelte";
 import type { RoomView } from "../types";
 import { copyText } from "./clipboard.svelte";
 import { loadMeetings } from "./views.svelte";
-import { dndActive } from "./presence.svelte";
+import { muted } from "./quiet.svelte";
 
 export interface MeetingsUi {
   mode: "list" | "week";
@@ -222,7 +222,7 @@ let timer: ReturnType<typeof setInterval> | undefined;
 async function pollReminders() {
   try {
     for (const m of await api.dueMeetingReminders()) {
-      if (dndActive()) continue;
+      if (muted()) continue;
       notify(m.title + " starts in 1 minute", { label: "Join", run: () => void joinMeetingLink(m.webLink, m.title) });
     }
   } catch {

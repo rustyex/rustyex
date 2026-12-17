@@ -106,10 +106,10 @@ This is a short summary. The full matrix is in docs/DESIGN.md.
 
 | ID | Feature | Seen in | Access | AI | Value | Effort | Notes and source |
 |---|---|---|---|---|---|---|---|
-| G02 | Quiet hours schedule | Webex | local only | none | High | Low | Webex mutes notifications and calls on chosen days and times. See https://help.webex.com/article/ng7w8cj. rustyex has Do Not Disturb. A schedule adds a timer and a day grid. Webex cannot sync it, because the setting has no public API. |
-| G07 | Menu bar item with next meeting and unread count | idea for rustyex | local only | none | Medium | Low | Tauri has a tray API. The data exists in the meetings and unread state. |
+| G02 | Quiet hours schedule | Webex | local only | none | High | Low | Webex mutes notifications and calls on chosen days and times. See https://help.webex.com/article/ng7w8cj. rustyex has Do Not Disturb. A schedule adds a timer and a day grid. Webex cannot sync it, because the setting has no public API. Status: done. Settings, Notifications has days and a time range. |
+| G07 | Menu bar item with next meeting and unread count | idea for rustyex | local only | none | Medium | Low | Tauri has a tray API. The data exists in the meetings and unread state. Status: done. The menu has Open, Join, New message, Quiet hours and Quit. |
 | G08 | Export a space to Markdown or JSON | idea for rustyex | local only | none | Medium | Low | The cache has the history. Files stay as links. Status: done. The space menu exports Markdown or JSON from the cache. |
-| G10 | Global hotkey for quick switch and quick compose | Slack, Teams | local only | none | Medium | Low | The command palette exists. Add a system wide shortcut that opens it. |
+| G10 | Global hotkey for quick switch and quick compose | Slack, Teams | local only | none | Medium | Low | The command palette exists. Add a system wide shortcut that opens it. Status: done. The default is Cmd+Shift+Space and Settings, General changes it. |
 | G34 | Inline reply from a notification | Slack, Teams, Webex | local only | none | Medium | Medium | macOS supports reply actions on notifications. Needs the Tauri notification plugin or a small native layer. |
 | G35 | Share extension for files and text | Webex | local only | none | Medium | Medium | DESIGN.md row MOB-01. Needs a native macOS target. |
 | G36 | Several accounts | Slack, Teams | REST | none | Medium | High | DESIGN.md row ACT-03. Touches the keychain, the cache and Mercury. |

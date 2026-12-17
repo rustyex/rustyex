@@ -11,6 +11,20 @@
   import { SDK_DOCS_URL, inAppCallsAvailable } from "./calls/availability";
   import SdkSettings from "./calls/SdkSettings.svelte";
   import { undoDelay } from "./state/undoSend";
+  import HotkeyField from "./HotkeyField.svelte";
+  import { DEFAULT_HOTKEY } from "./hotkey";
+  import { DAY_NAMES, DAY_ORDER, quietConfigOf, toggleDay } from "./quietHours";
+  import { errText } from "./util";
+
+  const quiet = $derived(quietConfigOf(app.settings));
+  const hotkey = $derived(app.settings.globalHotkey ?? DEFAULT_HOTKEY);
+  /** Registers the shortcut first. Settings keep it only when macOS accepts it. */
+  async function setHotkey(accelerator: string) {
+    try {
+      await api.setGlobalHotkey(accelerator);
+      await updateSettings({ globalHotkey: accelerator });
+    } catch (e) { notify(errText(e)); }
+  }
 
   // fontSize and zoom are extra settings keys. A null font size follows the density.
   const ext = $derived(app.settings as typeof app.settings & { fontSize?: number | null; zoom?: number; giphyApiKey?: string | null });
@@ -80,6 +94,11 @@
             <option value="24h">24 hour, 14:05</option>
           </select>
         </div>
+        <div class="row">
+          <label for="set-hotkey">Global shortcut</label>
+          <HotkeyField value={hotkey} fallback={DEFAULT_HOTKEY} onchange={setHotkey} />
+        </div>
+        <small class="muted">Works in every app. It brings rustyex to the front and opens the command palette. Press Backspace while recording to turn it off.</small>
         {/if}
         {#if settingsNav.tab === "appearance"}
         <div class="row">
@@ -123,6 +142,27 @@
             <small class="muted">For new messages in spaces that are not muted.</small>
           </span>
         </label>
+        <label class="check">
+          <input type="checkbox" checked={quiet.enabled} onchange={(e) => updateSettings({ quietHoursEnabled: e.currentTarget.checked })} />
+          <span>
+            Quiet hours
+            <small class="muted">Mutes notifications and sounds on the chosen days and times, like Do not disturb. The schedule stays on this Mac.</small>
+          </span>
+        </label>
+        <div class="days" role="group" aria-label="Quiet days">
+          {#each DAY_ORDER as d (d)}
+            <button class="day" class:on={quiet.days.includes(d)} aria-pressed={quiet.days.includes(d)} disabled={!quiet.enabled} onclick={() => updateSettings({ quietDays: toggleDay(quiet.days, d) })}>{DAY_NAMES[d]}</button>
+          {/each}
+        </div>
+        <div class="row">
+          <label for="set-quiet-start">From</label>
+          <input id="set-quiet-start" class="time" type="time" value={quiet.start} disabled={!quiet.enabled} onchange={(e) => { if (e.currentTarget.value) updateSettings({ quietStart: e.currentTarget.value }); }} />
+        </div>
+        <div class="row">
+          <label for="set-quiet-end">Until</label>
+          <input id="set-quiet-end" class="time" type="time" value={quiet.end} disabled={!quiet.enabled} onchange={(e) => { if (e.currentTarget.value) updateSettings({ quietEnd: e.currentTarget.value }); }} />
+        </div>
+        <small class="muted">A range that ends before it starts runs overnight. It belongs to the day on which it starts.</small>
         {/if}
         {#if settingsNav.tab === "av"}
         <div class="row">
@@ -253,6 +293,11 @@
   .check { display: flex; align-items: flex-start; gap: var(--s3); cursor: pointer; }
   .check input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--accent); }
   small { display: block; font-size: 12px; }
+  .days { display: flex; flex-wrap: wrap; gap: var(--s1); }
+  .day { padding: 4px 10px; border-radius: var(--radius); border: 1px solid var(--border); color: var(--fg-muted); font-size: 12px; font-weight: 500; }
+  .day.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+  .day:disabled { opacity: 0.5; }
+  .time { width: 120px; }
   .bgset { display: flex; flex-direction: column; gap: var(--s2); }
   .bglabel { font-weight: 500; }
 </style>

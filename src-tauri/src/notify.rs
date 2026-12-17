@@ -53,7 +53,7 @@ fn take_recent_meeting(now: Instant) -> Option<(String, String)> {
 }
 
 /// Brings the window to the front.
-fn show_window(app: &AppHandle) {
+pub(crate) fn show_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
         let _ = window.unminimize();

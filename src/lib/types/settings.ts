@@ -36,4 +36,13 @@ export interface Settings {
   splitRoomId?: string | null;
   /** Width share of the first pane in the split view, from 0.25 to 0.75. */
   splitRatio?: number;
+  /** Quiet hours. They mute notifications and sounds like Do not disturb. Missing means off. */
+  quietHoursEnabled?: boolean;
+  /** Days with quiet hours. 0 is Sunday and 6 is Saturday. */
+  quietDays?: number[];
+  /** Start and end as "HH:MM" in local time. An overnight range belongs to the day on which it starts. */
+  quietStart?: string;
+  quietEnd?: string;
+  /** System wide shortcut as a Tauri accelerator. Empty turns it off. Missing means the default. */
+  globalHotkey?: string;
 }
