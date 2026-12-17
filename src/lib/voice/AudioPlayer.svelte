@@ -1,5 +1,6 @@
 <script lang="ts">
   // Plays an audio attachment inside the message list. The bytes load on the first click on Play.
+  import { tick } from "svelte";
   import { api } from "../api";
   import { errText, formatBytes } from "../util";
   import { blobType } from "../viewer/kind";
@@ -64,7 +65,7 @@
 
   async function toggle() {
     if (!(await load())) return;
-    await Promise.resolve();
+    await tick();
     if (!audio) return;
     if (audio.paused) await audio.play().catch((e) => (error = errText(e)));
     else audio.pause();

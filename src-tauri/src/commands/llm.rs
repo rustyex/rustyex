@@ -409,22 +409,26 @@ fn start_job(
         };
         let started = std::time::Instant::now();
         let spec = m.spec().clone();
-        let res = LlamaEngine::load(&m.file(), spec.no_think)
-            .map_err(JobError::from)
-            .and_then(|mut engine| {
-                let jid = job_id.clone();
-                work(&mut engine, &spec.label, &cancel, &mut |ev| match ev {
-                    Event::Stage { done, total } => emit(LlmEvent::Stage {
-                        job_id: jid.clone(),
-                        done,
-                        total,
-                    }),
-                    Event::Text(text) => emit(LlmEvent::Text {
-                        job_id: jid.clone(),
-                        text,
-                    }),
+        // A panic must not keep the job slot, or no later job could start.
+        let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            LlamaEngine::load(&m.file(), spec.no_think)
+                .map_err(JobError::from)
+                .and_then(|mut engine| {
+                    let jid = job_id.clone();
+                    work(&mut engine, &spec.label, &cancel, &mut |ev| match ev {
+                        Event::Stage { done, total } => emit(LlmEvent::Stage {
+                            job_id: jid.clone(),
+                            done,
+                            total,
+                        }),
+                        Event::Text(text) => emit(LlmEvent::Text {
+                            job_id: jid.clone(),
+                            text,
+                        }),
+                    })
                 })
-            });
+        }))
+        .unwrap_or_else(|_| Err(JobError::Failed("the language model stopped unexpectedly".into())));
         tracing::info!("llm: job finished after {} ms", started.elapsed().as_millis());
         if let Ok(mut job) = app.state::<LlmState>().job.lock() {
             *job = None;

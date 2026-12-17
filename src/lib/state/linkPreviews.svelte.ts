@@ -16,16 +16,19 @@ export function setLinkPreviews(on: boolean) {
   try { localStorage.setItem(KEY, on ? "1" : "0"); } catch { /* ignore */ }
 }
 
-/** Starts the load once per link. Returns what the cache holds now. */
+/** What the cache holds for a link. It starts no load and changes no state, so a derived value can call it. */
 export function previewOf(url: string): LinkPreview | null | "loading" | undefined {
   if (!linkPreviews.enabled) return null;
-  const hit = linkPreviews.cache[url];
-  if (hit !== undefined) return hit;
+  return linkPreviews.cache[url];
+}
+
+/** Starts the load once per link. Call it from an effect, not from a derived value. */
+export function requestPreview(url: string) {
+  if (!linkPreviews.enabled || linkPreviews.cache[url] !== undefined) return;
   linkPreviews.cache[url] = "loading";
   api.fetchLinkPreview(url)
     .then((p) => { linkPreviews.cache[url] = p; })
     .catch(() => { linkPreviews.cache[url] = null; });
-  return "loading";
 }
 
 /** Forgets the cached cards. */

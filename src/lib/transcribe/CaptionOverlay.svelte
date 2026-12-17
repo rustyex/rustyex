@@ -10,7 +10,11 @@
   let visible = $state(false);
   const captions = $derived(lastCaptions(lines));
 
+  // The key changes when a new line comes or the last line grows, so each change shows the captions again.
+  const stamp = $derived(captions.map((c) => c.key + ":" + c.text.length).join("|"));
+
   $effect(() => {
+    void stamp;
     if (lines.length === 0) { visible = false; return; }
     visible = true;
     const t = setTimeout(() => (visible = false), hideAfterMs);

@@ -1,11 +1,16 @@
 <script lang="ts">
-  import { linkPreviews, previewOf } from "./state/linkPreviews.svelte";
+  import { untrack } from "svelte";
+  import { linkPreviews, previewOf, requestPreview } from "./state/linkPreviews.svelte";
   import { firstPreviewLink } from "./linkPreview";
   import { openInBrowser } from "./calls/entry";
 
   let { text }: { text: string } = $props();
   const url = $derived(linkPreviews.enabled ? firstPreviewLink(text) : null);
   const p = $derived(url ? previewOf(url) : null);
+  $effect(() => {
+    const u = url;
+    if (u) untrack(() => requestPreview(u));
+  });
 </script>
 
 {#if p && p !== "loading" && (p.title || p.description)}

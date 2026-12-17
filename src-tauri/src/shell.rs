@@ -219,7 +219,8 @@ fn apply_hotkey(app: &AppHandle, accelerator: &str) -> Result<(), String> {
         return Ok(());
     }
     let gs = app.global_shortcut();
-    if let Some(old) = current.take() {
+    let previous = current.take();
+    if let Some(old) = &previous {
         let _ = gs.unregister(old.as_str());
     }
     if new.is_empty() {
@@ -230,7 +231,15 @@ fn apply_hotkey(app: &AppHandle, accelerator: &str) -> Result<(), String> {
             *current = Some(new.to_owned());
             Ok(())
         }
-        Err(e) => Err(format!("Could not use the shortcut {new}. {e}")),
+        Err(e) => {
+            // Put the old shortcut back, so a taken or invalid shortcut does not leave the app without one.
+            if let Some(old) = previous
+                && register(app, &old).is_ok()
+            {
+                *current = Some(old);
+            }
+            Err(format!("Could not use the shortcut {new}. {e}"))
+        }
     }
 }
 
