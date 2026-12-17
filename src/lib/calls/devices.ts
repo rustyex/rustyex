@@ -32,7 +32,7 @@ export function splitDevices(list: { deviceId: string; label: string; kind: stri
 export interface DeviceChoice {
   /** The device to use. null means the system default. */
   id: string | null;
-  /** True when a saved device is gone and rustex fell back to the default. */
+  /** True when a saved device is gone and rustyex fell back to the default. */
   missing: boolean;
 }
 

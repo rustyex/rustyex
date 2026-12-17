@@ -4,12 +4,12 @@
 
 /** Returns the shared SDK instance. Starts it when no call has started it yet. */
 export async function getSdk(token: string): Promise<any> {
-  const mod = await import("../calls/sdk");
+  const mod = await import("virtual:rustyex-sdk");
   return mod.ensureWebex(token);
 }
 
 /** Passes a refreshed access token to the SDK. Does nothing while the SDK is not loaded. */
 export async function updateSdkToken(token: string): Promise<void> {
-  const mod = await import("../calls/sdk");
+  const mod = await import("virtual:rustyex-sdk");
   mod.updateToken(token);
 }

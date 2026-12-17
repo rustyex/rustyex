@@ -41,13 +41,13 @@
 
   const LIMITS = { left: [240, 480], right: [300, 640] } as const;
   const saved = (() => {
-    try { return JSON.parse(localStorage.getItem("rustex.layout") ?? "{}"); } catch { return {}; }
+    try { return JSON.parse(localStorage.getItem("rustyex.layout") ?? "{}"); } catch { return {}; }
   })();
   let left = $state<number>(saved.left ?? 320);
   let right = $state<number>(saved.right ?? 400);
   const clamp = (v: number, [lo, hi]: readonly [number, number]) => Math.min(hi, Math.max(lo, v));
 
-  function saveLayout() { try { localStorage.setItem("rustex.layout", JSON.stringify({ left, right })); } catch { /* ignore */ } }
+  function saveLayout() { try { localStorage.setItem("rustyex.layout", JSON.stringify({ left, right })); } catch { /* ignore */ } }
 
   let pane = $state<RoomPane>();
   let threadPanel = $state<ThreadPanel>();
@@ -63,8 +63,8 @@
   type Ext = { fontSize?: number | null; zoom?: number };
   const ext = $derived(app.settings as typeof app.settings & Ext);
   const stored = (k: string): number | null => { try { const v = Number(localStorage.getItem(k)); return v > 0 ? v : null; } catch { return null; } };
-  const fontSize = $derived(ext.fontSize ?? stored("rustex.fontSize"));
-  const zoom = $derived(ext.zoom ?? stored("rustex.zoom") ?? 1);
+  const fontSize = $derived(ext.fontSize ?? stored("rustyex.fontSize"));
+  const zoom = $derived(ext.zoom ?? stored("rustyex.zoom") ?? 1);
 
   $effect(() => {
     const root = document.documentElement;
@@ -73,8 +73,8 @@
     // CSS zoom works in the webview. A native set_zoom command can replace it later.
     root.style.setProperty("zoom", String(clampZoom(zoom)));
     try {
-      if (fontSize) localStorage.setItem("rustex.fontSize", String(fontSize)); else localStorage.removeItem("rustex.fontSize");
-      localStorage.setItem("rustex.zoom", String(zoom));
+      if (fontSize) localStorage.setItem("rustyex.fontSize", String(fontSize)); else localStorage.removeItem("rustyex.fontSize");
+      localStorage.setItem("rustyex.zoom", String(zoom));
     } catch { /* ignore */ }
   });
 
@@ -109,7 +109,7 @@
   const callBar = $derived(call.status !== "idle" && call.minimized);
 
   $effect(() => {
-    document.title = app.view === "messaging" && room ? room.title + " - rustex" : "rustex";
+    document.title = app.view === "messaging" && room ? room.title + " - rustyex" : "rustyex";
   });
 
   // Focus the composer when the room changes.

@@ -4,6 +4,7 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "strict": true,
+    "paths": { "virtual:rustyex-sdk": ["./src/lib/calls/sdk.ts"] },
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "types": [

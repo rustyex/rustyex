@@ -3,7 +3,7 @@
 use super::{CmdResult, engine, err};
 use crate::state::AppState;
 use chrono::{DateTime, Utc};
-use rustex_core::{MeetingView, NewMeeting, RoomMeetingInfo};
+use rustyex_core::{MeetingView, NewMeeting, RoomMeetingInfo};
 use tauri::{AppHandle, State};
 
 /// Scheduled meetings. Without a range the answer covers one hour ago to seven days ahead.

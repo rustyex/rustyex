@@ -1,4 +1,4 @@
-// Types of the reactions area. Mirrors the Rust views in crates/rustex-core/src/view/. Change both together.
+// Types of the reactions area. Mirrors the Rust views in crates/rustyex-core/src/view/. Change both together.
 
 /** One reaction of one person. A person that Webex does not name has an id that starts with "unknown:". */
 export interface ReactionView { emoji: string; personId: string; /** Milliseconds since the Unix epoch. */ created: number }

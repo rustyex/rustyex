@@ -4,7 +4,7 @@
 
 const BATCH = 4096;
 
-class RustexPcmTap extends AudioWorkletProcessor {
+class RustyexPcmTap extends AudioWorkletProcessor {
   constructor() {
     super();
     this.buf = new Float32Array(BATCH);
@@ -35,4 +35,4 @@ class RustexPcmTap extends AudioWorkletProcessor {
   }
 }
 
-registerProcessor("rustex-pcm-tap", RustexPcmTap);
+registerProcessor("rustyex-pcm-tap", RustyexPcmTap);

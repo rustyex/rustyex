@@ -122,7 +122,7 @@ export const app: AppState = $state({
   paletteOpen: false,
   searchOpen: false,
   menu: null,
-  collapsed: loadJson("rustex.collapsed", {}),
+  collapsed: loadJson("rustyex.collapsed", {}),
   dialog: null,
   confirm: null,
   viewer: null,

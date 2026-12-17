@@ -17,7 +17,7 @@ export interface PresenceUpdate {
 const UPDATE_EVENT = "event:apheleia.subscription_update";
 const SUBSCRIPTION_TTL_S = 600;
 const RENEW_MS = 8 * 60_000;
-/** The longest duration that rustex sends for "until I turn it off". */
+/** The longest duration that rustyex sends for "until I turn it off". */
 export const LONG_TTL_S = 7 * 24 * 3600;
 
 /** The event type that setStatus takes for an availability. */
@@ -49,7 +49,7 @@ export function parseUpdate(data: Any): PresenceUpdate | null {
   const id = data?.subject;
   if (typeof id !== "string" || !id) return null;
   const raw = typeof data.status === "string" ? data.status : data.status?.status;
-  // A missing status says nothing. rustex then keeps the value that it has.
+  // A missing status says nothing. rustyex then keeps the value that it has.
   if (raw === undefined) return null;
   return { id, status: fromWebexStatus(raw) };
 }

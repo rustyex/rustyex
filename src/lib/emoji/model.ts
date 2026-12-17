@@ -38,8 +38,8 @@ export const TONES = [
 ];
 
 export const RECENT_MAX = 24;
-export const RECENT_KEY = "rustex.emoji.recent";
-export const TONE_KEY = "rustex.emoji.tone";
+export const RECENT_KEY = "rustyex.emoji.recent";
+export const TONE_KEY = "rustyex.emoji.tone";
 
 /** Turns the raw data into one list of emoji for each category after "recent". */
 export function buildGroups(raw: RawData): Emoji[][] {

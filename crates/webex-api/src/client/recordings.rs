@@ -131,7 +131,7 @@ mod tests {
             .unwrap()
             .recording_download_link
             .unwrap();
-        let dest = std::env::temp_dir().join(format!("rustex-rec-{}.mp4", std::process::id()));
+        let dest = std::env::temp_dir().join(format!("rustyex-rec-{}.mp4", std::process::id()));
         let n = client.download_recording_link(&link, &dest).await.unwrap();
         assert_eq!(n, 2048);
         let reqs = server.received_requests().await.unwrap();
@@ -143,7 +143,7 @@ mod tests {
     #[tokio::test]
     async fn rejects_plain_http_links() {
         let client = WebexClient::new("tok");
-        let dest = std::env::temp_dir().join("rustex-rec-never.mp4");
+        let dest = std::env::temp_dir().join("rustyex-rec-never.mp4");
         assert!(
             client
                 .download_recording_link("http://example.com/a.mp4", &dest)

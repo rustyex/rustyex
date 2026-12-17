@@ -40,7 +40,7 @@
           </div>
         </div>
         <div class="mbtns">
-          <button class="btn primary" onclick={() => joinMeetingToast(t.id)} disabled={call.status !== "idle"} title={call.status !== "idle" ? "Leave your current call first" : "Join in rustex"}><Icon name="video" size={15} /> Join</button>
+          <button class="btn primary" onclick={() => joinMeetingToast(t.id)} disabled={call.status !== "idle"} title={call.status !== "idle" ? "Leave your current call first" : "Join in rustyex"}><Icon name="video" size={15} /> Join</button>
           <button class="btn ghost" onclick={() => dismissMeetingToast(t.id)}>Dismiss</button>
         </div>
       </div>

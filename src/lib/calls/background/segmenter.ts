@@ -17,11 +17,16 @@ export interface Segmenter {
 
 let loading: Promise<Segmenter> | null = null;
 let lastTs = 0;
+/** Number of confidence masks in the last result. For diagnostics. */
+export let maskCount = 0;
 
 /** Loads the segmenter once. Tries the GPU first and then the CPU. */
 export function loadSegmenter(): Promise<Segmenter> {
   loading ??= create().catch((e) => {
     loading = null;
+    void import("@tauri-apps/api/core")
+      .then(({ invoke }) => invoke("ui_log", { msg: "background segmenter failed " + String((e as Error)?.message ?? e).slice(0, 300) }))
+      .catch(() => {});
     throw e;
   });
   return loading;
@@ -62,6 +67,7 @@ async function create(): Promise<Segmenter> {
       let out: PersonMask | null = null;
       seg.segmentForVideo(source, ts, (result) => {
         const masks = result.confidenceMasks ?? [];
+        maskCount = masks.length;
         // A one channel model gives the person mask. A two channel result puts the person last.
         const mask = masks[masks.length - 1];
         if (!mask) return;

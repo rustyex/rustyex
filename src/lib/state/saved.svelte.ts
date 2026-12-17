@@ -8,7 +8,7 @@ import { errText } from "../util";
 import { app, notify } from "./core.svelte";
 import { jumpToMessage } from "./rooms.svelte";
 
-/** Webex limits flags. The figure is unconfirmed. rustex warns at this count. */
+/** Webex limits flags. The figure is unconfirmed. rustyex warns at this count. */
 export const FLAG_WARN_AT = 190;
 const POLL_MS = 30_000;
 
@@ -93,7 +93,7 @@ export function remindPresets(now: Date = new Date()): RemindPreset[] {
   ];
 }
 
-/** Sets a reminder. Webex allows reminders up to 28 days, rustex has no limit. */
+/** Sets a reminder. Webex allows reminders up to 28 days, rustyex has no limit. */
 export async function remindAt(m: MessageRef, at: Date) {
   if (!(at.getTime() > Date.now())) { notify("Pick a time in the future."); return; }
   await saveAs(m, "reminder", at);
@@ -123,7 +123,7 @@ export async function checkReminders() {
   }
 }
 
-/** Adds the flags of Webex that rustex does not know. Removes local flags that Webex dropped. */
+/** Adds the flags of Webex that rustyex does not know. Removes local flags that Webex dropped. */
 async function pullFlags() {
   const remote = await withSdk((sdk) => listFlags(sdk));
   if (!remote) return;

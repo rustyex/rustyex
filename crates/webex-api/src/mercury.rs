@@ -28,12 +28,12 @@ const BACKOFF_MAX: Duration = Duration::from_secs(60);
 /// Body for POST /devices. Values follow the crate `webex` 0.10.
 pub(crate) fn device_body() -> Value {
     json!({
-        "deviceName": "rustex",
+        "deviceName": "rustyex",
         "deviceType": "DESKTOP",
         "localizedModel": "rust",
-        "model": "rustex",
-        "name": "rustex",
-        "systemName": "rustex",
+        "model": "rustyex",
+        "name": "rustyex",
+        "systemName": "rustyex",
         "systemVersion": env!("CARGO_PKG_VERSION"),
     })
 }
@@ -243,7 +243,7 @@ pub struct Device {
 }
 
 const EXCESSIVE_MESSAGE: &str = "Webex refused to register this app because the account has too many registered devices. \
-rustex removed its old devices and tried again, but Webex still refuses. Remove old devices in Webex or try again later.";
+rustyex removed its old devices and tried again, but Webex still refuses. Remove old devices in Webex or try again later.";
 
 fn is_excessive_registrations(err: &Error) -> bool {
     matches!(err, Error::Api { status: 403, message, .. }
@@ -344,7 +344,7 @@ pub(crate) async fn delete_device(
     Err(crate::client::api_error_from(status, &bytes))
 }
 
-/// Deletes the devices that rustex registered, except `keep`. Failures on single devices are logged.
+/// Deletes the devices that rustyex registered, except `keep`. Failures on single devices are logged.
 async fn delete_own_devices(
     http: &reqwest::Client,
     wdm_url: &str,
@@ -368,7 +368,8 @@ async fn delete_own_devices(
         .unwrap_or_default();
     for device in devices {
         let field = |name: &str| device.get(name).and_then(Value::as_str);
-        let (Some("rustex"), Some("rustex"), Some(url)) =
+        // Devices of the old name rustex count as own devices too.
+        let (Some("rustyex" | "rustex"), Some("rustyex" | "rustex"), Some(url)) =
             (field("name"), field("model"), field("url"))
         else {
             continue;
@@ -385,7 +386,7 @@ async fn delete_own_devices(
 
 /// Returns a registered device. Refreshes the stored device with PUT. Registers a new one
 /// only when there is none or the PUT returns 404. On "excessive device registrations"
-/// it deletes the old rustex devices and tries once more.
+/// it deletes the old rustyex devices and tries once more.
 pub(crate) async fn register_device(
     http: &reqwest::Client,
     wdm_url: &str,
@@ -406,7 +407,7 @@ pub(crate) async fn register_device(
     }
     match post_device(http, wdm_url, token).await {
         Err(e) if is_excessive_registrations(&e) => {
-            tracing::warn!("too many device registrations, deleting old rustex devices");
+            tracing::warn!("too many device registrations, deleting old rustyex devices");
             delete_own_devices(http, wdm_url, token, stored).await?;
             match post_device(http, wdm_url, token).await {
                 Err(e) if is_excessive_registrations(&e) => Err(Error::Api {

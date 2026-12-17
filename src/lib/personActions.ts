@@ -4,6 +4,7 @@ import type { MemberView, MessageView, PersonView, RoomView } from "./types";
 import { app, copyText, notify, openDialog, openDraftDirect, requestRemoveMember, selectRoom, type PersonRef } from "./state.svelte";
 import { callEmail, callPerson } from "./calls/entry";
 import { errText } from "./util";
+import { profileAnchor } from "./profileAnchor.svelte";
 
 export const refFromMember = (m: MemberView, roomId: string): PersonRef => ({ id: m.personId, name: m.displayName, email: m.email, avatar: m.avatar, roomId });
 export const refFromMessage = (m: MessageView): PersonRef => ({ id: m.authorId, name: m.authorName, email: null, avatar: m.authorAvatar, roomId: m.roomId });
@@ -36,9 +37,12 @@ export function openPersonMenu(e: MouseEvent, person: PersonRef, roomId: string 
   app.personMenu = { person, x: r.right, y: r.bottom + 4, roomId };
 }
 
-export function showProfile(person: PersonRef) {
+/** Opens the profile card. The anchor is the corner next to the clicked element. */
+export function showProfile(person: PersonRef, anchor?: { x: number; y: number }) {
   app.personMenu = null;
   app.profile = person;
+  profileAnchor.ref = anchor ? app.profile : null;
+  if (anchor) { profileAnchor.x = anchor.x; profileAnchor.y = anchor.y; }
 }
 
 /** Opens the direct room, or an empty chat with the person when no direct room exists yet. */

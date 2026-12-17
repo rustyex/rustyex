@@ -3,6 +3,7 @@
   import { app } from "../state/core.svelte";
   import { reactionsAvailable, rx } from "../state/reactions.svelte";
   import Avatar from "../Avatar.svelte";
+  import PersonLink from "../PersonLink.svelte";
 
   let { message }: AddonProps = $props();
   let open = $state(false);
@@ -20,6 +21,7 @@
     if (room?.isDirect && room.personId === id) return { name: room.title, avatar: room.avatar };
     return { name: "Someone", avatar: null };
   }
+  const refOf = (id: string, p: { name: string; avatar: string | null }) => ({ id, name: p.name, email: null, avatar: p.avatar });
   const direct = $derived(!!room?.isDirect);
 </script>
 
@@ -27,7 +29,7 @@
   <div class="seen" class:direct>
     {#if direct}
       {@const p = person(readers[0].personId)}
-      <span class="who" title="Seen by {p.name}"><Avatar name={p.name} id={readers[0].personId} src={p.avatar} size={14} /><span class="sr">Seen by {p.name}</span></span>
+      <span class="who" title="Seen by {p.name}"><PersonLink person={refOf(readers[0].personId, p)} kind="avatar"><Avatar name={p.name} id={readers[0].personId} src={p.avatar} size={14} /></PersonLink><span class="sr">Seen by {p.name}</span></span>
     {:else}
       <button type="button" class="group" aria-expanded={open} onclick={() => (open = !open)} title="See who read this">
         <span class="stack">
@@ -43,7 +45,7 @@
         <ul class="glass pop" aria-label="Seen by">
           {#each readers as r (r.personId)}
             {@const p = person(r.personId)}
-            <li><Avatar name={p.name} id={r.personId} src={p.avatar} size={20} /><span>{p.name}</span></li>
+            <li><PersonLink person={refOf(r.personId, p)} kind="avatar"><Avatar name={p.name} id={r.personId} src={p.avatar} size={20} /></PersonLink><span><PersonLink person={refOf(r.personId, p)}>{p.name}</PersonLink></span></li>
           {/each}
         </ul>
       {/if}

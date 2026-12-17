@@ -5,9 +5,9 @@ use crate::notify::{notify, set_badge, update_badge};
 use crate::state::AppState;
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use rustex_core::auth::{self, AuthStatus, Credentials};
-use rustex_core::settings::Settings;
-use rustex_core::{CoreEvent, Engine, MeView};
+use rustyex_core::auth::{self, AuthStatus, Credentials};
+use rustyex_core::settings::Settings;
+use rustyex_core::{CoreEvent, Engine, MeView};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::sync::{Arc, Mutex};
@@ -213,7 +213,7 @@ pub async fn me(state: State<'_, AppState>) -> CmdResult<Option<MeView>> {
 
 const AUTHORIZE_URL: &str = "https://webexapis.com/v1/authorize";
 const TOKEN_URL: &str = "https://webexapis.com/v1/access_token";
-/// The ports that the user registers as redirect URIs, in the order rustex tries them.
+/// The ports that the user registers as redirect URIs, in the order rustyex tries them.
 const PORTS: [u16; 3] = [47821, 47822, 47823];
 // spark:all covers reading people. The integration form greys out spark:people_read when spark:all is on,
 // and Webex rejects a login that asks for a scope the integration lacks.
@@ -288,11 +288,11 @@ fn authorize_url(client_id: &str, redirect_uri: &str, challenge: &str, state: &s
 }
 
 /// The client secret, when the user has one. A refresh may need it.
-/// RUSTEX_OAUTH_SECRET wins over the credential store. An old secret in settings.toml moves to
+/// RUSTYEX_OAUTH_SECRET wins over the credential store. An old secret in settings.toml moves to
 /// the store first.
 fn client_secret() -> Option<String> {
     let clean = |s: String| Some(s.trim().to_string()).filter(|s| !s.is_empty());
-    if let Some(s) = std::env::var("RUSTEX_OAUTH_SECRET").ok().and_then(clean) {
+    if let Some(s) = rustyex_core::migrate::env_var("RUSTYEX_OAUTH_SECRET").and_then(clean) {
         return Some(s);
     }
     if let Ok(mut s) = Settings::load()
@@ -300,7 +300,7 @@ fn client_secret() -> Option<String> {
     {
         let _ = s.save();
     }
-    rustex_core::auth::load_client_secret().ok().flatten().and_then(clean)
+    rustyex_core::auth::load_client_secret().ok().flatten().and_then(clean)
 }
 
 async fn post_token(
@@ -341,7 +341,7 @@ async fn post_token(
     resp.json::<TokenResponse>().await.map_err(|_| {
         (
             status,
-            "Webex sent an answer that rustex cannot read.".into(),
+            "Webex sent an answer that rustyex cannot read.".into(),
         )
     })
 }
@@ -499,10 +499,10 @@ fn parse_callback(target: &str, state: &str) -> Callback {
     }
 }
 
-const PAGE_DONE: &str = "<!doctype html><meta charset=utf-8><title>rustex</title><body style=\"font:16px system-ui;padding:3em\">You can close this window and return to rustex.</body>";
-const PAGE_FAILED: &str = "<!doctype html><meta charset=utf-8><title>rustex</title><body style=\"font:16px system-ui;padding:3em\">The login failed. Return to rustex for details.</body>";
+const PAGE_DONE: &str = "<!doctype html><meta charset=utf-8><title>rustyex</title><body style=\"font:16px system-ui;padding:3em\">You can close this window and return to rustyex.</body>";
+const PAGE_FAILED: &str = "<!doctype html><meta charset=utf-8><title>rustyex</title><body style=\"font:16px system-ui;padding:3em\">The login failed. Return to rustyex for details.</body>";
 /// Moves a fragment to the query, because the listener cannot read a fragment.
-const PAGE_FRAGMENT: &str = "<!doctype html><meta charset=utf-8><title>rustex</title><body style=\"font:16px system-ui;padding:3em\"><script>if(location.hash.length>1){location.replace('/callback?'+location.hash.slice(1))}else{document.body.textContent='No login data arrived. Return to rustex.'}</script></body>";
+const PAGE_FRAGMENT: &str = "<!doctype html><meta charset=utf-8><title>rustyex</title><body style=\"font:16px system-ui;padding:3em\"><script>if(location.hash.length>1){location.replace('/callback?'+location.hash.slice(1))}else{document.body.textContent='No login data arrived. Return to rustyex.'}</script></body>";
 
 async fn respond(stream: &mut TcpStream, status: &str, body: &str) {
     let msg = format!(
@@ -555,7 +555,7 @@ async fn wait_for_code(listener: TcpListener, state: &str) -> CmdResult<String> 
                     .filter(|c| c.is_alphanumeric() || " .,:_-'/".contains(*c))
                     .collect();
                 let page = PAGE_FAILED.replace(
-                    "Return to rustex for details.",
+                    "Return to rustyex for details.",
                     &format!("Webex answered: {safe}"),
                 );
                 respond(&mut stream, "200 OK", &page).await;

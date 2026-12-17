@@ -4,6 +4,7 @@
   import type { RoomView } from "./types";
   import Icon from "./Icon.svelte";
   import Avatar from "./Avatar.svelte";
+  import PersonLink from "./PersonLink.svelte";
   import Dropdown from "./Dropdown.svelte";
   import { hasDraft, loadDrafts } from "./state/drafts.svelte";
   import { onMount } from "svelte";
@@ -120,7 +121,7 @@
                 oncontextmenu={(e) => menu(e, room)}
                 onkeydown={(e) => rowKey(e, room)}
               >
-                <Avatar name={room.title} id={room.id} src={room.avatar} square={!room.isDirect} status={room.isDirect ? statusOf(room.personId) : null} />
+                <PersonLink person={room.isDirect ? refFromRoom(room) : null} kind="avatar" roomId={room.id}><Avatar name={room.title} id={room.id} src={room.avatar} square={!room.isDirect} status={room.isDirect ? statusOf(room.personId) : null} /></PersonLink>
                 <span class="main">
                   <span class="line1">
                     <span class="title">{room.title}</span>

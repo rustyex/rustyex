@@ -1,5 +1,3 @@
-# rustex
-
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/brand/rustyex_lockup_dark.svg">
@@ -7,55 +5,144 @@
   </picture>
 </p>
 
-rustex is an open source desktop client for Webex messaging. It is written in Rust with Tauri 2 and Svelte 5.
+<p align="center"><b>A fast, native desktop client for Webex.</b></p>
 
-## Run it
+<p align="center">
+  <img alt="Platform macOS" src="https://img.shields.io/badge/platform-macOS-1f1f23?logo=apple&logoColor=white">
+  <img alt="Built with Rust and Tauri" src="https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri%202-c8693a?logo=rust&logoColor=white">
+  <img alt="Svelte 5" src="https://img.shields.io/badge/UI-Svelte%205-1f1f23?logo=svelte&logoColor=ff3e00">
+  <img alt="Status early development" src="https://img.shields.io/badge/status-early%20development-c8693a">
+</p>
 
-1. Install Rust, Node and pnpm.
-2. Run `pnpm install`.
-3. Run `pnpm tauri dev`.
-4. Copy a personal access token from https://developer.webex.com/docs/getting-started and paste it into the login screen. The token lasts 12 hours.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/messaging-dark.png">
+    <img src="docs/screenshots/messaging-light.png" alt="rustyex showing a space with messages, files and reactions" width="900">
+  </picture>
+</p>
 
-You can also set the token in the `RUSTEX_TOKEN` environment variable. Release builds store a pasted token in the macOS Keychain. Debug builds store it in `~/Library/Application Support/rustex-dev/token`, readable only by your user, because every debug build has a new ad hoc signature and the Keychain would ask again after each build.
+> **Unofficial.** rustyex is an independent project. It is not affiliated with, endorsed by or sponsored by Cisco. Webex is a trademark of Cisco.
 
-To work on the UI in a normal browser with fake data, run `pnpm dev` and open http://localhost:1420/?demo.
+rustyex is an open source desktop client for Webex messaging, meetings and calls. It is written in Rust with Tauri 2 and Svelte 5. It keeps a local cache of your messages, so spaces open fast and search works across your whole history.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/call-transcript.png" alt="A video call with a live transcript panel"><br><sub>A call with a live transcript</sub></td>
+    <td width="50%"><img src="docs/screenshots/file-viewer.png" alt="The file viewer showing a PDF"><br><sub>The file viewer with a PDF</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/meetings-week.png" alt="The meetings week calendar"><br><sub>The week calendar for meetings</sub></td>
+    <td width="50%"><img src="docs/screenshots/emoji-picker.png" alt="The emoji picker next to the composer"><br><sub>The emoji picker</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/screenshots/settings.png" alt="The settings dialog on the Appearance tab" width="60%"><br><sub>Settings</sub></td>
+  </tr>
+</table>
+
+All screenshots show demo mode with fake data.
 
 ## Features
 
-- Spaces, direct messages, threads, mentions and saved messages with a local cache and full text search.
-- Reactions, drafts, scheduled sending, forwarding, adaptive cards and a Files tab.
-- Notification levels per space, a dock badge and Do not disturb that silences notifications.
-- After a notification, focusing the window within 10 seconds opens the space and the message. macOS gives no click callback to the app.
-- Meetings with a week calendar, scheduling, editing, cancelling and recordings.
-- A reminder one minute before a meeting. Focus the window within 10 seconds to join in rustex.
-- Video and audio calls in rustex with lobby admit. A gallery layout exists but is off by default.
-- A Calling view with a dial pad and call history. It runs only on mock data for now, because the Webex Calling SDK is not added yet.
+### Messaging
+
+- Spaces, direct messages, threads, mentions and saved messages.
+- A local cache with full text search.
+- Reactions, drafts, scheduled sending, forwarding and adaptive cards.
+- Notification levels per space, a dock badge and Do not disturb.
 - Presence of your contacts and your own availability with a duration.
+- A command palette and keyboard shortcuts.
 
-## Demo flags
+### Meetings and calls
 
-Open http://localhost:1420/?demo in a browser to use fake data. Add flags to the address.
+- A meetings view with a week calendar. You can schedule, edit and cancel meetings and open recordings.
+- A reminder one minute before a meeting. Focus the window within 10 seconds to join in rustyex.
+- Join, Meet and Start meeting open the meeting in the Webex app.
+- Video and audio calls inside the app, with lobby admit and a live transcript. These need the Webex SDK.
+- Video backgrounds with blur and images, in the pre-join preview and in calls. They use the Cisco SDK effect. The effect loads its model from models.intelligence.webex.com with the user's access token, as the official Webex app does.
+- A Calling view with a dial pad and call history. It runs on mock data for now, because the Webex Calling SDK is not added yet.
 
-- `calling` shows the Calling view with a mock backend. `calling=off` shows the app without a license.
-- `view=meetings`, `view=threads`, `view=saved` and `view=calling` open a view.
-- `week` opens the week calendar. `recordings` opens the recordings. `meetingForm` opens the schedule form.
-- `call=video` shows the call UI with fake streams. `meetingToast` shows a meeting reminder.
-- `select=r-2` opens a space. `open=thread` opens a thread. `tab=people` opens the People tab.
-- `openMessage=r-1:m-3` scrolls to a message as a notification click does.
-- `colors=soft`, `colors=midnight` and `colors=catppuccin` pick a color theme.
-- `search`, `palette`, `profile`, `details`, `personal=1`, `menu`, `conn=offline` and `replies=1` open other states.
+### Files
 
-## Layout
+- A Files tab for each space.
+- A viewer for PDFs, images and text files.
+
+### Privacy and local processing
+
+- Your token stays on your machine and goes only to Webex hosts.
+- The client secret and the token live in the macOS Keychain in release builds.
+- Messages are cached in a local SQLite database.
+- Call transcripts run on your computer with a Parakeet speech model. The app downloads the model once, on demand.
+
+### Look and feel
+
+- Light and dark themes that follow the system.
+- Four color themes called copper, soft, midnight and catppuccin.
+- Comfortable and compact density and an adjustable text size.
+
+## Getting started
+
+rustyex has no release builds yet. Build it from source.
+
+### Build
+
+1. Install Rust, Node and pnpm.
+2. Clone the repository and open its folder.
+3. Run `pnpm install`.
+4. Run `pnpm tauri dev` to start the app. Run `pnpm tauri build` to create an app bundle.
+
+### Log in
+
+Webex requires a client secret for the login, so you need your own Webex integration.
+
+1. Open https://developer.webex.com/my-apps and create a new integration.
+2. Add these three redirect URIs.
+   - `http://127.0.0.1:47821/callback`
+   - `http://127.0.0.1:47822/callback`
+   - `http://127.0.0.1:47823/callback`
+3. Select these scopes. They are `spark:all`, `spark:kms`, `meeting:schedules_read`, `meeting:schedules_write`, `meeting:preferences_read` and `meeting:recordings_read`.
+4. Copy the client ID and the client secret.
+5. Start rustyex, open the setup on the login screen and paste both values.
+6. Select **Log in with Webex** and sign in in your browser.
+
+rustyex keeps the client secret in the macOS Keychain. You can also log in with a personal access token. Use the link "Use an access token" on the login screen.
+
+### Calls and the Webex JS SDK
+
+Calls open in the Webex app by default. The default build has no Cisco code. In-app calls need the Webex JS SDK, which carries terms that are not open source. See [docs/SDK.md](docs/SDK.md) to add it and [docs/LICENSING.md](docs/LICENSING.md) for the license review. Developers build with the SDK through `RUSTYEX_SDK=bundled`. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
+### Demo mode
+
+Run `pnpm dev` and open http://localhost:1420/?demo in a browser. The app then uses fake data and needs no account. Add flags to the address to open specific views. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for the list.
+
+## Project layout
 
 - `crates/webex-api` has the REST client and the Mercury websocket for live events.
-- `crates/rustex-core` has the SQLite cache, full text search, sync and settings.
+- `crates/rustyex-core` has the SQLite cache, full text search, sync and settings.
 - `src-tauri` has the Tauri commands.
 - `src` has the Svelte UI.
+- `docs` has the design document, the licensing review and the brand files.
 
-## Checks
+## FAQ
 
-Run `cargo test --workspace`, `cargo clippy --workspace --all-targets`, `pnpm check`, `pnpm test` and `pnpm build`.
+**Does it work on Windows or Linux?**
+The app is built and tested on macOS only.
+
+**Why do I need my own integration?**
+Webex requires a client secret for the login. A shared secret in an open source app would be public.
+
+**Is it official?**
+No. rustyex is an independent project and has no link to Cisco.
+
+## Contributing
+
+Open an issue before you start a larger change. Run the checks in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) before you open a pull request.
 
 ## License
 
-MIT OR Apache-2.0.
+The planned license is MIT OR Apache-2.0. The license files will follow. See [docs/LICENSING.md](docs/LICENSING.md) for the review of third-party code.
+
+---
+
+<p align="center"><sub>rustyex is not affiliated with Cisco. Webex is a trademark of Cisco.</sub></p>

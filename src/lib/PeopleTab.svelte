@@ -4,6 +4,7 @@
   import PersonDots from "./PersonDots.svelte";
   import type { PersonView, RoomView } from "./types";
   import Avatar from "./Avatar.svelte";
+  import PersonLink from "./PersonLink.svelte";
   import Icon from "./Icon.svelte";
   import PersonPicker from "./PersonPicker.svelte";
 
@@ -44,9 +45,9 @@
   <ul>
     {#each members as m (m.membershipId)}
       <li>
-        <Avatar name={m.displayName} id={m.personId} src={m.avatar} size={36} status={statusOf(m.personId) ?? m.status} />
+        <PersonLink person={refFromMember(m, room.id)} kind="avatar"><Avatar name={m.displayName} id={m.personId} src={m.avatar} size={36} status={statusOf(m.personId) ?? m.status} /></PersonLink>
         <span class="who">
-          <span class="n">{m.displayName}{#if m.personId === app.me?.id}{" "}<span class="muted">(you)</span>{/if}</span>
+          <span class="n"><PersonLink person={refFromMember(m, room.id)}>{m.displayName}</PersonLink>{#if m.personId === app.me?.id}{" "}<span class="muted">(you)</span>{/if}</span>
           {#if m.email}<span class="e muted">{m.email}</span>{/if}
         </span>
         {#if m.isModerator}<span class="mod">Moderator</span>{/if}

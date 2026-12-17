@@ -1,12 +1,12 @@
 //! Outbox commands. T2.3 owns this file.
-//! They return `OutboxView`. The type is in `rustex_core::store` and mirrored in
+//! They return `OutboxView`. The type is in `rustyex_core::store` and mirrored in
 //! `src/lib/types/outbox.ts`.
 
 use super::{CmdResult, engine, err};
 use crate::state::AppState;
 use base64::Engine as _;
 use chrono::{DateTime, Utc};
-use rustex_core::{OutboxView, UploadFile};
+use rustyex_core::{OutboxView, UploadFile};
 use tauri::{AppHandle, Manager, State};
 use webex_api::Attachment;
 

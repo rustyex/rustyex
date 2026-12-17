@@ -1,4 +1,4 @@
-// Types of the events area. Mirrors the Rust views in crates/rustex-core/src/view/. Change both together.
+// Types of the events area. Mirrors the Rust views in crates/rustyex-core/src/view/. Change both together.
 import type { MessageView } from "./messages";
 
 export type CoreEvent =
@@ -10,7 +10,7 @@ export type CoreEvent =
   | { kind: "messageRemoved"; messageId: string; roomId: string }
   | { kind: "connectionChanged"; status: "online" | "connecting" | "offline" }
   | { kind: "syncError"; error: string }
-  /** I read a space in rustex. The bridge sends messageId to Webex as last seen. */
+  /** I read a space in rustyex. The bridge sends messageId to Webex as last seen. */
   | { kind: "readMarkerChanged"; roomId: string; messageId: string }
   /** Another client of mine read a space. The bridge reads the new marker from Webex. */
   | { kind: "readMarkerMoved"; roomId: string; messageId: string }

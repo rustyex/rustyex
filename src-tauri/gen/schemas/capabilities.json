@@ -1,1 +1,1 @@
-{"default":{"identifier":"default","description":"Main window permissions","local":true,"windows":["main"],"permissions":["core:default","opener:default",{"identifier":"opener:allow-open-url","allow":[{"url":"x-apple.systempreferences:*"}]},"notification:default"]}}
+{"default":{"identifier":"default","description":"Main window permissions","local":true,"windows":["main"],"permissions":["core:default","opener:default",{"identifier":"opener:allow-open-url","allow":[{"url":"x-apple.systempreferences:*"},{"url":"webexteams://*"}]},"notification:default"]}}

@@ -2,7 +2,7 @@
 
 use super::{CmdResult, engine, err};
 use crate::state::AppState;
-use rustex_core::{CoreEvent, MemberView, RoomPrefs, RoomView, SpaceDetails};
+use rustyex_core::{CoreEvent, MemberView, RoomPrefs, RoomView, SpaceDetails};
 use tauri::State;
 
 #[tauri::command]

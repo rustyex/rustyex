@@ -1,40 +1,40 @@
-# rustex design
+# rustyex design
 
-This document describes what rustex builds and in which order. The team implements from it. It was written on 2026-12-17 against the code in this repository.
+This document describes what rustyex builds and in which order. The team implements from it. It was written on 2026-12-17 against the code in this repository.
 
 ## Terms
 
 - A space is any Webex conversation. A group space has many people. A direct space has two people. The REST API and the code call a space a room.
-- The bridge is a module in the webview that loads the Webex JS SDK and calls internal Webex services for rustex. It exists in part for calls today.
-- The engine is the Rust sync code in crates/rustex-core.
-- An access path says how rustex reaches a feature. The six values are public REST API, Mercury event, JS SDK, internal or encrypted API only, not possible, and local only.
-- A state says what rustex has today. The values are done, partial and missing.
+- The bridge is a module in the webview that loads the Webex JS SDK and calls internal Webex services for rustyex. It exists in part for calls today.
+- The engine is the Rust sync code in crates/rustyex-core.
+- An access path says how rustyex reaches a feature. The six values are public REST API, Mercury event, JS SDK, internal or encrypted API only, not possible, and local only.
+- A state says what rustyex has today. The values are done, partial and missing.
 - Unconfirmed marks a claim that no source in this document proves.
 
 ## Goals and non-goals
 
 ### Goals
 
-1. A Webex user can do daily messaging, meetings and calls in rustex without the Webex app.
-2. rustex is faster than the Webex app. A space opens in under 100 ms from the cache. Search returns in under 200 ms.
-3. rustex adds features that Webex lacks, such as local full history search, folders, split view, scheduled send and a read later list.
+1. A Webex user can do daily messaging, meetings and calls in rustyex without the Webex app.
+2. rustyex is faster than the Webex app. A space opens in under 100 ms from the cache. Search returns in under 200 ms.
+3. rustyex adds features that Webex lacks, such as local full history search, folders, split view, scheduled send and a read later list.
 4. The layout is dense and keyboard first. Every action has a menu entry and a shortcut or a palette command.
 5. The token never leaves the machine except to Webex hosts.
 
 ### Non-goals
 
-1. rustex does not replace Control Hub. Admin APIs stay out of scope.
-2. rustex does not implement the Webex end to end encryption protocol in Rust in the first year. The bridge uses the JS SDK for encrypted features.
-3. rustex does not support Webex devices such as Boards and Desk Pro with proximity pairing.
-4. rustex does not host webinars or run Slido.
-5. rustex does not offer a mobile app.
+1. rustyex does not replace Control Hub. Admin APIs stay out of scope.
+2. rustyex does not implement the Webex end to end encryption protocol in Rust in the first year. The bridge uses the JS SDK for encrypted features.
+3. rustyex does not support Webex devices such as Boards and Desk Pro with proximity pairing.
+4. rustyex does not host webinars or run Slido.
+5. rustyex does not offer a mobile app.
 
 ## Architecture and data flow
 
 ### Components
 
 - `crates/webex-api` holds the REST client and the Mercury websocket. It knows Webex and nothing about storage. client.rs sends the bearer token and checks that file and paging URLs stay on the API origin. mercury.rs registers a device at WDM, opens the socket, acks frames and maps activities to `WebexEvent` with ids only.
-- `crates/rustex-core` holds the SQLite store with FTS5, the sync engine, settings in TOML and the keychain access.
+- `crates/rustyex-core` holds the SQLite store with FTS5, the sync engine, settings in TOML and the keychain access.
 - `src-tauri` exposes Tauri commands and forwards `CoreEvent`s to the window as the event `core-event`.
 - `src` is the Svelte 5 UI. `src/lib/api.ts` wraps every command. `src/lib/mock.ts` replaces it in a plain browser for demo mode.
 - `src/lib/calls` loads the Webex JS SDK meetings entry from `webex/meetings` in its own chunk. Source https://github.com/webex/webex-js-sdk/blob/next/packages/webex/src/meetings.js
@@ -57,14 +57,14 @@ Encrypted features need the Webex KMS. The bridge reaches them through the full 
 
 Two costs come with the bridge.
 
-1. The SDK registers its own WDM device and opens its own Mercury socket. With the Rust socket, rustex has two devices per run. Task T4.2 researches one shared connection. The shared device approach is unconfirmed.
+1. The SDK registers its own WDM device and opens its own Mercury socket. With the Rust socket, rustyex has two devices per run. Task T4.2 researches one shared connection. The shared device approach is unconfirmed.
 2. The full SDK is large and uses internal services that Cisco can change without notice. The license of the `webex` package is the Cisco General Terms, as noted in sdk.ts.
 
 A Rust port of the KMS protocol is the alternative. It needs JOSE, ECDH key exchange with the KMS over Mercury and per space key caching. It costs several weeks and has no public spec. This document does not plan it.
 
 ### Trust boundaries for the token
 
-1. The keychain holds the token at rest. The env var `RUSTEX_TOKEN` overrides it for development.
+1. The keychain holds the token at rest. The env var `RUSTYEX_TOKEN` overrides it for development.
 2. The Rust process holds the token in `WebexClient`. It sends it only to `https://webexapis.com` and to WDM and Mercury hosts. `check_same_origin` guards file and paging URLs.
 3. The webview receives the token through the `access_token` command for the SDK. Today `csp` is null in tauri.conf.json. Any script injection in the webview can read the token. The security section sets a CSP.
 4. The Webex SDK in the webview persists its credentials with `@persist`. Its browser config stores bounded data in localStorage. The token then likely reaches WKWebView storage on disk. This comes from SDK source and was not observed. ACT-04 limits the adapter to the device entry.
@@ -82,7 +82,7 @@ Some features exist and are switched off. The entry names the flag.
 - `team` rail view in src/lib/views/index.ts. See SPC-11.
 - `recordings` room tab in src/lib/views/index.ts. See MTG-14.
 - `availability` and `prejoin` dialogs in src/lib/views/index.ts. See PPL-04 and MTG-10.
-- `rustex.multistream` in browser storage. See MTG-11.
+- `rustyex.multistream` in browser storage. See MTG-11.
 
 ### Messaging
 
@@ -121,7 +121,7 @@ Some features exist and are switched off. The entry names the flag.
   - This entry is unconfirmed.
 - MSG-07 Quote a message
   - Access path is public REST API.
-  - rustex inserts a Markdown quote and sends it with `POST /messages`. Webex shows a quote card. The card format is internal.
+  - rustyex inserts a Markdown quote and sends it with `POST /messages`. Webex shows a quote card. The card format is internal.
   - Source https://developer.webex.com/docs/api/v1/messages and https://help.webex.com/en-us/article/nuayvai
   - State is done. Priority is P1.
   - The Quote action in the message menu and the Q key insert the text.
@@ -156,7 +156,7 @@ Some features exist and are switched off. The entry names the flag.
   - Spec S01.
 - MSG-12 Live edits by other people
   - Access paths are Mercury event and public REST API.
-  - Mercury sends an activity for an edit. rustex then fetches `GET /messages/{messageId}`. The exact verb and parent type for edits are not verified.
+  - Mercury sends an activity for an edit. rustyex then fetches `GET /messages/{messageId}`. The exact verb and parent type for edits are not verified.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/internal-plugin-mercury and https://developer.webex.com/docs/api/v1/messages
   - State is done. Priority is P0.
   - The core handles the Mercury update event and emits MessageUpdated.
@@ -186,7 +186,7 @@ Some features exist and are switched off. The entry names the flag.
   - Spec S10.
 - MSG-16 Message reminders
   - Access paths are internal or encrypted API only and local only.
-  - Webex reminders allow up to 28 days. No public API exists. rustex can run reminders locally.
+  - Webex reminders allow up to 28 days. No public API exists. rustyex can run reminders locally.
   - Source https://help.webex.com/en-us/article/1j3p8o
   - State is done. Priority is P1.
   - Reminders stay local. The core fires them and the Saved view lists them.
@@ -194,7 +194,7 @@ Some features exist and are switched off. The entry names the flag.
   - Spec S10.
 - MSG-17 Schedule a message to send later
   - Access path is local only.
-  - rustex stores the message and sends it with `POST /messages` at the due time. The app must run at that time.
+  - rustyex stores the message and sends it with `POST /messages` at the due time. The app must run at that time.
   - Source https://help.webex.com/en-us/article/1j3p8o and https://developer.webex.com/docs/api/v1/messages
   - State is done. Priority is P1.
   - The Send later menu of the composer queues a scheduled outbox entry.
@@ -202,7 +202,7 @@ Some features exist and are switched off. The entry names the flag.
   - Spec S11.
 - MSG-18 Drafts that survive a restart
   - Access path is local only.
-  - rustex stores drafts in SQLite.
+  - rustyex stores drafts in SQLite.
   - State is done. Priority is P1.
   - Drafts persist through `save_draft` and the drafts store.
   - Spec S11.
@@ -241,7 +241,7 @@ Some features exist and are switched off. The entry names the flag.
   - This entry is unconfirmed.
 - MSG-24 New messages line and jump to first unread
   - Access path is local only.
-  - rustex knows the read marker per space.
+  - rustyex knows the read marker per space.
   - Source https://help.webex.com/en-us/article/gkxwfe
   - State is done. Priority is P1.
   - The New line and the jump pill work. Shift+Escape marks the space read.
@@ -252,7 +252,7 @@ Some features exist and are switched off. The entry names the flag.
   - State is done. Priority is P0.
 - MSG-26 Link previews
   - Access paths are internal or encrypted API only and local only.
-  - Webex creates previews on the server and encrypts them. rustex can fetch Open Graph data locally when the user turns it on.
+  - Webex creates previews on the server and encrypts them. rustyex can fetch Open Graph data locally when the user turns it on.
   - State is missing. Priority is P2.
   - This entry is unconfirmed.
 - MSG-27 Moderator deletes a message of another person
@@ -263,12 +263,12 @@ Some features exist and are switched off. The entry names the flag.
   - This entry is unconfirmed.
 - MSG-28 Mentions view
   - Access path is public REST API.
-  - `GET /messages?mentionedPeople=me` per space. rustex reads mentions from its cache.
+  - `GET /messages?mentionedPeople=me` per space. rustyex reads mentions from its cache.
   - Source https://developer.webex.com/docs/api/v1/messages
   - State is done. Priority is P0.
 - MSG-29 Threads view across spaces
   - Access path is public REST API.
-  - rustex builds it from cached replies.
+  - rustyex builds it from cached replies.
   - Source https://help.webex.com/en-us/article/nvrq4ycb
   - State is done. Priority is P0.
 - MSG-30 Emoji picker with topic tabs
@@ -411,7 +411,7 @@ Some features exist and are switched off. The entry names the flag.
   - This entry is unconfirmed.
 - SPC-23 Mark a space as read or unread
   - Access paths are local only and JS SDK.
-  - rustex moves its local marker. MSG-11 adds the Webex sync.
+  - rustyex moves its local marker. MSG-11 adds the Webex sync.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/plugin-memberships/src/memberships.js
   - State is done. Priority is P0.
 - SPC-24 Space menu and person menu actions
@@ -464,7 +464,7 @@ Some features exist and are switched off. The entry names the flag.
   - State is done. Priority is P0.
 - FIL-05 Files tab with all files of a space
   - Access path is public REST API.
-  - `GET /messages?roomId=` pages back. rustex lists files from its cache.
+  - `GET /messages?roomId=` pages back. rustyex lists files from its cache.
   - Source https://developer.webex.com/docs/api/v1/messages
   - State is partial. Priority is P1.
   - The tab lists files from the cache and the backfill. Older files are missing.
@@ -479,7 +479,7 @@ Some features exist and are switched off. The entry names the flag.
   - Spec S16.
 - FIL-07 Document thumbnails and previews
   - Access paths are internal or encrypted API only and local only.
-  - Webex thumbnails are encrypted. rustex can preview downloaded files with the OS.
+  - Webex thumbnails are encrypted. rustyex can preview downloaded files with the OS.
   - State is missing. Priority is P2.
   - This entry is unconfirmed.
 - FIL-08 Whiteboards in a space
@@ -495,7 +495,7 @@ Some features exist and are switched off. The entry names the flag.
   - `GET /meetings` with `from` and `to`.
   - Source https://developer.webex.com/docs/api/v1/meetings
   - State is done. Priority is P0.
-- MTG-02 Join a meeting in rustex
+- MTG-02 Join a meeting in rustyex
   - Access path is JS SDK.
   - `webex.meetings.create` and `joinWithMedia` in the meetings plugin.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/plugin-meetings
@@ -549,7 +549,7 @@ Some features exist and are switched off. The entry names the flag.
   - `navigator.mediaDevices.enumerateDevices` and the `deviceId` constraint of `createMicrophoneStream` and `createCameraStream`.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/media-helpers
   - State is done. Priority is P0.
-  - The settings tab, the pre-join view and the call menu choose devices. rustex sets the macOS default for the speaker and the microphone.
+  - The settings tab, the pre-join view and the call menu choose devices. rustyex sets the macOS default for the speaker and the microphone.
   - The `prejoin` dialog has `enabled: false` in src/lib/views/index.ts. It is a stub. The real pre-join view is src/lib/calls/PreJoin.svelte and it is on.
   - Spec S04.
 - MTG-11 Gallery with one video per person
@@ -558,7 +558,7 @@ Some features exist and are switched off. The entry names the flag.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/plugin-meetings
   - State is partial. Priority is P1.
   - The gallery works with one mixed video. One video per person is off by default.
-  - Switched off by the browser storage key `rustex.multistream`. Set it to 1 to turn it on.
+  - Switched off by the browser storage key `rustyex.multistream`. Set it to 1 to turn it on.
   - This entry is unconfirmed.
   - Spec S18.
 - MTG-12 Chat inside a meeting
@@ -613,7 +613,7 @@ Some features exist and are switched off. The entry names the flag.
   - State is done. Priority is P0.
 - MTG-20 Join reminder before a meeting starts
   - Access paths are public REST API and local only.
-  - rustex polls `GET /meetings` and notifies one minute before the start.
+  - rustyex polls `GET /meetings` and notifies one minute before the start.
   - Source https://developer.webex.com/docs/api/v1/meetings
   - State is done. Priority is P1.
   - The core finds due meetings and notify.rs shows a join toast.
@@ -629,7 +629,7 @@ Some features exist and are switched off. The entry names the flag.
   - State is done. Priority is P2.
 - MTG-23 Local meeting transcription
   - Access path is local only.
-  - The crate `rustex-transcribe` runs Parakeet on the CPU. Audio and text stay on this computer.
+  - The crate `rustyex-transcribe` runs Parakeet on the CPU. Audio and text stay on this computer.
   - State is partial. Priority is P1.
   - The engine and the segmenter exist. The modules model, session and markdown are not written. No Tauri command or UI uses the crate.
 - MTG-24 Record and transcribe a meeting only on a button press, with a consent box
@@ -756,12 +756,12 @@ Some features exist and are switched off. The entry names the flag.
   - Spec S22.
 - NOT-04 Sounds per space type
   - Access path is local only.
-  - rustex plays its own sounds.
+  - rustyex plays its own sounds.
   - Source https://help.webex.com/en-us/article/nizi9w8
   - State is missing. Priority is P2.
 - NOT-05 Quiet hours
   - Access path is local only.
-  - rustex suppresses notifications by schedule.
+  - rustyex suppresses notifications by schedule.
   - State is missing. Priority is P2.
   - Do not disturb suppresses notifications. A schedule is missing.
 - NOT-06 Missed call notification
@@ -775,7 +775,7 @@ Some features exist and are switched off. The entry names the flag.
 
 - SRC-01 Search messages
   - Access paths are local only and internal or encrypted API only.
-  - rustex searches its SQLite FTS index. Server search needs the internal search plugin and a KMS search key.
+  - rustyex searches its SQLite FTS index. Server search needs the internal search plugin and a KMS search key.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/internal-plugin-search/src/search.js
   - State is partial. Priority is P0.
   - Search covers cached and backfilled messages only. Server search is missing.
@@ -876,7 +876,7 @@ Some features exist and are switched off. The entry names the flag.
 
 - ADM-01 Respect retention and deletions
   - Access paths are public REST API and Mercury event.
-  - Deleted messages vanish from REST. rustex must delete them from the cache.
+  - Deleted messages vanish from REST. rustyex must delete them from the cache.
   - Source https://developer.webex.com/docs/api/v1/messages
   - State is done. Priority is P1.
   - Live deletes work. A daily reconcile removes messages that retention deleted.
@@ -904,7 +904,7 @@ Some features exist and are switched off. The entry names the flag.
   - Spec S02.
 - MOB-03 Send queue while offline
   - Access paths are local only and public REST API.
-  - rustex stores outgoing messages and sends them on reconnect.
+  - rustyex stores outgoing messages and sends them on reconnect.
   - Source https://developer.webex.com/docs/api/v1/messages
   - State is done. Priority is P1.
   - The outbox queues messages and sends them on reconnect.
@@ -964,7 +964,7 @@ Each spec covers one or more matrix entries that are not done. Specs S01 to S08 
 Covers MSG-11 and MSG-24.
 
 #### User story
-As a user I want rustex to show the same unread spaces as the Webex app. When I read a space in rustex, the Webex app on my phone shows it as read too.
+As a user I want rustyex to show the same unread spaces as the Webex app. When I read a space in rustyex, the Webex app on my phone shows it as read too.
 
 #### UI
 - The sidebar badge counts unread messages after my last seen message on the server.
@@ -974,9 +974,9 @@ As a user I want rustex to show the same unread spaces as the Webex app. When I 
 
 #### API and events
 - The bridge calls `webex.memberships.listWithReadStatus({roomId})` for each active space at start. It reads `lastSeenId` and `lastSeenDate` for my membership. Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/plugin-memberships/src/memberships.js
-- The bridge calls `webex.memberships.updateLastSeen(message)` when rustex marks a space read.
+- The bridge calls `webex.memberships.updateLastSeen(message)` when rustyex marks a space read.
 - Mercury delivers an acknowledge activity when another client of mine reads a space. The Rust Mercury mapper adds a `ReadMarkerMoved { room_id, message_id }` event for verb `acknowledge` when the actor is me. The payload field names are unconfirmed.
-- The bridge setting "Extended Webex features" is on by default. Without the bridge, rustex falls back to local markers. This is the current behavior.
+- The bridge setting "Extended Webex features" is on by default. Without the bridge, rustyex falls back to local markers. This is the current behavior.
 
 #### Data model
 ```sql
@@ -990,9 +990,9 @@ ALTER TABLE read_markers ADD COLUMN source TEXT NOT NULL DEFAULT 'local'; -- 'lo
 - `mark_read` stays. It now emits `readMarkerChanged` so the bridge can call `updateLastSeen`.
 
 #### Edge cases
-- A space with more unread messages than the cache holds. rustex shows "99+" and loads older pages when the user jumps.
-- The server marker points to a deleted message. rustex uses `lastSeenDate` instead.
-- The bridge is off or fails. rustex keeps local markers and shows no error.
+- A space with more unread messages than the cache holds. rustyex shows "99+" and loads older pages when the user jumps.
+- The server marker points to a deleted message. rustyex uses `lastSeenDate` instead.
+- The bridge is off or fails. rustyex keeps local markers and shows no error.
 - My own messages never count as unread.
 
 #### Tests
@@ -1091,7 +1091,7 @@ As a user I want to pick my microphone, camera and speaker before and during a c
 #### UI
 - A pre-join sheet shows the camera preview, a microphone level meter and three device menus. It has Join with video, Join with audio only and Open in browser.
 - The call footer has a chevron next to mute and camera. It opens the device menu.
-- rustex remembers the last devices in settings.
+- rustyex remembers the last devices in settings.
 - When the other side cannot see me, the call view shows "Your camera is not sent" with Retry and Open in browser.
 
 #### API and events
@@ -1107,9 +1107,9 @@ New settings keys `micDeviceId`, `cameraDeviceId`, `speakerDeviceId` in settings
 None. Settings use `save_settings`.
 
 #### Edge cases
-- A saved device is gone. rustex falls back to the default and shows a toast.
+- A saved device is gone. rustyex falls back to the default and shows a toast.
 - macOS denied the camera. The sheet links to System Settings with `x-apple.systempreferences:com.apple.preference.security?Privacy_Camera`.
-- No device labels before the first permission grant. rustex asks for permission first.
+- No device labels before the first permission grant. rustyex asks for permission first.
 
 #### Tests
 - calls/mock.ts gains fake devices. Demo mode `?demo&call=video` shows the sheet.
@@ -1129,9 +1129,9 @@ As a user I want to find any colleague in my organization by first name, last na
 
 #### API and events
 - `GET /people?displayName=` matches names that start with the query. Source https://developer.webex.com/docs/api/v1/people
-- rustex sends up to three queries in parallel. The first uses the full query. The second uses the last word. The third uses the email when the query has an at sign. rustex merges and ranks the results.
+- rustyex sends up to three queries in parallel. The first uses the full query. The second uses the last word. The third uses the email when the query has an at sign. rustyex merges and ranks the results.
 - `GET /people?email=` finds people in my org only.
-- The DSS plugin in the JS SDK offers `search` with full text. rustex uses it through the bridge when the REST results are empty. Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/internal-plugin-dss/src/dss.ts
+- The DSS plugin in the JS SDK offers `search` with full text. rustyex uses it through the bridge when the REST results are empty. Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/internal-plugin-dss/src/dss.ts
 - People from cached memberships and messages match locally at once.
 
 #### Data model
@@ -1242,10 +1242,10 @@ As a user I want to log in once in the browser and stay logged in. A personal ac
 - When the refresh token ends, a dialog asks to log in again. The cache stays.
 
 #### API and events
-- rustex opens `https://webexapis.com/v1/authorize` with `client_id`, `response_type=code`, `redirect_uri`, `scope` and `state`. Source https://developer.webex.com/docs/integrations
-- The redirect goes to `http://127.0.0.1:<port>/callback` on a one shot local listener. A custom scheme `rustex://oauth` is the fallback.
-- rustex exchanges the code at `POST /v1/access_token`. It refreshes with `grant_type=refresh_token` before `expires_in` ends. It uses the returned `expires_in` and `refresh_token_expires_in` values.
-- Webex supports the authorization code flow with PKCE. rustex sends `code_challenge` and `code_challenge_method=S256`. Source https://developer.webex.com/docs/login-with-webex
+- rustyex opens `https://webexapis.com/v1/authorize` with `client_id`, `response_type=code`, `redirect_uri`, `scope` and `state`. Source https://developer.webex.com/docs/integrations
+- The redirect goes to `http://127.0.0.1:<port>/callback` on a one shot local listener. A custom scheme `rustyex://oauth` is the fallback.
+- rustyex exchanges the code at `POST /v1/access_token`. It refreshes with `grant_type=refresh_token` before `expires_in` ends. It uses the returned `expires_in` and `refresh_token_expires_in` values.
+- Webex supports the authorization code flow with PKCE. rustyex sends `code_challenge` and `code_challenge_method=S256`. Source https://developer.webex.com/docs/login-with-webex
 - The PKCE guide says the redirect carries the code in the URI fragment. A loopback server cannot read a fragment. The callback page then runs a small script that posts the fragment to the listener. This is unconfirmed until tested.
 - The refresh request on the integrations page sends `client_secret`. Whether a PKCE refresh works without the secret is unconfirmed.
 - Scopes are listed in the security section.
@@ -1262,10 +1262,10 @@ The keychain entry stores JSON with `access_token`, `refresh_token`, `expires_at
 - `access_token` returns a fresh token and refreshes first when needed.
 
 #### Edge cases
-- The port is busy. rustex tries the next of three registered ports.
+- The port is busy. rustyex tries the next of three registered ports.
 - The user closes the browser. Cancel or a 5 minute timeout ends the wait.
-- Refresh fails with HTTP 400. rustex asks for login again.
-- The call SDK holds an old token. rustex calls the SDK credential update after each refresh. The SDK method is unconfirmed.
+- Refresh fails with HTTP 400. rustyex asks for login again.
+- The call SDK holds an old token. rustyex calls the SDK credential update after each refresh. The SDK method is unconfirmed.
 
 #### Tests
 - auth.rs tests with wiremock for exchange, refresh and expiry.
@@ -1303,7 +1303,7 @@ CREATE TABLE seen_by (room_id TEXT NOT NULL, person_id TEXT NOT NULL, last_seen_
 
 #### Edge cases
 - The bridge is off. Reaction pills do not show and the button hides.
-- An org policy turns read receipts off. rustex shows nothing.
+- An org policy turns read receipts off. rustyex shows nothing.
 - Webex supports a fixed reaction set in some versions. The set is unconfirmed.
 
 #### Tests
@@ -1339,7 +1339,7 @@ CREATE TABLE saved (message_id TEXT NOT NULL, kind TEXT NOT NULL, due_at INTEGER
 #### Edge cases
 - The app is closed when a reminder is due. It fires at the next start with the text "Missed reminder".
 - The flagged message gets deleted. The entry shows "Message deleted".
-- Webex limits flags to 200. This figure is unconfirmed. rustex warns at 190.
+- Webex limits flags to 200. This figure is unconfirmed. rustyex warns at 190.
 
 #### Tests
 - store.rs tests for due reminder queries.
@@ -1377,9 +1377,9 @@ Files in the outbox are copied to the app data folder until they are sent.
 - `outbox() -> CmdResult<Vec<OutboxView>>`
 
 #### Edge cases
-- The app is closed at the due time. rustex sends at the next start and marks the message as late.
+- The app is closed at the due time. rustyex sends at the next start and marks the message as late.
 - Send fails with HTTP 400 or 403. The item stays with an error and Retry.
-- A file over 100 MB. rustex rejects it before upload. The Webex file size limit is unconfirmed.
+- A file over 100 MB. rustyex rejects it before upload. The Webex file size limit is unconfirmed.
 
 #### Tests
 - store.rs tests for outbox state changes.
@@ -1397,7 +1397,7 @@ As a user I want to forward a message with its files to another space or person.
 - The forwarded message starts with "Forwarded from <author> in <space>" in a quote.
 
 #### API and events
-- rustex downloads each file with the token and posts it again with `POST /messages`. Source https://developer.webex.com/docs/api/v1/messages
+- rustyex downloads each file with the token and posts it again with `POST /messages`. Source https://developer.webex.com/docs/api/v1/messages
 
 #### Data model
 None.
@@ -1406,8 +1406,8 @@ None.
 - `forward_message(message_id: String, target_room_id: Option<String>, target_email: Option<String>, comment: String) -> CmdResult<MessageView>`
 
 #### Edge cases
-- Files that are still being scanned. rustex waits as in FIL-06.
-- The target is a person without a direct space. rustex uses `toPersonEmail`.
+- Files that are still being scanned. rustyex waits as in FIL-06.
+- The target is a person without a direct space. rustyex uses `toPersonEmail`.
 
 #### Tests
 - sync.rs wiremock test with one text message and one file message.
@@ -1420,7 +1420,7 @@ Covers MSG-20, MSG-21 and INT-01.
 As a user I want to see and use cards that bots post.
 
 #### UI
-- A card renders inside the message with the Adaptive Cards JS renderer and the rustex theme tokens.
+- A card renders inside the message with the Adaptive Cards JS renderer and the rustyex theme tokens.
 - Submit buttons show a spinner and then "Sent".
 - Unsupported card elements show the fallback text.
 
@@ -1470,7 +1470,7 @@ CREATE TABLE team_members (team_id TEXT NOT NULL, person_id TEXT NOT NULL, is_mo
 - `join_space(room_id: String) -> CmdResult<RoomView>`
 
 #### Edge cases
-- Archived teams. The API state for archive is unconfirmed. rustex hides teams without spaces.
+- Archived teams. The API state for archive is unconfirmed. rustyex hides teams without spaces.
 
 #### Tests
 - client.rs wiremock test for team spaces with paging.
@@ -1502,7 +1502,7 @@ ALTER TABLE room_prefs ADD COLUMN synced INTEGER NOT NULL DEFAULT 0;
 - `set_room_prefs` keeps its signature. `RoomPrefs` gains `notify`.
 
 #### Edge cases
-- The bridge fails. rustex keeps the local value and marks it not synced.
+- The bridge fails. rustyex keeps the local value and marks it not synced.
 - The setting changed in another client. The `RoomUpdated` event refreshes it.
 
 #### Tests
@@ -1530,7 +1530,7 @@ Uses the `files` table of S06.
 - `room_files(room_id: String) -> CmdResult<Vec<FileHit>>` returns rows from `files`.
 
 #### Edge cases
-- A file blocked by policy answers HTTP 410 or 403. rustex shows "Blocked by your organization". The codes are unconfirmed.
+- A file blocked by policy answers HTTP 410 or 403. rustyex shows "Blocked by your organization". The codes are unconfirmed.
 
 #### Tests
 - client.rs wiremock test for 423 then 200.
@@ -1545,7 +1545,7 @@ As a user I want to schedule, edit and cancel meetings, and get a reminder with 
 #### UI
 - The Meetings view gets a week calendar beside the list. "Schedule" opens a form with title, start, duration, invitees, recurrence and space.
 - A meeting row menu has Edit, Copy link, Copy invitation and Cancel.
-- One minute before the start a notification shows "Join". A click joins in rustex.
+- One minute before the start a notification shows "Join". A click joins in rustyex.
 
 #### API and events
 - `POST /meetings`, `PUT /meetings/{meetingId}`, `DELETE /meetings/{meetingId}`. Source https://developer.webex.com/docs/api/v1/meetings
@@ -1563,7 +1563,7 @@ CREATE TABLE meetings (id TEXT PRIMARY KEY, title TEXT NOT NULL, start INTEGER N
 
 #### Edge cases
 - Recurring series and single occurrences have different ids. Edit asks "This meeting or the series".
-- Time zones. rustex sends ISO 8601 with offset and the `timezone` field.
+- Time zones. rustyex sends ISO 8601 with offset and the `timezone` field.
 
 #### Tests
 - client.rs wiremock tests for the three calls.
@@ -1590,7 +1590,7 @@ None.
 None. All logic stays in src/lib/calls.
 
 #### Edge cases
-- Multistream is off for the site. rustex falls back to the single mixed video.
+- Multistream is off for the site. rustyex falls back to the single mixed video.
 - CPU load. Gallery drops to 360p tiles above 4 people.
 
 #### Tests
@@ -1616,7 +1616,7 @@ None. Results stay in memory.
 - `recordings(from: String, to: String) -> CmdResult<Vec<RecordingView>>`
 
 #### Edge cases
-- Download links expire. rustex fetches details again before each download.
+- Download links expire. rustyex fetches details again before each download.
 
 #### Tests
 - client.rs wiremock test for the list with paging.
@@ -1644,7 +1644,7 @@ None.
 
 #### Edge cases
 - No Webex Calling license. The Calling item hides.
-- A call during a meeting. rustex offers Hold and switch.
+- A call during a meeting. rustyex offers Hold and switch.
 
 #### Tests
 - A mock calling backend for demo mode.
@@ -1658,7 +1658,7 @@ As a user I want to see live presence of my contacts and set my own availability
 
 #### UI
 - The avatar menu has Available, Busy, Do not disturb and Away with durations 30 minutes, 1 hour, 2 hours, today and custom.
-- Do not disturb in rustex also silences rustex notifications.
+- Do not disturb in rustyex also silences rustyex notifications.
 
 #### API and events
 - `webex.internal.presence.subscribe(personIds)` for live updates. `setStatus(status, ttl)` for my availability. Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/internal-plugin-presence/src/presence.js
@@ -1672,7 +1672,7 @@ None. The bridge feeds `setPresence` in the UI.
 
 #### Edge cases
 - People outside my org have no presence.
-- The user hides their status in Webex privacy settings. rustex shows nothing.
+- The user hides their status in Webex privacy settings. rustyex shows nothing.
 
 #### Tests
 - A mock presence bridge in demo mode.
@@ -1697,7 +1697,7 @@ None.
 - A core event `openMessage { roomId, messageId }` to the UI.
 
 #### Edge cases
-- The space was left in between. rustex shows a toast.
+- The space was left in between. rustyex shows a toast.
 
 #### Tests
 - A manual test in the release checklist.
@@ -1712,7 +1712,7 @@ None.
 4. The right panel is 300 to 640 px wide. It holds a thread, space details or the second space of the split view.
 5. Overlays are the command palette, menus, dialogs, toasts and the call view.
 
-Webex uses the same regions. It puts Calling, Contacts and Vidcast in the rail and shows threads inline or in a panel. Source https://help.webex.com/en-us/article/n6t5wufb. rustex keeps the rail short and moves rare views into the palette.
+Webex uses the same regions. It puts Calling, Contacts and Vidcast in the rail and shows threads inline or in a panel. Source https://help.webex.com/en-us/article/n6t5wufb. rustyex keeps the rail short and moves rare views into the palette.
 
 ### Navigation
 
@@ -1775,13 +1775,13 @@ Webex uses the same regions. It puts Calling, Contacts and Vidcast in the rail a
 
 ### App bundle
 
-- `identifier` is `dev.rustex.app`. Permissions in macOS are tied to the identifier and the signature. Changing either resets them.
+- `identifier` is `dev.rustyex.app`. Permissions in macOS are tied to the identifier and the signature. Changing either resets them.
 - The bundle must ship the Info.plist keys and the entitlements file `src-tauri/entitlements.plist`.
 
 ### Screen share limits
 
 - `getDisplayMedia` in WKWebView works on recent macOS with WebKit from Safari 17.6 or later. Older WebKit denies it with `NotAllowedError`. This comes from community reports and is unconfirmed.
-- rustex shows "Screen sharing is not available in this window" and offers the browser. This exists in errors.ts.
+- rustyex shows "Screen sharing is not available in this window" and offers the browser. This exists in errors.ts.
 - A native capture path with ScreenCaptureKit is a P2 research task.
 
 ### Fallbacks
@@ -1795,60 +1795,60 @@ Webex uses the same regions. It puts Calling, Contacts and Vidcast in the rail a
 
 The list follows the Webex App settings window on desktop. Sources are https://help.webex.com/en-us/article/nmoypobb, https://help.webex.com/en-us/article/nizi9w8, https://help.webex.com/en-us/article/niosssk, https://help.webex.com/en-us/article/njzs6wl, https://help.webex.com/en-us/article/7wr87q and https://developer.webex.com/docs/api/v1/meeting-preferences. Items without a source are unconfirmed. The user took a screenshot of all Webex settings. The team must check this list against it.
 
-Each entry names the Webex setting, who controls it and the rustex equivalent.
+Each entry names the Webex setting, who controls it and the rustyex equivalent.
 
 ### General
 
-- Start Webex when the computer starts. A client controls it. rustex adds `autostart` with the Tauri autostart plugin. P2.
-- Show Webex in the menu bar or tray. A client controls it. rustex adds `trayIcon`. P2.
-- Language. A client controls it. rustex is English only for now. P2.
-- Time format of 12 or 24 hours. Unconfirmed. rustex adds `timeFormat`. P2.
+- Start Webex when the computer starts. A client controls it. rustyex adds `autostart` with the Tauri autostart plugin. P2.
+- Show Webex in the menu bar or tray. A client controls it. rustyex adds `trayIcon`. P2.
+- Language. A client controls it. rustyex is English only for now. P2.
+- Time format of 12 or 24 hours. Unconfirmed. rustyex adds `timeFormat`. P2.
 
 ### Appearance
 
-- Theme with light, dark and system. rustex has `theme`. Done.
-- Text size. rustex adds `fontSize`. P1.
-- Compact space list. rustex has `density`. Done.
-- Show sections in the space list. rustex shows folders. Done.
+- Theme with light, dark and system. rustyex has `theme`. Done.
+- Text size. rustyex adds `fontSize`. P1.
+- Compact space list. rustyex has `density`. Done.
+- Show sections in the space list. rustyex shows folders. Done.
 
 ### Messaging
 
-- Send with Enter or with Shift+Enter. rustex has `sendOnEnter`. Done.
-- Show link previews. rustex adds `linkPreviews`, off by default. P2.
-- Read receipts on or off. The server controls it and an admin can lock it. rustex shows the server value through the bridge. P2.
-- Show thread replies in the timeline. rustex has `showThreadReplies`. Done.
-- Group messages within a time span. rustex has `groupMinutes`. Done.
+- Send with Enter or with Shift+Enter. rustyex has `sendOnEnter`. Done.
+- Show link previews. rustyex adds `linkPreviews`, off by default. P2.
+- Read receipts on or off. The server controls it and an admin can lock it. rustyex shows the server value through the bridge. P2.
+- Show thread replies in the timeline. rustyex has `showThreadReplies`. Done.
+- Group messages within a time span. rustyex has `groupMinutes`. Done.
 
 ### Notifications
 
-- Messages in group spaces, direct spaces and mentions with All, Mentions only and Off. rustex adds `notifyGroup`, `notifyDirect` and per space levels. P1.
-- Notification sound per type. rustex adds `soundMessage`, `soundMention` and `soundCall`. P2.
-- Meeting reminders. rustex adds `meetingReminderMinutes`. P1.
-- Show message preview in notifications. rustex adds `notificationPreview`. P2.
-- Desktop notifications on or off. rustex has `notifications`. Done.
+- Messages in group spaces, direct spaces and mentions with All, Mentions only and Off. rustyex adds `notifyGroup`, `notifyDirect` and per space levels. P1.
+- Notification sound per type. rustyex adds `soundMessage`, `soundMention` and `soundCall`. P2.
+- Meeting reminders. rustyex adds `meetingReminderMinutes`. P1.
+- Show message preview in notifications. rustyex adds `notificationPreview`. P2.
+- Desktop notifications on or off. rustyex has `notifications`. Done.
 
 ### Availability and privacy
 
-- Do not disturb with a duration. Webex offers it in the avatar menu. rustex adds it in S21. P1.
-- Share my status with others. The server controls it. rustex links to the Webex settings page. P2.
+- Do not disturb with a duration. Webex offers it in the avatar menu. rustyex adds it in S21. P1.
+- Share my status with others. The server controls it. rustyex links to the Webex settings page. P2.
 
 ### Audio
 
-- Microphone, speaker and ringer device. rustex adds `micDeviceId`, `speakerDeviceId` and `ringerDeviceId`. P0 for mic and speaker.
-- Noise removal. rustex keeps browser noise suppression on and adds `noiseRemoval`. P2.
+- Microphone, speaker and ringer device. rustyex adds `micDeviceId`, `speakerDeviceId` and `ringerDeviceId`. P0 for mic and speaker.
+- Noise removal. rustyex keeps browser noise suppression on and adds `noiseRemoval`. P2.
 - Automatic microphone volume. Unconfirmed. Not planned.
 
 ### Video
 
-- Camera. rustex adds `cameraDeviceId`. P0.
-- Mirror my video. rustex adds `mirrorSelfView`, on by default. P2.
-- Virtual background and blur. rustex adds `backgroundEffect`. P2.
+- Camera. rustyex adds `cameraDeviceId`. P0.
+- Mirror my video. rustyex adds `mirrorSelfView`, on by default. P2.
+- Virtual background and blur. rustyex adds `backgroundEffect`. P2.
 
 ### Meetings
 
-- Join behavior such as mute on join and camera off on join. rustex adds `joinMuted` and `joinVideoOff`. P1.
-- Use the browser for meetings. rustex has `inAppCalls`. Done.
-- Personal room options such as auto lock and host PIN. The REST API controls them with `PUT /meetingPreferences/personalMeetingRoom`. rustex shows them read only first. P2.
+- Join behavior such as mute on join and camera off on join. rustyex adds `joinMuted` and `joinVideoOff`. P1.
+- Use the browser for meetings. rustyex has `inAppCalls`. Done.
+- Personal room options such as auto lock and host PIN. The REST API controls them with `PUT /meetingPreferences/personalMeetingRoom`. rustyex shows them read only first. P2.
 - Default audio and video options of scheduled meetings. `PUT /meetingPreferences/audio` and `/video`. P2.
 
 ### Calling
@@ -1858,28 +1858,28 @@ Each entry names the Webex setting, who controls it and the rustex equivalent.
 
 ### Accessibility
 
-- Keyboard shortcuts. rustex adds `shortcuts`. P2 for custom keys.
-- Screen reader announcements. rustex adds `announceMessages`. P1.
-- Reduced motion. rustex follows the OS. Done.
+- Keyboard shortcuts. rustyex adds `shortcuts`. P2 for custom keys.
+- Screen reader announcements. rustyex adds `announceMessages`. P1.
+- Reduced motion. rustyex follows the OS. Done.
 
 ### Accounts
 
 - Sign out. Done.
-- OAuth client id. rustex has `oauthClientId`. It becomes part of the login flow in S08. P0.
-- Extended Webex features. rustex adds `bridge`, on by default, to turn the bridge on or off. P0 because S01 needs it.
+- OAuth client id. rustyex has `oauthClientId`. It becomes part of the login flow in S08. P0.
+- Extended Webex features. rustyex adds `bridge`, on by default, to turn the bridge on or off. P0 because S01 needs it.
 
 ## Security and privacy
 
 ### Token storage
 
-- The keychain holds the token under service `rustex` and user `token`. With OAuth the entry holds a JSON object with both tokens and expiry times.
-- `RUSTEX_TOKEN` stays for development. Release builds print a warning at start when it is set.
+- The keychain holds the token under service `rustyex` and user `token`. With OAuth the entry holds a JSON object with both tokens and expiry times.
+- `RUSTYEX_TOKEN` stays for development. Release builds print a warning at start when it is set.
 - Logout deletes the keychain entry. A new setting "Delete cached messages at logout" deletes cache.db too. It is on by default.
 
 ### Token in the webview
 
 - The call SDK needs the token in the webview. `access_token` returns it.
-- rustex sets a CSP in tauri.conf.json. Source https://v2.tauri.app/security/csp/. The production value is below.
+- rustyex sets a CSP in tauri.conf.json. Source https://v2.tauri.app/security/csp/. The production value is below.
 ```
 default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline';
 img-src 'self' data: blob: https: asset: http://asset.localhost; media-src 'self' blob: mediastream: data:;
@@ -1895,8 +1895,8 @@ object-src 'none'; base-uri 'self'; form-action 'self'
 
 ### OAuth integration flow
 
-- Users register their own integration at developer.webex.com, or rustex ships a project integration. Source https://developer.webex.com/docs/integrations
-- Webex supports the authorization code flow with PKCE. rustex uses it. Source https://developer.webex.com/docs/login-with-webex
+- Users register their own integration at developer.webex.com, or rustyex ships a project integration. Source https://developer.webex.com/docs/integrations
+- Webex supports the authorization code flow with PKCE. rustyex uses it. Source https://developer.webex.com/docs/login-with-webex
 - The refresh call on the integrations page sends the client secret. A shipped secret is not secret on a desktop. If refresh needs it, the shipped secret is an accepted risk, and users who need more can bring their own client id.
 - The redirect uses a loopback port on 127.0.0.1.
 
@@ -1913,7 +1913,7 @@ The scope names come from the scope list on https://developer.webex.com/docs/int
 
 ### What goes to disk
 
-1. `cache.db` in the app data folder holds messages, people, spaces, read markers and prefs in plain text. The macOS path is `~/Library/Application Support/dev.rustex.app/cache.db`.
+1. `cache.db` in the app data folder holds messages, people, spaces, read markers and prefs in plain text. The macOS path is `~/Library/Application Support/dev.rustyex.app/cache.db`.
 2. `settings.toml` in the config folder. It holds no secrets.
 3. Downloaded files in the Downloads folder.
 4. Webview storage holds layout and collapsed sections in localStorage. It also holds the SDK device. SDK source shows that it likely holds the SDK credentials with the access token. ACT-04 removes the credentials.
@@ -1923,9 +1923,9 @@ A P2 task encrypts cache.db with SQLCipher and a key in the keychain.
 
 ### Privacy
 
-- rustex sends no telemetry.
+- rustyex sends no telemetry.
 - Link previews fetch third party pages and stay off by default.
-- The WDM device name is "rustex". Webex admins can see it.
+- The WDM device name is "rustyex". Webex admins can see it.
 
 ## Packaging, signing, notarization and auto-update
 
@@ -1983,7 +1983,7 @@ A P2 task encrypts cache.db with SQLCipher and a key in the keychain.
 5. What is the file size limit per upload, and how many files can one message carry?
 6. Does `setSinkId` work in WKWebView for speaker choice?
 7. Which settings in the user screenshot are missing from the settings list?
-8. Should rustex ship a project OAuth integration, or should each user register one?
+8. Should rustyex ship a project OAuth integration, or should each user register one?
 
 ## Implementation roadmap
 
@@ -2002,17 +2002,17 @@ Status. All M0 tasks are done as of 2026-12-17.
 
 M0 moves code without changing behavior. It runs before all other milestones. T0.1 to T0.6 run in parallel. T0.7 runs after T0.5. The split tasks also create every file that a later task owns. They add empty modules with `mod` lines, the marked blocks in lib.rs, the registry stubs and empty migration files. Later tasks then edit only their own files.
 
-The Rust modules that M0 creates empty or by the split are `crates/webex-api/src/client/people.rs`, `crates/rustex-core/src/sync/people.rs`, `crates/rustex-core/src/store/people.rs`, `crates/rustex-core/src/view/people.rs`, `crates/webex-api/src/model/people.rs`, `crates/rustex-core/src/sync/live.rs`, `crates/rustex-core/src/store/messages.rs`, `crates/rustex-core/src/store/sync_state.rs`, `src-tauri/src/commands/sync.rs`, `crates/webex-api/src/client/memberships.rs`, `crates/webex-api/src/client/rooms.rs`, `crates/rustex-core/src/store/rooms.rs`, `crates/rustex-core/src/view/rooms.rs`, `crates/rustex-core/src/sync/rooms.rs`, `src-tauri/src/commands/rooms.rs`, `crates/webex-api/src/model/rooms.rs`, `crates/webex-api/src/model/memberships.rs`, `crates/rustex-core/src/store/search.rs`, `crates/rustex-core/src/store/files.rs`, `crates/rustex-core/src/sync/backfill.rs`, `crates/rustex-core/src/view/search.rs`, `src-tauri/src/commands/search.rs`, `src-tauri/src/commands/session.rs`, `crates/rustex-core/src/store/read.rs`, `src-tauri/src/commands/read.rs`, `crates/rustex-core/src/sync/events.rs`, `crates/rustex-core/src/store/reactions.rs`, `crates/rustex-core/src/view/reactions.rs`, `src-tauri/src/commands/reactions.rs`, `crates/rustex-core/src/store/saved.rs`, `crates/rustex-core/src/sync/reminders.rs`, `src-tauri/src/commands/saved.rs`, `crates/rustex-core/src/store/outbox.rs`, `crates/rustex-core/src/sync/outbox.rs`, `src-tauri/src/commands/outbox.rs`, `crates/rustex-core/src/store/drafts.rs`, `src-tauri/src/commands/drafts.rs`, `crates/rustex-core/src/sync/forward.rs`, `src-tauri/src/commands/forward.rs`, `crates/webex-api/src/client/attachments.rs`, `src-tauri/src/commands/cards.rs`, `crates/webex-api/src/model/messages.rs`, `crates/rustex-core/src/store/prefs.rs`, `crates/rustex-core/src/view/prefs.rs`, `src-tauri/src/notify.rs`, `crates/webex-api/src/client/files.rs`, `src-tauri/src/commands/files.rs`, `crates/webex-api/src/client/meetings.rs`, `crates/rustex-core/src/sync/meetings.rs`, `crates/rustex-core/src/store/meetings.rs`, `src-tauri/src/commands/meetings.rs`, `crates/rustex-core/src/view/meetings.rs`, `crates/webex-api/src/model/meetings.rs`, `crates/webex-api/src/client/recordings.rs`, `src-tauri/src/commands/recordings.rs`, `crates/webex-api/src/model/recordings.rs`, `crates/webex-api/src/client/teams.rs`, `crates/rustex-core/src/store/teams.rs`, `src-tauri/src/commands/teams.rs`, `crates/rustex-core/src/view/teams.rs` and `crates/webex-api/src/model/teams.rs`.
+The Rust modules that M0 creates empty or by the split are `crates/webex-api/src/client/people.rs`, `crates/rustyex-core/src/sync/people.rs`, `crates/rustyex-core/src/store/people.rs`, `crates/rustyex-core/src/view/people.rs`, `crates/webex-api/src/model/people.rs`, `crates/rustyex-core/src/sync/live.rs`, `crates/rustyex-core/src/store/messages.rs`, `crates/rustyex-core/src/store/sync_state.rs`, `src-tauri/src/commands/sync.rs`, `crates/webex-api/src/client/memberships.rs`, `crates/webex-api/src/client/rooms.rs`, `crates/rustyex-core/src/store/rooms.rs`, `crates/rustyex-core/src/view/rooms.rs`, `crates/rustyex-core/src/sync/rooms.rs`, `src-tauri/src/commands/rooms.rs`, `crates/webex-api/src/model/rooms.rs`, `crates/webex-api/src/model/memberships.rs`, `crates/rustyex-core/src/store/search.rs`, `crates/rustyex-core/src/store/files.rs`, `crates/rustyex-core/src/sync/backfill.rs`, `crates/rustyex-core/src/view/search.rs`, `src-tauri/src/commands/search.rs`, `src-tauri/src/commands/session.rs`, `crates/rustyex-core/src/store/read.rs`, `src-tauri/src/commands/read.rs`, `crates/rustyex-core/src/sync/events.rs`, `crates/rustyex-core/src/store/reactions.rs`, `crates/rustyex-core/src/view/reactions.rs`, `src-tauri/src/commands/reactions.rs`, `crates/rustyex-core/src/store/saved.rs`, `crates/rustyex-core/src/sync/reminders.rs`, `src-tauri/src/commands/saved.rs`, `crates/rustyex-core/src/store/outbox.rs`, `crates/rustyex-core/src/sync/outbox.rs`, `src-tauri/src/commands/outbox.rs`, `crates/rustyex-core/src/store/drafts.rs`, `src-tauri/src/commands/drafts.rs`, `crates/rustyex-core/src/sync/forward.rs`, `src-tauri/src/commands/forward.rs`, `crates/webex-api/src/client/attachments.rs`, `src-tauri/src/commands/cards.rs`, `crates/webex-api/src/model/messages.rs`, `crates/rustyex-core/src/store/prefs.rs`, `crates/rustyex-core/src/view/prefs.rs`, `src-tauri/src/notify.rs`, `crates/webex-api/src/client/files.rs`, `src-tauri/src/commands/files.rs`, `crates/webex-api/src/client/meetings.rs`, `crates/rustyex-core/src/sync/meetings.rs`, `crates/rustyex-core/src/store/meetings.rs`, `src-tauri/src/commands/meetings.rs`, `crates/rustyex-core/src/view/meetings.rs`, `crates/webex-api/src/model/meetings.rs`, `crates/webex-api/src/client/recordings.rs`, `src-tauri/src/commands/recordings.rs`, `crates/webex-api/src/model/recordings.rs`, `crates/webex-api/src/client/teams.rs`, `crates/rustyex-core/src/store/teams.rs`, `src-tauri/src/commands/teams.rs`, `crates/rustyex-core/src/view/teams.rs` and `crates/webex-api/src/model/teams.rs`.
 
 - T0.1 Split the REST client. Done 2026-12-17.
   - client.rs becomes `client/mod.rs` plus `rooms.rs`, `messages.rs`, `people.rs`, `memberships.rs`, `teams.rs`, `meetings.rs`, `files.rs`, `attachments.rs` and `recordings.rs`. model.rs becomes `model/*.rs` with the same areas.
   - Owns `crates/webex-api/src/client.rs` and `crates/webex-api/src/model.rs`.
 - T0.2 Split the store and move migrations to files. Done 2026-12-17.
   - store.rs becomes `store/mod.rs` plus one file per area. Migrations move to `store/migrations/NNNN_name.sql`. Numbers 0101 to 0199 are for M1, 0201 to 0299 for M2 and so on.
-  - Owns `crates/rustex-core/src/store.rs`.
+  - Owns `crates/rustyex-core/src/store.rs`.
 - T0.3 Split the engine and the views. Done 2026-12-17.
   - sync.rs becomes `sync/mod.rs`, `sync/events.rs` for `CoreEvent`, `live.rs`, `rooms.rs`, `messages.rs`, `people.rs` and `meetings.rs`. view.rs becomes `view/*.rs` with one file per area. `RoomPrefs` goes to `view/prefs.rs`.
-  - Owns `crates/rustex-core/src/sync.rs` and `crates/rustex-core/src/view.rs`.
+  - Owns `crates/rustyex-core/src/sync.rs` and `crates/rustyex-core/src/view.rs`.
 - T0.4 Split the Tauri commands. Done 2026-12-17.
   - commands.rs becomes `commands/mod.rs` plus one file per area. `mark_read` and `mark_unread` go to `commands/read.rs`. lib.rs gets one marked block per command module.
   - Owns `src-tauri/src/commands.rs` and `src-tauri/src/lib.rs`.
@@ -2039,24 +2039,24 @@ T1.0 runs first. The other M1 tasks then run in parallel.
   - Grouping across days landed in the code on 2026-12-17.
   - Owns `src/lib/MessageList.svelte` and `src/lib/timeline.ts`.
 - T1.2 Directory search, S05. Done 2026-12-17.
-  - Owns `crates/webex-api/src/client/people.rs`, `crates/rustex-core/src/sync/people.rs`, `crates/rustex-core/src/store/people.rs`, `crates/rustex-core/src/view/people.rs`, `crates/rustex-core/src/store/migrations/0101`, `src/lib/peopleSearch.svelte.ts`, `src/lib/api/people.ts`, `src/lib/types/people.ts`, `src/lib/mock/people.ts`, `crates/webex-api/src/model/people.rs` and `src/lib/state/people.svelte.ts`.
+  - Owns `crates/webex-api/src/client/people.rs`, `crates/rustyex-core/src/sync/people.rs`, `crates/rustyex-core/src/store/people.rs`, `crates/rustyex-core/src/view/people.rs`, `crates/rustyex-core/src/store/migrations/0101`, `src/lib/peopleSearch.svelte.ts`, `src/lib/api/people.ts`, `src/lib/types/people.ts`, `src/lib/mock/people.ts`, `crates/webex-api/src/model/people.rs` and `src/lib/state/people.svelte.ts`.
 - T1.3 Cache consistency, S02. Done 2026-12-17.
   - Device reuse is in progress in the code on 2026-12-17. T1.3 checks it and adds tests.
-  - Owns `crates/webex-api/src/mercury.rs`, `crates/webex-api/src/events.rs`, `crates/webex-api/tests/fixtures/`, `crates/rustex-core/src/sync/live.rs`, `crates/rustex-core/src/store/messages.rs`, `crates/rustex-core/src/store/sync_state.rs`, `crates/rustex-core/src/store/migrations/0102` and `src-tauri/src/commands/sync.rs`.
+  - Owns `crates/webex-api/src/mercury.rs`, `crates/webex-api/src/events.rs`, `crates/webex-api/tests/fixtures/`, `crates/rustyex-core/src/sync/live.rs`, `crates/rustyex-core/src/store/messages.rs`, `crates/rustyex-core/src/store/sync_state.rs`, `crates/rustyex-core/src/store/migrations/0102` and `src-tauri/src/commands/sync.rs`.
 - T1.4 Menu parity, S03. Done 2026-12-17.
-  - Owns `src/lib/menus/`, `src/lib/Menu.svelte`, `src/lib/PeopleTab.svelte`, `crates/webex-api/src/client/memberships.rs`, `crates/webex-api/src/client/rooms.rs`, `crates/rustex-core/src/store/rooms.rs`, `crates/rustex-core/src/view/rooms.rs`, `crates/rustex-core/src/sync/rooms.rs`, `src-tauri/src/commands/rooms.rs`, `crates/rustex-core/src/store/migrations/0103`, `src/lib/api/rooms.ts`, `src/lib/types/rooms.ts`, `src/lib/mock/rooms.ts`, `crates/webex-api/src/model/rooms.rs`, `crates/webex-api/src/model/memberships.rs` and `src/lib/state/rooms.svelte.ts`.
+  - Owns `src/lib/menus/`, `src/lib/Menu.svelte`, `src/lib/PeopleTab.svelte`, `crates/webex-api/src/client/memberships.rs`, `crates/webex-api/src/client/rooms.rs`, `crates/rustyex-core/src/store/rooms.rs`, `crates/rustyex-core/src/view/rooms.rs`, `crates/rustyex-core/src/sync/rooms.rs`, `src-tauri/src/commands/rooms.rs`, `crates/rustyex-core/src/store/migrations/0103`, `src/lib/api/rooms.ts`, `src/lib/types/rooms.ts`, `src/lib/mock/rooms.ts`, `crates/webex-api/src/model/rooms.rs`, `crates/webex-api/src/model/memberships.rs` and `src/lib/state/rooms.svelte.ts`.
 - T1.5 Device choice and call fallbacks, S04. Done 2026-12-17.
   - It also adds the settings keys `fontSize` and `zoom` for T1.7. It changes stream creation through a small API that T1.0 adds to calls/sdk.ts.
-  - Owns `src/lib/calls/CallView.svelte`, `src/lib/calls/service.svelte.ts`, `src/lib/calls/PreJoin.svelte`, `src/lib/calls/mock.ts`, `src/lib/calls/errors.ts`, `crates/rustex-core/src/settings.rs`, `src/lib/api/settings.ts`, `src/lib/types/settings.ts` and `src/lib/mock/settings.ts`.
+  - Owns `src/lib/calls/CallView.svelte`, `src/lib/calls/service.svelte.ts`, `src/lib/calls/PreJoin.svelte`, `src/lib/calls/mock.ts`, `src/lib/calls/errors.ts`, `crates/rustyex-core/src/settings.rs`, `src/lib/api/settings.ts`, `src/lib/types/settings.ts` and `src/lib/mock/settings.ts`.
 - T1.6 Full history search and backfill, S06. Done 2026-12-17.
   - Migration 0104 adds a column to the table that 0102 creates.
-  - Owns `crates/rustex-core/src/store/search.rs`, `crates/rustex-core/src/store/files.rs`, `crates/rustex-core/src/sync/backfill.rs`, `crates/rustex-core/src/view/search.rs`, `src-tauri/src/commands/search.rs`, `src/lib/SearchPanel.svelte`, `crates/rustex-core/src/store/migrations/0104`, `src/lib/api/search.ts`, `src/lib/types/search.ts` and `src/lib/mock/search.ts`.
+  - Owns `crates/rustyex-core/src/store/search.rs`, `crates/rustyex-core/src/store/files.rs`, `crates/rustyex-core/src/sync/backfill.rs`, `crates/rustyex-core/src/view/search.rs`, `src-tauri/src/commands/search.rs`, `src/lib/SearchPanel.svelte`, `crates/rustyex-core/src/store/migrations/0104`, `src/lib/api/search.ts`, `src/lib/types/search.ts` and `src/lib/mock/search.ts`.
 - T1.7 Keyboard and text size, S07. Done 2026-12-17.
   - Owns `src/App.svelte`, `src/lib/keymap.ts`, `src/lib/ShortcutSheet.svelte`, `src/lib/SettingsDialog.svelte` and `src/styles/theme.css`.
 - T1.8 OAuth login and token storage, S08. Done 2026-12-17.
-  - Owns `crates/rustex-core/src/auth.rs`, `src-tauri/src/commands/session.rs`, `src/lib/Login.svelte`, `src-tauri/Cargo.toml`, `src/lib/api/session.ts`, `src/lib/types/session.ts` and `src/lib/mock/session.ts`.
+  - Owns `crates/rustyex-core/src/auth.rs`, `src-tauri/src/commands/session.rs`, `src/lib/Login.svelte`, `src-tauri/Cargo.toml`, `src/lib/api/session.ts`, `src/lib/types/session.ts` and `src/lib/mock/session.ts`.
 - T1.9 Bridge read state, S01. Done 2026-12-17.
-  - Owns `src/lib/bridge/index.ts`, `src/lib/bridge/read.ts`, `src/lib/bridge/mock.ts`, `crates/rustex-core/src/store/read.rs`, `src-tauri/src/commands/read.rs`, `crates/rustex-core/src/sync/events.rs`, `crates/rustex-core/src/store/migrations/0105`, `src/lib/api/read.ts`, `src/lib/types/read.ts`, `src/lib/mock/read.ts`, `src/lib/types/events.ts` and `src/lib/state/read.svelte.ts`.
+  - Owns `src/lib/bridge/index.ts`, `src/lib/bridge/read.ts`, `src/lib/bridge/mock.ts`, `crates/rustyex-core/src/store/read.rs`, `src-tauri/src/commands/read.rs`, `crates/rustyex-core/src/sync/events.rs`, `crates/rustyex-core/src/store/migrations/0105`, `src/lib/api/read.ts`, `src/lib/types/read.ts`, `src/lib/mock/read.ts`, `src/lib/types/events.ts` and `src/lib/state/read.svelte.ts`.
 - T1.10 CSP and the token boundary. Done 2026-12-17.
   - Owns `src-tauri/tauri.conf.json` and `src-tauri/capabilities/default.json`.
 
@@ -2065,21 +2065,21 @@ T1.0 runs first. The other M1 tasks then run in parallel.
 T2.3 runs before T2.4. The other M2 tasks run in parallel.
 
 - T2.1 Reactions and read receipts, S09. Done 2026-12-17.
-  - Owns `src/lib/bridge/reactions.ts`, `src/lib/addons/Reactions.svelte`, `src/lib/addons/SeenBy.svelte`, `crates/rustex-core/src/store/reactions.rs`, `crates/rustex-core/src/view/reactions.rs`, `src-tauri/src/commands/reactions.rs`, `crates/rustex-core/src/store/migrations/0201`, `src/lib/api/reactions.ts`, `src/lib/types/reactions.ts`, `src/lib/mock/reactions.ts` and `src/lib/state/reactions.svelte.ts`.
+  - Owns `src/lib/bridge/reactions.ts`, `src/lib/addons/Reactions.svelte`, `src/lib/addons/SeenBy.svelte`, `crates/rustyex-core/src/store/reactions.rs`, `crates/rustyex-core/src/view/reactions.rs`, `src-tauri/src/commands/reactions.rs`, `crates/rustyex-core/src/store/migrations/0201`, `src/lib/api/reactions.ts`, `src/lib/types/reactions.ts`, `src/lib/mock/reactions.ts` and `src/lib/state/reactions.svelte.ts`.
 - T2.2 Flags, reminders and the Saved view, S10. Done 2026-12-17.
-  - Owns `src/lib/SavedView.svelte`, `src/lib/bridge/flags.ts`, `crates/rustex-core/src/store/saved.rs`, `crates/rustex-core/src/sync/reminders.rs`, `src-tauri/src/commands/saved.rs`, `crates/rustex-core/src/store/migrations/0202`, `src/lib/api/saved.ts`, `src/lib/types/saved.ts`, `src/lib/mock/saved.ts` and `src/lib/state/saved.svelte.ts`.
+  - Owns `src/lib/SavedView.svelte`, `src/lib/bridge/flags.ts`, `crates/rustyex-core/src/store/saved.rs`, `crates/rustyex-core/src/sync/reminders.rs`, `src-tauri/src/commands/saved.rs`, `crates/rustyex-core/src/store/migrations/0202`, `src/lib/api/saved.ts`, `src/lib/types/saved.ts`, `src/lib/mock/saved.ts` and `src/lib/state/saved.svelte.ts`.
 - T2.3 Outbox, scheduled send and offline queue, part of S11. Done 2026-12-17.
-  - Owns `crates/rustex-core/src/store/outbox.rs`, `crates/rustex-core/src/sync/outbox.rs`, `src-tauri/src/commands/outbox.rs`, `src/lib/addons/OutboxRow.svelte`, `crates/rustex-core/src/store/migrations/0203`, `src/lib/api/outbox.ts`, `src/lib/types/outbox.ts`, `src/lib/mock/outbox.ts` and `src/lib/state/outbox.svelte.ts`.
+  - Owns `crates/rustyex-core/src/store/outbox.rs`, `crates/rustyex-core/src/sync/outbox.rs`, `src-tauri/src/commands/outbox.rs`, `src/lib/addons/OutboxRow.svelte`, `crates/rustyex-core/src/store/migrations/0203`, `src/lib/api/outbox.ts`, `src/lib/types/outbox.ts`, `src/lib/mock/outbox.ts` and `src/lib/state/outbox.svelte.ts`.
 - T2.4 Drafts, toolbar and multi file send, the rest of S11. Done 2026-12-17.
   - It adds the Send later menu that calls the outbox API of T2.3.
-  - Owns `src/lib/Composer.svelte`, `src/lib/Sidebar.svelte`, `crates/rustex-core/src/store/drafts.rs`, `src-tauri/src/commands/drafts.rs`, `crates/rustex-core/src/store/migrations/0206`, `src/lib/api/drafts.ts`, `src/lib/types/drafts.ts`, `src/lib/mock/drafts.ts` and `src/lib/state/drafts.svelte.ts`.
+  - Owns `src/lib/Composer.svelte`, `src/lib/Sidebar.svelte`, `crates/rustyex-core/src/store/drafts.rs`, `src-tauri/src/commands/drafts.rs`, `crates/rustyex-core/src/store/migrations/0206`, `src/lib/api/drafts.ts`, `src/lib/types/drafts.ts`, `src/lib/mock/drafts.ts` and `src/lib/state/drafts.svelte.ts`.
 - T2.5 Forward, S12. Done 2026-12-17.
-  - Owns `src/lib/ForwardDialog.svelte`, `crates/rustex-core/src/sync/forward.rs` and `src-tauri/src/commands/forward.rs`.
+  - Owns `src/lib/ForwardDialog.svelte`, `crates/rustyex-core/src/sync/forward.rs` and `src-tauri/src/commands/forward.rs`.
 - T2.6 Adaptive cards, S13. Done 2026-12-17.
   - The renderer package comes from T0.7.
-  - Owns `src/lib/addons/Cards.svelte`, `crates/webex-api/src/client/attachments.rs`, `crates/rustex-core/src/store/messages.rs`, `src-tauri/src/commands/cards.rs`, `crates/rustex-core/src/store/migrations/0204`, `src/lib/api/cards.ts`, `src/lib/types/cards.ts`, `src/lib/mock/cards.ts` and `crates/webex-api/src/model/messages.rs`.
+  - Owns `src/lib/addons/Cards.svelte`, `crates/webex-api/src/client/attachments.rs`, `crates/rustyex-core/src/store/messages.rs`, `src-tauri/src/commands/cards.rs`, `crates/rustyex-core/src/store/migrations/0204`, `src/lib/api/cards.ts`, `src/lib/types/cards.ts`, `src/lib/mock/cards.ts` and `crates/webex-api/src/model/messages.rs`.
 - T2.7 Favorites and notification levels, S15. Done 2026-12-17.
-  - Owns `crates/rustex-core/src/store/prefs.rs`, `crates/rustex-core/src/view/prefs.rs`, `src/lib/bridge/prefs.ts`, `src-tauri/src/notify.rs`, `crates/rustex-core/src/store/migrations/0205`, `src/lib/api/prefs.ts`, `src/lib/types/prefs.ts`, `src/lib/mock/prefs.ts` and `src/lib/state/prefs.svelte.ts`.
+  - Owns `crates/rustyex-core/src/store/prefs.rs`, `crates/rustyex-core/src/view/prefs.rs`, `src/lib/bridge/prefs.ts`, `src-tauri/src/notify.rs`, `crates/rustyex-core/src/store/migrations/0205`, `src/lib/api/prefs.ts`, `src/lib/types/prefs.ts`, `src/lib/mock/prefs.ts` and `src/lib/state/prefs.svelte.ts`.
 - T2.8 Files tab and scanning, S16. Done 2026-12-17.
   - Owns `src/lib/FilesTab.svelte`, `crates/webex-api/src/client/files.rs`, `src/lib/api/files.ts`, `src/lib/types/files.ts`, `src/lib/mock/files.ts` and `src-tauri/src/commands/files.rs`.
 
@@ -2088,7 +2088,7 @@ T2.3 runs before T2.4. The other M2 tasks run in parallel.
 All M3 tasks run in parallel.
 
 - T3.1 Schedule and manage meetings, S17. Done 2026-12-17.
-  - Owns `src/lib/MeetingsView.svelte`, `src/lib/MeetingForm.svelte`, `crates/webex-api/src/client/meetings.rs`, `crates/rustex-core/src/sync/meetings.rs`, `crates/rustex-core/src/store/meetings.rs`, `crates/rustex-core/src/store/migrations/0301`, `src/lib/api/meetings.ts`, `src/lib/types/meetings.ts`, `src/lib/mock/meetings.ts`, `src-tauri/src/commands/meetings.rs`, `crates/rustex-core/src/view/meetings.rs`, `crates/webex-api/src/model/meetings.rs` and `src/lib/state/meetings.svelte.ts`.
+  - Owns `src/lib/MeetingsView.svelte`, `src/lib/MeetingForm.svelte`, `crates/webex-api/src/client/meetings.rs`, `crates/rustyex-core/src/sync/meetings.rs`, `crates/rustyex-core/src/store/meetings.rs`, `crates/rustyex-core/src/store/migrations/0301`, `src/lib/api/meetings.ts`, `src/lib/types/meetings.ts`, `src/lib/mock/meetings.ts`, `src-tauri/src/commands/meetings.rs`, `crates/rustyex-core/src/view/meetings.rs`, `crates/webex-api/src/model/meetings.rs` and `src/lib/state/meetings.svelte.ts`.
 - T3.2 Host controls and gallery, S18. Done 2026-12-17.
   - Owns `src/lib/calls/CallView.svelte`, `src/lib/calls/VideoTile.svelte`, `src/lib/calls/model.ts`, `src/lib/calls/sdk.ts` and `src/lib/calls/mock.ts`.
 - T3.3 Recordings, S19. Done 2026-12-17.
@@ -2098,21 +2098,21 @@ All M3 tasks run in parallel.
 - T3.5 Presence, S21. Done 2026-12-17.
   - Owns `src/lib/bridge/presence.ts`, `src/lib/state/presence.svelte.ts` and `src/lib/AvailabilityMenu.svelte`.
 - T3.6 Notification click, S22. Done 2026-12-17.
-  - Owns `src-tauri/src/notify.rs`, `crates/rustex-core/src/sync/events.rs` and `src/lib/types/events.ts`.
+  - Owns `src-tauri/src/notify.rs`, `crates/rustyex-core/src/sync/events.rs` and `src/lib/types/events.ts`.
 
 ### M4 Spaces and live events
 
 All M4 tasks run in parallel.
 
 - T4.1 Teams, S14.
-  - Owns `src/lib/TeamPage.svelte`, `crates/webex-api/src/client/teams.rs`, `crates/rustex-core/src/store/teams.rs`, `crates/rustex-core/src/store/migrations/0401`, `src/lib/api/teams.ts`, `src/lib/types/teams.ts`, `src/lib/mock/teams.ts`, `src-tauri/src/commands/teams.rs`, `crates/rustex-core/src/view/teams.rs`, `crates/webex-api/src/model/teams.rs` and `src/lib/state/teams.svelte.ts`.
+  - Owns `src/lib/TeamPage.svelte`, `crates/webex-api/src/client/teams.rs`, `crates/rustyex-core/src/store/teams.rs`, `crates/rustyex-core/src/store/migrations/0401`, `src/lib/api/teams.ts`, `src/lib/types/teams.ts`, `src/lib/mock/teams.ts`, `src-tauri/src/commands/teams.rs`, `crates/rustyex-core/src/view/teams.rs`, `crates/webex-api/src/model/teams.rs` and `src/lib/state/teams.svelte.ts`.
 - T4.2 One Mercury connection.
   - Research first, then move live events to one device.
-  - Owns `crates/webex-api/src/mercury.rs` and `crates/rustex-core/src/sync/live.rs`.
+  - Owns `crates/webex-api/src/mercury.rs` and `crates/rustyex-core/src/sync/live.rs`.
 - T4.3 Split view and pop out windows.
   - Owns `src/App.svelte` and `src/lib/SplitPane.svelte`.
 - T4.4 Settings parity with the settings section.
-  - Owns `src/lib/SettingsDialog.svelte`, `crates/rustex-core/src/settings.rs`, `src/lib/api/settings.ts`, `src/lib/types/settings.ts` and `src/lib/mock/settings.ts`.
+  - Owns `src/lib/SettingsDialog.svelte`, `crates/rustyex-core/src/settings.rs`, `src/lib/api/settings.ts`, `src/lib/types/settings.ts` and `src/lib/mock/settings.ts`.
 
 ### M5 Release
 
@@ -2125,7 +2125,7 @@ All M5 tasks run in parallel.
 - T5.3 Windows and Linux builds.
   - Owns `src-tauri/tauri.windows.conf.json` and `src-tauri/tauri.linux.conf.json`.
 
-### M6 P2 and rustex extras
+### M6 P2 and rustyex extras
 
 Tasks in M6 follow the P2 entries of the matrix and the list of features that Webex lacks. The team sizes them when M5 ships.
 
@@ -2137,7 +2137,7 @@ The list holds every open P0 and P1 entry of the matrix. Highest first.
 
 - ACT-02 Log in with OAuth and refresh the token
   - State is partial. The flow works. Add a client id field to the settings and to the login view.
-- MTG-02 Join a meeting in rustex
+- MTG-02 Join a meeting in rustyex
   - State is partial. Add clear fallbacks for media failures and one video per person.
 - SRC-01 Search messages
   - State is partial. Search covers cached and backfilled messages only.
@@ -2157,7 +2157,7 @@ The list holds every open P0 and P1 entry of the matrix. Highest first.
 - SPC-11 Teams and team spaces
   - State is partial. Build the team page and the `teams.rs` files. Then switch on the `team` rail view.
 - MTG-11 Gallery with one video per person
-  - State is partial. Verify the SDK option names. Then switch on `rustex.multistream` by default.
+  - State is partial. Verify the SDK option names. Then switch on `rustyex.multistream` by default.
 - FIL-05 Files tab with all files of a space
   - State is partial. Page back through old files when the tab opens.
 - ACC-02 Screen reader support

@@ -1,17 +1,17 @@
-// Types of the settings area. Mirrors the Rust views in crates/rustex-core/src/view/. Change both together.
+// Types of the settings area. Mirrors the Rust views in crates/rustyex-core/src/view/. Change both together.
 
 export interface Settings {
   theme: string;
   /** Color theme: "copper", "soft", "midnight" or "catppuccin". */
   palette: string;
   density: "comfortable" | "compact" | string; sendOnEnter: boolean; oauthClientId: string | null;
-  /** Optional OAuth client secret. The env var RUSTEX_OAUTH_SECRET wins when it is set. */
+  /** Optional OAuth client secret. The env var RUSTYEX_OAUTH_SECRET wins when it is set. */
   oauthClientSecret?: string | null;
   /** Extended Webex features through the read bridge. On by default. */
   bridge: boolean;
   /** Show desktop notifications for new messages in rooms that are not muted. */
   notifications: boolean;
-  /** Join meetings and calls inside rustex. When false, every entry point opens the browser. */
+  /** Join meetings and calls inside rustyex. When false, every entry point opens the browser. */
   inAppCalls: boolean;
   /** Also show thread replies in the main timeline. */
   showThreadReplies: boolean;

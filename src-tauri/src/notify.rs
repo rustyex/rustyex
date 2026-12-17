@@ -1,8 +1,8 @@
 //! Desktop notifications and the dock badge.
 
-use rustex_core::settings::Settings;
-use rustex_core::store::plain_preview;
-use rustex_core::{CoreEvent, MeetingView, MessageView, NotifyLevel, Store};
+use rustyex_core::settings::Settings;
+use rustyex_core::store::plain_preview;
+use rustyex_core::{CoreEvent, MeetingView, MessageView, NotifyLevel, Store};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, Once};
 use std::time::{Duration, Instant};
@@ -134,7 +134,7 @@ pub(crate) fn notify(app: &AppHandle, store: &Store, message: &MessageView) {
 
 /// Shows a desktop notification for a meeting that starts in about one minute.
 /// Skipped when notifications are off, Do not disturb is on or the window has focus.
-/// A focus within 10 seconds of the notification joins the meeting in rustex.
+/// A focus within 10 seconds of the notification joins the meeting in rustyex.
 pub(crate) fn notify_meeting(app: &AppHandle, meeting: &MeetingView) {
     if dnd() || !Settings::load().unwrap_or_default().notifications || main_window_focused(app) {
         return;
@@ -144,7 +144,7 @@ pub(crate) fn notify_meeting(app: &AppHandle, meeting: &MeetingView) {
         .notification()
         .builder()
         .title(format!("{} starts in 1 minute", meeting.title))
-        .body("Click to join in rustex.")
+        .body("Click to join in rustyex.")
         .show();
     match shown {
         Ok(()) => remember_meeting(&meeting.title, &meeting.web_link),

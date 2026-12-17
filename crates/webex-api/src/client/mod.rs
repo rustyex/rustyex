@@ -79,7 +79,7 @@ impl WebexClient {
 
     /// Returns a registered device. With `stored` it refreshes that device with PUT and registers
     /// a new one only when Webex answers 404. On "excessive device registrations" it deletes the
-    /// old rustex devices and tries once more.
+    /// old rustyex devices and tries once more.
     pub async fn register_device(&self, stored: Option<&str>) -> Result<Device> {
         mercury::register_device(&self.http, &self.wdm_url, &self.token(), stored).await
     }

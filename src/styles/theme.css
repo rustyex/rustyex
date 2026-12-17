@@ -299,6 +299,9 @@ kbd {
 .md table { border-collapse: collapse; margin: var(--s1) 0; }
 .md th, .md td { border: 1px solid var(--border); padding: 2px var(--s2); }
 .md .mention { background: var(--mention-bg); color: var(--mention-fg); padding: 0 4px; border-radius: 4px; font-weight: 500; }
+.md .mention[role="button"] { cursor: pointer; }
+.md .mention[role="button"]:hover { text-decoration: underline; text-underline-offset: 2px; }
+.md .mention[role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .md .mention.me { background: var(--mention-me-bg); color: var(--fg); }
 
 /* Glass. The blur sits on a pseudo-element, so fixed menus inside keep the viewport as their containing block. */

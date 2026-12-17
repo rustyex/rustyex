@@ -1,15 +1,29 @@
-// Entry points that start a call or open the browser.
-// Each one joins in rustex when the setting "Join meetings in rustex" is on.
-// Otherwise it opens the same meeting in the browser.
+// Entry points that start a call or open a meeting.
+// Each one joins in rustyex when the build has the Webex SDK and the setting "Join meetings in rustyex" is on.
+// Otherwise it opens the same meeting in the Webex app.
 import { api } from "../api";
 import { app, loadMembers, notify } from "../state.svelte";
 import type { PersonalRoom, RoomView } from "../types";
-import { errText, openExternal } from "../util";
+import { errText, openExternal, spaceDeepLink } from "../util";
+import { callBackendKind, inAppCallsAvailable } from "./availability";
+import { openDeepLink } from "./external";
 import { startCall } from "./service.svelte";
 
-const inApp = () => app.settings.inAppCalls;
+/** True when the SDK runs the call. False means the external backend opens the Webex app. */
+const inApp = () => callBackendKind(app.settings.inAppCalls) !== "external";
+/** True when call buttons open the Webex app. Templates use it to pick a label. */
+export const callsExternal = () => !inApp();
+const NEEDS_SDK = "Calls by email address need the Webex SDK. See docs/SDK.md.";
 
-/** Joins a meeting link in rustex, for example from the Meetings view. */
+/** Opens the space in the Webex app. Used when a space has no meeting link. */
+async function openSpaceInWebex(room: RoomView) {
+  try {
+    await openDeepLink(spaceDeepLink(room.id));
+    notify("This space has no meeting link. It opened in Webex.");
+  } catch (e) { notify(errText(e)); }
+}
+
+/** Joins a meeting link in rustyex, for example from the Meetings view. */
 export async function joinMeetingLink(link: string | null, title: string, roomId: string | null = null) {
   if (!link) { notify("No meeting link is available."); return; }
   if (!inApp()) { await openInBrowser(link); return; }
@@ -21,7 +35,7 @@ export async function joinSpaceMeeting(room: RoomView, share = false) {
   try {
     const info = await api.roomMeetingInfo(room.id);
     if (!inApp()) {
-      if (!info.meetingLink) { notify("This space has no meeting link."); return; }
+      if (!info.meetingLink) { await openSpaceInWebex(room); return; }
       await openInBrowser(info.meetingLink);
       return;
     }
@@ -38,7 +52,7 @@ export async function callPerson(room: RoomView, video: boolean, share = false) 
   try {
     if (!inApp()) {
       const info = await api.roomMeetingInfo(room.id);
-      if (!info.meetingLink) { notify("Turn on Join meetings in rustex in the settings to call people."); return; }
+      if (!info.meetingLink) { await openSpaceInWebex(room); return; }
       await openInBrowser(info.meetingLink);
       return;
     }
@@ -53,7 +67,7 @@ export async function callPerson(room: RoomView, video: boolean, share = false) 
   }
 }
 
-/** The Share content action of a chat. Starts the meeting in rustex and shares the screen. */
+/** The Share content action of a chat. Starts the meeting in rustyex and shares the screen. */
 export async function shareContent(room: RoomView) {
   if (room.isDirect) await callPerson(room, true, true);
   else await joinSpaceMeeting(room, true);
@@ -61,11 +75,14 @@ export async function shareContent(room: RoomView) {
 
 /** Audio or video call to a person by email, without a direct room. */
 export async function callEmail(email: string, name: string, video: boolean) {
-  if (!inApp()) { notify("Turn on Join meetings in rustex in the settings to call people."); return; }
+  if (!inApp()) {
+    notify(!inAppCallsAvailable() ? NEEDS_SDK : "Turn on Join meetings in rustyex in the settings to call people.");
+    return;
+  }
   await startCall({ destination: email, title: name, video, fallbackUrl: null, direct: true });
 }
 
-/** Starts a personal room in rustex. Opens the browser when in-app calls are off. The title defaults to my own room. */
+/** Starts a personal room in rustyex. Opens the Webex app when in-app calls are off. The title defaults to my own room. */
 export async function startPersonalMeeting(room: PersonalRoom, title = "My personal room") {
   const destination = room.sipAddress ?? room.link;
   if (!inApp() || !destination) {

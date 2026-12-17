@@ -2,6 +2,8 @@
   import { app, clock, jumpToMessage, loadThreads } from "./state.svelte";
   import type { ThreadView } from "./types";
   import Avatar from "./Avatar.svelte";
+  import PersonLink from "./PersonLink.svelte";
+  import { refFromMessage } from "./personActions";
   import { formatRelative, plainText } from "./util";
 
   function open(t: ThreadView) {
@@ -32,12 +34,12 @@
               <span class="when muted">{formatRelative(t.lastActivity, clock.now)}</span>
             </span>
             <span class="parent">
-              <Avatar name={t.parent.authorName} id={t.parent.authorId} src={t.parent.authorAvatar} size={24} />
-              <span class="ptext"><b>{t.parent.authorName}</b> {preview(t.parent.text, t.parent.files)}</span>
+              <PersonLink person={refFromMessage(t.parent)} kind="avatar"><Avatar name={t.parent.authorName} id={t.parent.authorId} src={t.parent.authorAvatar} size={24} /></PersonLink>
+              <span class="ptext"><b><PersonLink person={refFromMessage(t.parent)}>{t.parent.authorName}</PersonLink></b> {preview(t.parent.text, t.parent.files)}</span>
             </span>
             <span class="replies">
               {#each t.replies as r (r.id)}
-                <span class="reply"><Avatar name={r.authorName} id={r.authorId} src={r.authorAvatar} size={18} /><span class="rtext"><b>{r.authorName}</b> {preview(r.text, r.files)}</span></span>
+                <span class="reply"><PersonLink person={refFromMessage(r)} kind="avatar"><Avatar name={r.authorName} id={r.authorId} src={r.authorAvatar} size={18} /></PersonLink><span class="rtext"><b><PersonLink person={refFromMessage(r)}>{r.authorName}</PersonLink></b> {preview(r.text, r.files)}</span></span>
               {/each}
               {#if t.parent.replyCount > t.replies.length}<span class="more muted">{t.parent.replyCount - t.replies.length} earlier {t.parent.replyCount - t.replies.length === 1 ? "reply" : "replies"}</span>{/if}
             </span>

@@ -1,4 +1,4 @@
-// Media self-test. It runs once at start when RUSTEX_SELFTEST=1 is set.
+// Media self-test. It runs once at start when RUSTYEX_SELFTEST=1 is set.
 // It opens the camera and the microphone for a few seconds and writes the results to ui.log.
 
 import { invoke } from "@tauri-apps/api/core";

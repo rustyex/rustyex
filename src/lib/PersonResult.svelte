@@ -3,6 +3,7 @@
   import { callPersonRef, messagePerson, refFromPerson } from "./personActions";
   import type { PersonView } from "./types";
   import Avatar from "./Avatar.svelte";
+  import PersonLink from "./PersonLink.svelte";
   import Icon from "./Icon.svelte";
   import PersonDots from "./PersonDots.svelte";
 
@@ -15,7 +16,7 @@
 
 <div class="row" class:active {id} onpointermove={onhover} role="presentation">
   <button class="main" type="button" tabindex="-1" onclick={() => messagePerson(ref)}>
-    <Avatar name={person.displayName} id={person.id} src={person.avatar} size={30} status={statusOf(person.id) ?? person.status} />
+    <PersonLink person={ref} kind="avatar"><Avatar name={person.displayName} id={person.id} src={person.avatar} size={30} status={statusOf(person.id) ?? person.status} /></PersonLink>
     <span class="who"><span class="n">{person.displayName}</span><span class="e muted" title={detail}>{detail}</span></span>
   </button>
   <span class="acts">

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import StatusGlyph from "./StatusGlyph.svelte";
   import { colorFor, initials, statusInfo } from "./util";
   interface Props { name: string; id?: string; src?: string | null; size?: number | null; square?: boolean; /** Presence from the People API. No dot when empty or unknown. */ status?: string | null }
   let { name, id = name, src = null, size = null, square = false, status = null }: Props = $props();
@@ -7,6 +8,7 @@
   const showImg = $derived(!!src && !failed);
   const info = $derived(statusInfo(status));
   const dot = $derived(Math.max(9, Math.round((size ?? 36) * 0.3)));
+  const badge = $derived(Math.max(12, Math.round((size ?? 36) * 0.4)));
 </script>
 
 <span class="wrap" style:--size={size ? size + "px" : "var(--avatar)"}>
@@ -19,7 +21,11 @@
   >
     {#if showImg}<img {src} alt="" loading="lazy" referrerpolicy="no-referrer" onerror={() => (failed = true)} />{:else}{initials(name)}{/if}
   </span>
-  {#if info}
+  {#if info?.glyph}
+    <span class="badge" style:--c={info.color} style:width="{badge}px" style:height="{badge}px" role="img" aria-label={info.label} title={info.label}>
+      <StatusGlyph glyph={info.glyph} />
+    </span>
+  {:else if info}
     <span class="dot" class:ring={info.ring} style:--c={info.color} style:width="{dot}px" style:height="{dot}px" role="img" aria-label={info.label} title={info.label}></span>
   {/if}
 </span>
@@ -48,4 +54,4 @@
   img { width: 100%; height: 100%; object-fit: cover; }
   .dot { position: absolute; right: -2px; bottom: -2px; box-sizing: border-box; border-radius: 50%; background: var(--c); border: 2px solid var(--bg-elev); }
   .dot.ring { background: var(--bg-elev); border: 2px solid var(--c); }
-</style>
+  .badge { position: absolute; right: -3px; bottom: -3px; display: grid; place-items: center; box-sizing: border-box; padding: 1.5px; border-radius: 50%; background: var(--bg-elev); }</style>

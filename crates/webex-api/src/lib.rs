@@ -2,7 +2,7 @@
 //! and the Mercury websocket that delivers live events.
 //!
 //! INTERFACE FILE: the public types and signatures here are the contract with
-//! `rustex-core`. Change them only together with the callers.
+//! `rustyex-core`. Change them only together with the callers.
 
 pub mod client;
 pub mod error;

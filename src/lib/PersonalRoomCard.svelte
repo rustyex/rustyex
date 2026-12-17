@@ -1,6 +1,6 @@
 <script lang="ts">
   import { app, loadPersonalRoom } from "./state.svelte";
-  import { startPersonalMeeting } from "./calls/entry";
+  import { callsExternal, startPersonalMeeting } from "./calls/entry";
   import { call } from "./calls/service.svelte";
   import CopyRow from "./CopyRow.svelte";
   import Icon from "./Icon.svelte";
@@ -25,7 +25,7 @@
       <CopyRow label="Host PIN" value={p.data.hostPin} mono secret />
     </div>
     <div class="go">
-      <button class="btn primary" onclick={() => startPersonalMeeting(p.data!)} disabled={call.status !== "idle"}><Icon name="video" size={16} /> Start meeting</button>
+      <button class="btn primary" onclick={() => startPersonalMeeting(p.data!)} disabled={call.status !== "idle"}><Icon name="video" size={16} /> {callsExternal() ? "Start meeting in Webex" : "Start meeting"}</button>
     </div>
   {/if}
 </div>

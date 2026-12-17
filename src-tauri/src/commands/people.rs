@@ -2,7 +2,7 @@
 
 use super::{CmdResult, engine, err};
 use crate::state::AppState;
-use rustex_core::{PersonProfile, PersonStatus, PersonView, PersonalRoom};
+use rustyex_core::{PersonProfile, PersonStatus, PersonView, PersonalRoom};
 use tauri::State;
 
 #[tauri::command]

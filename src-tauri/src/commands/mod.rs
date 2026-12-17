@@ -16,6 +16,7 @@ pub mod read;
 pub mod recordings;
 pub mod rooms;
 pub mod saved;
+pub mod sdk;
 pub mod search;
 pub mod session;
 pub mod settings;
@@ -24,7 +25,7 @@ pub mod teams;
 pub mod transcribe;
 
 use crate::state::AppState;
-use rustex_core::{Engine, Store};
+use rustyex_core::{Engine, Store};
 use std::sync::Arc;
 use tauri::{AppHandle, Manager, State};
 

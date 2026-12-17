@@ -11,6 +11,9 @@ pub fn run() {
         .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
         .init();
 
+    // Moves the folders of the old name before anything opens a file.
+    rustyex_core::migrate::migrate_data_folders();
+
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
@@ -160,6 +163,7 @@ pub fn run() {
             // begin teams
             // end teams
             // begin transcribe
+            commands::sdk::sdk_file_status,
             commands::transcribe::transcribe_model_status,
             commands::transcribe::transcribe_model_download,
             commands::transcribe::transcribe_model_cancel,
@@ -173,5 +177,5 @@ pub fn run() {
             // end transcribe
         ])
         .run(tauri::generate_context!())
-        .expect("error while running rustex");
+        .expect("error while running rustyex");
 }

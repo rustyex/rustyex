@@ -21,7 +21,7 @@ export function demoPdf(title: string, pages: { heading: string; lines: string[]
     for (const line of p.lines) s += "(" + esc(line) + ") Tj T*\n";
     s += "ET\n";
     s += "0.95 0.94 0.93 rg 56 120 500 120 re f\n";
-    s += "BT /F1 10 Tf 0.37 0.35 0.33 rg 72 216 Td (Demo document. rustex builds it in memory.) Tj ET\n";
+    s += "BT /F1 10 Tf 0.37 0.35 0.33 rg 72 216 Td (Demo document. rustyex builds it in memory.) Tj ET\n";
     objs.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + (6 + i * 2) + " 0 R >>");
     objs.push("<< /Length " + s.length + " >>\nstream\n" + s + "endstream");
   });
@@ -74,7 +74,7 @@ export function architectureSvg(): string {
   return '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800">' +
     '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdfcfb"/><stop offset="1" stop-color="#f3e2d5"/></linearGradient></defs>' +
     '<rect width="1280" height="800" fill="url(#bg)"/>' +
-    '<text x="80" y="120" font-family="Helvetica, Arial, sans-serif" font-size="44" font-weight="700" fill="#1c1b1a">rustex architecture</text>' +
+    '<text x="80" y="120" font-family="Helvetica, Arial, sans-serif" font-size="44" font-weight="700" fill="#1c1b1a">rustyex architecture</text>' +
     '<text x="80" y="166" font-family="Helvetica, Arial, sans-serif" font-size="22" fill="#5e5a55">How a file preview travels from Webex to the screen</text>' +
     box(80, 300, "Webex API", "files with a token", "#ffffff") + arrow(330, 500, 360) +
     box(500, 300, "Rust core", "download and cache", "#f7e4d7") + arrow(750, 920, 360) +

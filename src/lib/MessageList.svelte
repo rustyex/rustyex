@@ -10,9 +10,10 @@
   import Menu from "./Menu.svelte";
   import QuickReactions from "./addons/QuickReactions.svelte";
   import type { MenuItem } from "./menus/types";
-  import { refFromMessage } from "./personActions";
+  import { refFromMessage, showProfile } from "./personActions";
   import PersonDots from "./PersonDots.svelte";
   import Avatar from "./Avatar.svelte";
+  import PersonLink from "./PersonLink.svelte";
   import Icon from "./Icon.svelte";
   import FileAttachment from "./FileAttachment.svelte";
   import ThreadCard from "./ThreadCard.svelte";
@@ -200,7 +201,18 @@
     if (el.scrollTop < 80 && hasMore && !loadingOlder && !loading) onLoadOlder?.();
   }
 
+  /** A mention of a person in the text opens the profile card of the person. */
+  function mentionOf(t: EventTarget | null): HTMLElement | null {
+    const n = (t as HTMLElement | null)?.closest?.<HTMLElement>("[data-mention]") ?? null;
+    return n && n.getAttribute("data-type") === "person" && n.getAttribute("data-mention") !== "all" ? n : null;
+  }
+  function openMention(n: HTMLElement) {
+    const r = n.getBoundingClientRect();
+    showProfile({ id: n.getAttribute("data-mention"), name: (n.textContent ?? "").replace(/^@/, ""), email: null, avatar: null }, { x: r.left, y: r.bottom + 6 });
+  }
   function onclick(e: MouseEvent) {
+    const mn = mentionOf(e.target);
+    if (mn) { e.preventDefault(); openMention(mn); return; }
     const a = (e.target as HTMLElement).closest("a");
     if (a?.href) {
       e.preventDefault();
@@ -328,7 +340,7 @@
   <button class="pill" onclick={jumpToUnread}>↑ Jump to first unread</button>
 {/if}
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events -->
-<div class="list" bind:this={el} {onscroll} {onclick} onwheel={markUser} ontouchmove={markUser} onpointerdown={markUser} onkeydown={markKey} role="log" aria-live="polite" aria-label="Messages" tabindex="-1">
+<div class="list" bind:this={el} {onscroll} {onclick} onwheel={markUser} ontouchmove={markUser} onpointerdown={markUser} onkeydown={(e) => { markKey(e); const mn = e.key === "Enter" || e.key === " " ? mentionOf(e.target) : null; if (mn) { e.preventDefault(); openMention(mn); } }} role="log" aria-live="polite" aria-label="Messages" tabindex="-1">
   <div class="inner" bind:this={inner}>
   {#if hasMore && onLoadOlder}
     <button class="older" onclick={onLoadOlder} disabled={loadingOlder}>{loadingOlder ? "Loading older messages..." : "Load older messages"}</button>
@@ -378,7 +390,7 @@
   <article class="msg" class:first class:pinned={isPinned} class:mine={m.isMine} class:hl={highlightId === m.id} class:me-mentioned={m.mentionsMe} class:editing={editingId === m.id} class:pending={isPending(m)} class:demobar={!!demoHover && !isPending(m) && m.id === demoTarget()} data-mid={m.id} tabindex="-1">
     <div class="gutter">
       {#if first}
-        <Avatar name={m.authorName} id={m.authorId} src={m.authorAvatar} />
+        <PersonLink person={refFromMessage(m)} kind="avatar"><Avatar name={m.authorName} id={m.authorId} src={m.authorAvatar} /></PersonLink>
       {:else}
         <time class="gutter-time" datetime={m.created} title={formatWhen(m.created)}>{formatClock(m.created)}</time>
       {/if}
@@ -391,7 +403,7 @@
           </button>
         {/if}
         <header>
-          <span class="author">{m.authorName}</span>
+          <span class="author"><PersonLink person={refFromMessage(m)}>{m.authorName}</PersonLink></span>
           <time datetime={m.created} class="muted" title={formatWhen(m.created)}>{formatTime(m.created)}</time>
           <PersonDots person={refFromMessage(m)} reveal />
         </header>

@@ -16,8 +16,34 @@ pub struct SipAddress {
     pub kind: Option<String>,
     #[serde(default)]
     pub value: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     pub primary: bool,
+}
+
+/// One entry of `addresses` in the People API. Every part is optional.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct PersonAddress {
+    #[serde(default, rename = "type")]
+    pub kind: Option<String>,
+    #[serde(default)]
+    pub country: Option<String>,
+    #[serde(default)]
+    pub locality: Option<String>,
+    #[serde(default)]
+    pub region: Option<String>,
+    #[serde(default)]
+    pub street_address: Option<String>,
+    #[serde(default)]
+    pub postal_code: Option<String>,
+}
+
+fn null_as_default<'de, D, T>(d: D) -> Result<T, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Default + Deserialize<'de>,
+{
+    Ok(Option::<T>::deserialize(d)?.unwrap_or_default())
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -49,4 +75,23 @@ pub struct Person {
     /// Time of the last activity as the API sends it.
     #[serde(default)]
     pub last_activity: Option<String>,
+    /// Extension of the phone line.
+    #[serde(default)]
+    pub extension: Option<String>,
+    /// Display name of the manager.
+    #[serde(default)]
+    pub manager: Option<String>,
+    #[serde(default)]
+    pub manager_id: Option<String>,
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub addresses: Vec<PersonAddress>,
+    /// IANA time zone, for example `Europe/Berlin`.
+    #[serde(default)]
+    pub timezone: Option<String>,
+    /// Creation time as the API sends it.
+    #[serde(default)]
+    pub created: Option<String>,
+    /// `person`, `bot` or `appuser`.
+    #[serde(default, rename = "type")]
+    pub kind: Option<String>,
 }

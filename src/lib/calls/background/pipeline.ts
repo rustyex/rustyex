@@ -1,3 +1,5 @@
+// UNUSED. Calls and the preview use the Cisco SDK effect. Kept for the later SIP path.
+// WKWebView ignores ctx.filter and the canvas compositing fails there, so nothing blurs.
 // Video background pipeline. It reads a camera track, finds the person and draws a new picture.
 // APIs used: HTMLVideoElement, 2D canvas, canvas.captureStream and the MediaPipe Wasm runtime with WebGL2.
 // It needs no insertable streams and no MediaStreamTrackProcessor, so it runs in WKWebView.
@@ -14,7 +16,31 @@ const BLUR_PX = 12;
 /** Share of the previous mask in each new mask. Calms flicker at the edges. */
 const MASK_KEEP = 0.3;
 
-const canvasFilter = typeof CanvasRenderingContext2D !== "undefined" && "filter" in CanvasRenderingContext2D.prototype;
+/**
+ * True when ctx.filter really blurs. WebKit has the property but ignores it, so test it once.
+ * A white dot is drawn with a blur. A real blur spreads light to the neighbor pixel.
+ */
+let filterChecked: boolean | null = null;
+function canvasFilterWorks(): boolean {
+  if (filterChecked !== null) return filterChecked;
+  try {
+    const c = document.createElement("canvas");
+    c.width = 9; c.height = 9;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    if (!g || !("filter" in g)) return (filterChecked = false);
+    g.fillStyle = "#000"; g.fillRect(0, 0, 9, 9);
+    const dot = document.createElement("canvas");
+    dot.width = 1; dot.height = 1;
+    const dg = dot.getContext("2d")!; dg.fillStyle = "#fff"; dg.fillRect(0, 0, 1, 1);
+    g.filter = "blur(2px)";
+    g.drawImage(dot, 4, 4);
+    g.filter = "none";
+    filterChecked = g.getImageData(6, 4, 1, 1).data[0] > 0;
+  } catch {
+    filterChecked = false;
+  }
+  return filterChecked;
+}
 
 export interface Pipeline {
   /** The processed video track. It ends when the pipeline is disposed. */
@@ -149,7 +175,7 @@ export function createPipeline(input: MediaStreamTrack, look: BackgroundLook, on
   }
 
   function drawBlur() {
-    if (canvasFilter) {
+    if (canvasFilterWorks()) {
       const r = Math.max(2, Math.round((BLUR_PX * w) / 640));
       g.filter = "blur(" + r + "px)";
       // Draw a bit larger so the blurred border does not fade to black.
@@ -213,7 +239,7 @@ export function createPipeline(input: MediaStreamTrack, look: BackgroundLook, on
     }
   }
 
-  function dispose() {
+  function dispose(reason = "call") {
     if (stopped) return;
     stopped = true;
     clearTimeout(timer);
@@ -229,12 +255,14 @@ export function createPipeline(input: MediaStreamTrack, look: BackgroundLook, on
   function loop() {
     if (stopped) return;
     // An unplugged camera ends its track. Nothing else may dispose the pipeline then.
-    if (input.readyState === "ended") { dispose(); return; }
+    if (input.readyState === "ended") { dispose("input ended"); return; }
     const t0 = performance.now();
-    try { frame(); } catch { /* the next frame tries again */ }
+    try { frame(); frames++; } catch (e) { if (!frameErr) { frameErr = true; console.warn("Background frame failed.", e); } }
     const spent = performance.now() - t0;
     timer = setTimeout(loop, Math.max(4, FRAME_MS - spent));
   }
+  let frames = 0;
+  let frameErr = false;
   loop();
 
   return {

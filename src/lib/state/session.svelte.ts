@@ -54,7 +54,7 @@ async function enter() {
 
 /** Detects the calling license. The Calling item shows in the rail only when a backend started. */
 async function startCalling() {
-  // The person record of the API carries the license fields. The view type of rustex does not list them yet.
+  // The person record of the API carries the license fields. The view type of rustyex does not list them yet.
   const enabled = await initCalling(app.me as PersonLicenseInfo | null);
   registerRailView({ id: "calling", label: "Calling", icon: "phone", component: CallingView, order: 60, enabled });
 }

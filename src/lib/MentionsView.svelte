@@ -2,6 +2,8 @@
   import { app, jumpToMessage, loadMentions } from "./state.svelte";
   import type { SearchHit } from "./types";
   import Avatar from "./Avatar.svelte";
+  import PersonLink from "./PersonLink.svelte";
+  import { refFromMessage } from "./personActions";
   import { formatWhen, plainText } from "./util";
 
   function open(h: SearchHit) {
@@ -24,9 +26,9 @@
       {#each app.mentions as h (h.message.id)}
         <li>
           <button onclick={() => open(h)}>
-            <Avatar name={h.message.authorName} id={h.message.authorId} src={h.message.authorAvatar} />
+            <PersonLink person={refFromMessage(h.message)} kind="avatar"><Avatar name={h.message.authorName} id={h.message.authorId} src={h.message.authorAvatar} /></PersonLink>
             <span class="main">
-              <span class="top"><span class="who">{h.message.authorName}</span> <span class="muted">in {h.roomTitle}</span><span class="when muted">{formatWhen(h.message.created)}</span></span>
+              <span class="top"><span class="who"><PersonLink person={refFromMessage(h.message)}>{h.message.authorName}</PersonLink></span> <span class="muted">in {h.roomTitle}</span><span class="when muted">{formatWhen(h.message.created)}</span></span>
               <span class="snip">{plainText(h.snippet || h.message.text)}</span>
             </span>
           </button>

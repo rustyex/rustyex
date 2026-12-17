@@ -11,7 +11,7 @@ const dayMs = (v: string | null) => {
   return Number.isNaN(t) ? null : t;
 };
 
-/** Same token rules as the Rust parser in crates/rustex-core/src/store/search.rs. */
+/** Same token rules as the Rust parser in crates/rustyex-core/src/store/search.rs. */
 function parseQuery(input: string, base: SearchFilters): { text: string; f: SearchFilters } {
   const f = { ...base };
   const words = (input.match(/(?:[^\s"]+|"[^"]*")+/g) ?? []).map((w) => w.replace(/"/g, ""));

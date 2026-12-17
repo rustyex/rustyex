@@ -2,8 +2,16 @@
   import { onMount, tick, type Snippet } from "svelte";
   import Icon from "./Icon.svelte";
 
-  interface Props { title: string; onclose: () => void; children: Snippet; footer?: Snippet; width?: number }
-  let { title, onclose, children, footer, width = 440 }: Props = $props();
+  interface Props { title: string; onclose: () => void; children: Snippet; footer?: Snippet; width?: number; /** Opens the dialog next to this point instead of the center. */ anchor?: { x: number; y: number } | null }
+  let { title, onclose, children, footer, width = 440, anchor = null }: Props = $props();
+  let pos = $state<{ left: number; top: number } | null>(null);
+  $effect(() => {
+    if (!anchor || !el) { pos = null; return; }
+    const w = el.offsetWidth, h = el.offsetHeight, m = 12;
+    const above = anchor.y - 6 - h;
+    const top = anchor.y + h + m > innerHeight && above > m ? above : anchor.y;
+    pos = { left: Math.max(m, Math.min(anchor.x, innerWidth - w - m)), top: Math.max(m, Math.min(top, innerHeight - h - m)) };
+  });
   let el = $state<HTMLElement>();
   let previous: HTMLElement | null = null;
 
@@ -24,8 +32,8 @@
   }
 </script>
 
-<div class="backdrop" role="presentation" onpointerdown={onclose}>
-  <div class="glass dlg" role="dialog" aria-modal="true" aria-label={title} tabindex="-1" bind:this={el} style:width="min({width}px, 92vw)" onpointerdown={(e) => e.stopPropagation()} onkeydown={keydown}>
+<div class="backdrop" class:anchored={!!anchor} role="presentation" onpointerdown={onclose}>
+  <div class="glass dlg" role="dialog" aria-modal="true" aria-label={title} tabindex="-1" bind:this={el} style:width="min({width}px, 92vw)" style:position={pos ? "fixed" : undefined} style:left={pos ? pos.left + "px" : undefined} style:top={pos ? pos.top + "px" : undefined} onpointerdown={(e) => e.stopPropagation()} onkeydown={keydown}>
     <header>
       <h2>{title}</h2>
       <button class="icon-btn sm" onclick={onclose} aria-label="Close"><Icon name="close" size={16} /></button>
@@ -37,6 +45,7 @@
 
 <style>
   .backdrop { position: fixed; inset: 0; z-index: 70; background: var(--overlay); display: grid; place-items: center; animation: fade 0.12s ease-out; }
+  .backdrop.anchored { background: transparent; }
   .dlg { max-height: 88vh; display: flex; flex-direction: column; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow); animation: pop 0.14s ease-out; }
   header { display: flex; align-items: center; justify-content: space-between; padding: var(--s4) var(--s5) var(--s2); }
   h2 { margin: 0; font-size: 16px; font-weight: 650; }

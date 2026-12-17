@@ -1,10 +1,12 @@
 <script lang="ts">
   import { app, startDirect, type DraftDirect } from "./state.svelte";
   import Avatar from "./Avatar.svelte";
+  import PersonLink from "./PersonLink.svelte";
   import Icon from "./Icon.svelte";
 
   // An empty chat with a person who has no direct room yet. Webex creates the room with the first message.
   let { person }: { person: DraftDirect } = $props();
+  const ref = $derived({ id: person.id ?? null, name: person.name, email: person.email, avatar: person.avatar });
 
   let text = $state("");
   let busy = $state(false);
@@ -43,14 +45,14 @@
 
 <div class="pane">
   <header>
-    <Avatar name={person.name} id={person.id ?? person.email} src={person.avatar} size={36} />
+    <PersonLink person={ref} kind="avatar"><Avatar name={person.name} id={person.id ?? person.email} src={person.avatar} size={36} /></PersonLink>
     <div class="titles">
-      <h1>{person.name}</h1>
+      <h1><PersonLink person={ref}>{person.name}</PersonLink></h1>
       <span class="muted sub">{person.email}</span>
     </div>
   </header>
   <div class="start">
-    <Avatar name={person.name} id={person.id ?? person.email} src={person.avatar} size={72} />
+    <PersonLink person={ref} kind="avatar"><Avatar name={person.name} id={person.id ?? person.email} src={person.avatar} size={72} /></PersonLink>
     <h2>{person.name}</h2>
     <p class="muted">This is the start of your chat with {person.name}. Your first message creates it.</p>
   </div>

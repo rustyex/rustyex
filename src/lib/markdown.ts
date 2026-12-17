@@ -23,6 +23,10 @@ DOMPurify.addHook("afterSanitizeAttributes", (node) => {
   if (node.hasAttribute("data-mention")) {
     node.classList.add("mention");
     const id = node.getAttribute("data-mention") ?? "";
+    if (id !== "all" && node.getAttribute("data-type") === "person") {
+      node.setAttribute("role", "button");
+      node.setAttribute("tabindex", "0");
+    }
     if (id === "all" || node.getAttribute("data-type") === "groupMention" || isMe(id)) node.classList.add("me");
   }
 });
@@ -31,7 +35,7 @@ const ALLOWED_TAGS = [
   "a", "p", "br", "strong", "b", "em", "i", "del", "code", "pre", "blockquote", "ul", "ol", "li",
   "h1", "h2", "h3", "h4", "h5", "h6", "hr", "table", "thead", "tbody", "tr", "th", "td", "span",
 ];
-const ALLOWED_ATTR = ["href", "title", "data-mention", "data-type"];
+const ALLOWED_ATTR = ["href", "title", "data-mention", "data-type", "role", "tabindex"];
 const URI = /^(?:https?|mailto):/i;
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

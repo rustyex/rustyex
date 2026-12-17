@@ -2,7 +2,7 @@
 
 use super::{CmdResult, engine, err};
 use crate::state::AppState;
-use rustex_core::MessageView;
+use rustyex_core::MessageView;
 use tauri::State;
 
 /// Forwards a message with its files to a space or to a person. Set exactly one target.

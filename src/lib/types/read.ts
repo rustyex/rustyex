@@ -1,4 +1,4 @@
-// Types of the read area. Mirrors the Rust views in crates/rustex-core/src/view/. Change both together.
+// Types of the read area. Mirrors the Rust views in crates/rustyex-core/src/view/. Change both together.
 
 /** A read marker that Webex reports for me in one space. */
 export interface ServerReadMarker {

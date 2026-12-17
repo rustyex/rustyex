@@ -6,6 +6,7 @@ import { app, notify, openThread, selectRoom, updateSettings } from "../state.sv
 import type { Backend, CallError, CallStatus, JoinOptions, Participant, RemoteTile, Session, SessionHooks } from "./model";
 import type { MockBackend } from "./mock";
 import { toCallError } from "./errors";
+import { inAppCallsAvailable } from "./availability";
 import { startRing, stopRing } from "./ringtone";
 import { callAudio, callEnded, demoTranscription } from "../transcribe/callTranscribe.svelte";
 
@@ -120,11 +121,11 @@ async function getBackend(): Promise<Backend> {
   if (backendPromise && token !== backendToken) {
     // Keep the backend and the device. Only the access token changes.
     backendToken = token;
-    void import("./sdk").then((m) => m.updateToken(token)).catch(() => {});
+    void import("virtual:rustyex-sdk").then((m) => m.updateToken(token)).catch(() => {});
   }
   if (!backendPromise) {
     backendToken = token;
-    backendPromise = import("./sdk")
+    backendPromise = import("virtual:rustyex-sdk")
       .then((m) => m.createBackend(token))
       .then((b) => { b.onIncoming(handleIncoming); void watchSpaceMeetings(); return b; });
     backendPromise.catch(() => { backendPromise = null; });
@@ -140,6 +141,7 @@ export async function refreshCallToken() {
 
 /** Starts the call engine in the background so that incoming calls can ring. */
 export function initCalls() {
+  if (!inAppCallsAvailable()) return;
   if (call.status !== "idle") return;
   void getBackend().catch((e) => console.warn("Call service did not start.", toCallError(e, "init").detail));
 }
@@ -486,7 +488,7 @@ export function dismissMeetingToast(id: string) {
   meetingToasts.list = meetingToasts.list.filter((t) => t.id !== id);
 }
 
-/** Joins the meeting of a toast in rustex. */
+/** Joins the meeting of a toast in rustyex. */
 export async function joinMeetingToast(id: string) {
   const t = meetingToasts.list.find((x) => x.id === id);
   if (!t) return;
@@ -504,7 +506,7 @@ async function watchSpaceMeetings() {
   unwatchSpaceMeetings = null;
   if (!isTauri) return;
   try {
-    const sdk = await import("./sdk");
+    const sdk = await import("virtual:rustyex-sdk");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const webex: any = sdk.currentWebex();
     if (!webex?.meetings?.on) return;

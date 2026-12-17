@@ -1,4 +1,4 @@
-// Types of the outbox area. Mirrors OutboxView in crates/rustex-core/src/store/outbox.rs. Change both together.
+// Types of the outbox area. Mirrors OutboxView in crates/rustyex-core/src/store/outbox.rs. Change both together.
 
 /** "queued" goes out as soon as possible. "scheduled" waits for dueAt. "sending" is in flight. "failed" waits for Retry. */
 export type OutboxState = "queued" | "scheduled" | "sending" | "failed";
@@ -16,7 +16,7 @@ export interface OutboxView {
   dueAt: string | null;
   state: OutboxState;
   error: string | null;
-  /** The due time passed while rustex was closed or offline. */
+  /** The due time passed while rustyex was closed or offline. */
   late: boolean;
   created: string;
 }

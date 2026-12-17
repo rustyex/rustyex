@@ -7,7 +7,7 @@ import { joinMeetingLink } from "../calls/entry";
 import { refreshCallToken } from "../calls/service.svelte";
 import { removeMessage, applyUpdate, addMessage } from "./messages.svelte";
 
-/** Writes a line to ~/Library/Logs/rustex/ui.log. Does nothing outside Tauri. */
+/** Writes a line to ~/Library/Logs/rustyex/ui.log. Does nothing outside Tauri. */
 function uiLog(msg: string) {
   if (typeof window === "undefined" || !(window as any).__TAURI_INTERNALS__) return;
   void import("@tauri-apps/api/core").then(({ invoke }) => invoke("ui_log", { msg })).catch(() => {});

@@ -1,5 +1,5 @@
-// The Webex bridge (S01). It keeps the read markers of rustex and Webex equal.
-// Without the SDK or after an error, rustex keeps its local markers and shows no error.
+// The Webex bridge (S01). It keeps the read markers of rustyex and Webex equal.
+// Without the SDK or after an error, rustyex keeps its local markers and shows no error.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { CoreEvent } from "../types";
 import { fetchReadMarker, pushLastSeen } from "./read";

@@ -10,7 +10,7 @@ export async function runSdkProbe(): Promise<void> {
   });
   let result = "ok";
   try {
-    const sdk = await import("./calls/sdk");
+    const sdk = await import("virtual:rustyex-sdk");
     const webex = await Promise.race([
       sdk.ensureWebex("probe-token-not-real"),
       new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout after 8 s")), 8000)),

@@ -1,4 +1,4 @@
-// Types of the prefs area. Mirrors the Rust views in crates/rustex-core/src/view/. Change both together.
+// Types of the prefs area. Mirrors the Rust views in crates/rustyex-core/src/view/. Change both together.
 
 /** Which messages of a space raise a desktop notification. */
 export type NotifyLevel = "all" | "mentions" | "off";

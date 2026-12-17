@@ -8,7 +8,7 @@
 </script>
 
 <Modal title="Transcribe this meeting" width={440} {onclose}>
-  <p class="body">rustex turns the speech in this meeting into text. This runs on this computer. Audio and text are not sent to any server.</p>
+  <p class="body">rustyex turns the speech in this meeting into text. This runs on this computer. Audio and text are not sent to any server.</p>
   <p class="body">The transcript is saved as a file on this computer. You can share it to the space later.</p>
   <label class="check">
     <input type="checkbox" bind:checked={consent} data-autofocus />

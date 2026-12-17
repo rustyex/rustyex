@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { isTauri } from "../api";
+  import { api, isTauri } from "../api";
   import { app, notify } from "../state.svelte";
   import { openSettings } from "../settingsTabs.svelte";
   import { call, cancelPreJoin, confirmPreJoin } from "./service.svelte";
@@ -9,7 +9,7 @@
   import { stream } from "./media";
   import Icon from "../Icon.svelte";
   import BackgroundPicker from "./background/BackgroundPicker.svelte";
-  import { followBackground } from "./background/store.svelte";
+  import { SDK_BUNDLED } from "./availability";
 
   const SETTINGS_URL = "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera";
 
@@ -36,7 +36,9 @@
   let peak = 0;
   let silentTimer: ReturnType<typeof setTimeout> | undefined;
   let rawCam: MediaStream | null = null;
-  let unfollow: (() => void) | null = null;
+  let stopSdkCam: (() => void) | null = null;
+  /** The SDK effect needs the SDK build. Without it the preview has no background. */
+  const effectsAvailable = isTauri && SDK_BUNDLED;
 
   const stopTracks = (s: MediaStream | null) => s?.getTracks().forEach((t) => t.stop());
 
@@ -48,7 +50,7 @@
     const name = errorName(e);
     if (/NotAllowed|PermissionDenied|Security/i.test(name)) {
       denied = true;
-      problem = "rustex has no access to the " + what + ".";
+      problem = "rustyex has no access to the " + what + ".";
     } else if (/NotFound|Overconstrained/i.test(name)) {
       problem = "The selected " + what + " was not found.";
     } else if (/NotReadable|TrackStart|Abort/i.test(name)) {
@@ -87,7 +89,7 @@
     camId = cam.id ?? "";
     spkId = spk.id ?? "";
     const gone = [mic.missing && "microphone", cam.missing && "camera", spk.missing && "speaker"].filter(Boolean);
-    if (gone.length) notify("Your saved " + gone.join(" and ") + " is not connected. rustex uses the default.");
+    if (gone.length) notify("Your saved " + gone.join(" and ") + " is not connected. rustyex uses the default.");
   }
 
   function stopMic() {
@@ -144,17 +146,26 @@
 
   function stopCam() {
     camRun += 1;
-    unfollow?.();
-    unfollow = null;
+    stopSdkCam?.();
+    stopSdkCam = null;
     stopTracks(rawCam);
     rawCam = null;
     preview = null;
   }
 
-  /** Shows the camera with the chosen background. Changes in the picker apply at once. */
+  /** Shows a plain camera stream. */
   function showCam(s: MediaStream) {
     rawCam = s;
-    unfollow = followBackground(s, (out) => (preview = out));
+    preview = s;
+  }
+
+  /** Opens the camera through the SDK with the chosen background. Changes in the picker apply at once. */
+  async function startSdkCam(run: number) {
+    const sdk = await import("virtual:rustyex-sdk");
+    const token = await api.accessToken();
+    const stop = await sdk.openPreviewCamera(token, camId || null, (out) => { if (run === camRun) preview = out; });
+    if (run !== camRun) { stop(); return; }
+    stopSdkCam = stop;
   }
 
   async function startCam() {
@@ -167,6 +178,7 @@
       return;
     }
     try {
+      if (effectsAvailable) { await startSdkCam(run); return; }
       const s = await navigator.mediaDevices.getUserMedia({
         video: { deviceId: camId ? { exact: camId } : undefined, width: 640, height: 480 },
       });
@@ -285,10 +297,12 @@
             </div>
           {/if}
         </div>
-        <div class="bg">
-          <span class="lbl">Background</span>
-          <BackgroundPicker small />
-        </div>
+        {#if effectsAvailable}
+          <div class="bg">
+            <span class="lbl">Background</span>
+            <BackgroundPicker small />
+          </div>
+        {/if}
       </div>
 
       <div class="form">
@@ -304,7 +318,7 @@
             <span class="fill" style:width="{Math.round(level * 100)}%"></span>
           </div>
           <button class="link" type="button" onclick={() => openSettings(app, "av")}>Change in Settings</button>
-          <span class="hint muted">{silent ? "No sound heard. A closed laptop lid turns off the built-in microphone. Choose another input in System Settings, Sound, Input. rustex uses the macOS default input." : "Speak. The bar moves when the microphone hears you."}</span>
+          <span class="hint muted">{silent ? "No sound heard. A closed laptop lid turns off the built-in microphone. Choose another input in System Settings, Sound, Input. rustyex uses the macOS default input." : "Speak. The bar moves when the microphone hears you."}</span>
         </div>
 
         <label>

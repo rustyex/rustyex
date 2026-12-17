@@ -2,7 +2,7 @@
 // The mock provider works offline for demo mode and makes no network request.
 import type { UploadFile } from "../types";
 
-/** The size limit of a GIF that rustex sends. */
+/** The size limit of a GIF that rustyex sends. */
 export const MAX_GIF_BYTES = 8 * 1024 * 1024;
 export const GIPHY_RATING = "g";
 export const PAGE_SIZE = 24;

@@ -1,4 +1,4 @@
-//! Writes diagnostics from the UI to ~/Library/Logs/rustex/ui.log. Used to debug calls.
+//! Writes diagnostics from the UI to ~/Library/Logs/rustyex/ui.log. Used to debug calls.
 
 use std::io::Write;
 
@@ -11,7 +11,7 @@ pub fn ui_log(msg: String) {
     );
     eprint!("[ui] {line}");
     if let Some(home) = dirs::home_dir() {
-        let dir = home.join("Library/Logs/rustex");
+        let dir = home.join("Library/Logs/rustyex");
         let _ = std::fs::create_dir_all(&dir);
         if let Ok(mut f) = std::fs::OpenOptions::new()
             .create(true)
@@ -58,8 +58,8 @@ pub fn system_clock() -> SystemClock {
     }
 }
 
-/// True when the app was started with RUSTEX_SELFTEST=1. The UI then tests camera and microphone once.
+/// True when the app was started with RUSTYEX_SELFTEST=1. The UI then tests camera and microphone once.
 #[tauri::command]
 pub fn selftest_requested() -> bool {
-    std::env::var("RUSTEX_SELFTEST").is_ok_and(|v| v == "1")
+    rustyex_core::migrate::env_var("RUSTYEX_SELFTEST").is_some_and(|v| v == "1")
 }

@@ -21,7 +21,7 @@ const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "sho
 const shortFmt = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
 const weekdayFmt = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" });
 
-import { formatClock, formatTime } from "./timefmt.svelte";
+import { formatClock, formatTime, hour12 } from "./timefmt.svelte";
 export { formatClock, formatTime };
 
 /** Relative time, for example "just now", "5m ago", "3h ago", "2d ago". Older dates show the day. */
@@ -42,15 +42,18 @@ export function plainText(markdown: string): string {
 }
 
 /** Label and color of a presence value from the People API. Returns null when no dot should show. */
-export function statusInfo(status: string | null | undefined): { label: string; color: string; ring: boolean } | null {
+/** Glyph inside a presence badge. A plain dot has none. */
+export type StatusGlyph = "clock" | "moon" | "video" | "phone" | "screen" | "plane";
+
+export function statusInfo(status: string | null | undefined): { label: string; color: string; ring: boolean; glyph?: StatusGlyph } | null {
   switch (status) {
-    case "active": return { label: "Active", color: "var(--ok)", ring: false };
-    case "inactive": return { label: "Away", color: "var(--fg-muted)", ring: true };
-    case "DoNotDisturb": return { label: "Do not disturb", color: "var(--danger)", ring: false };
-    case "meeting": return { label: "In a meeting", color: "#8b5cf6", ring: false };
-    case "call": return { label: "On a call", color: "#8b5cf6", ring: false };
-    case "presenting": return { label: "Presenting", color: "#8b5cf6", ring: false };
-    case "OutOfOffice": return { label: "Out of office", color: "var(--warn)", ring: true };
+    case "active": return { label: "Available", color: "var(--ok)", ring: false };
+    case "inactive": return { label: "Away", color: "var(--fg-muted)", ring: false, glyph: "clock" };
+    case "DoNotDisturb": return { label: "Do not disturb", color: "var(--fg-muted)", ring: false, glyph: "moon" };
+    case "meeting": return { label: "In a meeting", color: "var(--danger)", ring: false, glyph: "video" };
+    case "call": return { label: "On a call", color: "var(--danger)", ring: false, glyph: "phone" };
+    case "presenting": return { label: "Presenting", color: "var(--danger)", ring: false, glyph: "screen" };
+    case "OutOfOffice": return { label: "Out of office", color: "var(--fg-muted)", ring: false, glyph: "plane" };
     default: return null;
   }
 }
@@ -71,6 +74,17 @@ export function spaceDeepLink(id: string): string {
 
 export const formatDay = (iso: string) => dayFmt.format(new Date(iso));
 export const dayKey = (iso: string) => new Date(iso).toDateString();
+
+/** Local time in a time zone with the zone name, for example "18:20 local time, Europe/Berlin". Null for an unknown zone. */
+export function formatLocalTime(timezone: string, now: number = Date.now()): string | null {
+  try {
+    const t = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hour12: hour12(), timeZone: timezone }).format(now);
+    return t + " local time, " + timezone;
+  } catch { return null; }
+}
+
+/** Calendar date such as "Mar 4, 2021". */
+export const formatDate = (iso: string) => new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric" }).format(new Date(iso));
 
 /** Short label for a room list row. Time today, otherwise the date. */
 export function formatShort(iso: string | null): string {

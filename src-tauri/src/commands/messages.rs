@@ -4,7 +4,7 @@ use super::{CmdResult, engine, err};
 use crate::state::AppState;
 use base64::Engine as _;
 use chrono::{DateTime, Utc};
-use rustex_core::{MessageView, SearchHit, ThreadView, UploadFile};
+use rustyex_core::{MessageView, SearchHit, ThreadView, UploadFile};
 use tauri::State;
 use webex_api::Attachment;
 

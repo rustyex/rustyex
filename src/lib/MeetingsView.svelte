@@ -2,7 +2,7 @@
   import { slidePill } from "./pill";
   import { onMount, tick } from "svelte";
   import { app, loadMeetings, selectRoom } from "./state.svelte";
-  import { joinMeetingLink, openInBrowser } from "./calls/entry";
+  import { callsExternal, joinMeetingLink, openInBrowser } from "./calls/entry";
   import { call } from "./calls/service.svelte";
   import type { MeetingView } from "./types";
   import Dropdown, { type MenuItem as DropItem } from "./Dropdown.svelte";
@@ -202,7 +202,7 @@
               <button class="btn ghost" onclick={() => selectRoom(m.roomId!)} title="Open the space">Space</button>
             {/if}
             <Dropdown items={dropItems(m)} label="Actions for {m.title}" />
-            <button class="btn {isNow(m) ? 'primary' : ''}" onclick={() => joinMeetingLink(m.webLink, m.title, m.roomId)} disabled={call.status !== "idle"} title="Join in rustex"><Icon name="video" size={15} /> Join</button>
+            <button class="btn {isNow(m) ? 'primary' : ''}" onclick={() => joinMeetingLink(m.webLink, m.title, m.roomId)} disabled={call.status !== "idle"} title={callsExternal() ? "Join in the Webex app" : "Join in rustyex"}><Icon name="video" size={15} /> {callsExternal() ? "Join in Webex" : "Join"}</button>
           </li>
         {/each}
       </ul>

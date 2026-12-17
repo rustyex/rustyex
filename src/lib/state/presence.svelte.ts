@@ -59,7 +59,7 @@ function ttlSeconds(d: Duration): number {
   return Math.max(60, Math.round(ms / 1000));
 }
 
-/** Sets my availability. Available has no duration. Without the bridge the choice stays in rustex. */
+/** Sets my availability. Available has no duration. Without the bridge the choice stays in rustyex. */
 export async function setAvailability(mode: Availability, duration: Duration = "forever") {
   const me = app.me;
   if (!me) return;
@@ -86,7 +86,7 @@ function applyOwn(mode: Availability, until: number | null) {
   const me = app.me;
   if (me) app.presence[me.id] = mode === "dnd" ? "DoNotDisturb" : mode === "away" ? "inactive" : "active";
   clearTimeout(expiryTimer);
-  // Webex ends the status on its own. rustex follows at the same time.
+  // Webex ends the status on its own. rustyex follows at the same time.
   if (until) expiryTimer = setTimeout(() => applyOwn("active", null), Math.min(Math.max(0, until - Date.now()), 2_000_000_000));
 }
 
@@ -125,7 +125,7 @@ function startLive() {
 }
 
 // ---------- keep my status active ----------
-// Webex marks a person active while one of their clients reports use. rustex reports use the same way.
+// Webex marks a person active while one of their clients reports use. rustyex reports use the same way.
 // The report runs only while I chose Available and used the app in the last few minutes.
 
 const ACTIVE_TTL_S = 10 * 60;

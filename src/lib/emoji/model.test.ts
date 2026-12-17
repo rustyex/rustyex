@@ -58,7 +58,7 @@ describe("recent", () => {
     expect(loadRecent(store)).toEqual(["a", "b"]);
     saveTone(4, store);
     expect(loadTone(store)).toBe(4);
-    m.set("rustex.emoji.tone", "9");
+    m.set("rustyex.emoji.tone", "9");
     expect(loadTone(store)).toBe(0);
     expect(loadRecent(null)).toEqual([]);
   });

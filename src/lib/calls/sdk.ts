@@ -10,12 +10,14 @@ import LocalStorageAdapter from "@webex/storage-adapter-local-storage";
 import { hostHub } from "./model";
 import type { Backend, CallLayout, HostControls, JoinOptions, JoinResult, Participant, RemoteTile, Session, SessionHooks } from "./model";
 import { toCallError } from "./errors";
-import { BACKGROUND_EFFECT_KIND, BackgroundEffect } from "./background/effect";
-import { currentLook, onBackgroundChange, reportBackgroundError, reportBackgroundMissing } from "./background/store.svelte";
+import { currentLook, onBackgroundChange, reportBackgroundMissing } from "./background/store.svelte";
+import type { BackgroundLook } from "./background/choice";
 
 type Any = any;
 
 const READY_TIMEOUT_MS = 20_000;
+/** Kind of the virtual background effect in the Webex SDK. */
+const SDK_BG_KIND = "virtual-background-effect";
 const CALLER_WAIT_MS = 1500;
 /** Layout ids of the SDK remote media manager. */
 const LAYOUT_GALLERY = "AllEqual";
@@ -26,17 +28,84 @@ const SMALL_TILE_LIMIT = 4;
 
 /**
  * One video per person (multistream) is off by default. Turn it on with
- * localStorage.setItem("rustex.multistream", "1"). The SDK option names are not verified
- * against a live meeting yet (MTG-11). Without it rustex shows the one mixed picture.
+ * localStorage.setItem("rustyex.multistream", "1"). The SDK option names are not verified
+ * against a live meeting yet (MTG-11). Without it rustyex shows the one mixed picture.
  */
 function multistreamWanted(): boolean {
-  try { return localStorage.getItem("rustex.multistream") === "1"; } catch { return false; }
+  try { return localStorage.getItem("rustyex.multistream") === "1"; } catch { return false; }
 }
 /** A fresh stream with the current output track of a camera stream. A new object makes the video element pick up a changed track. */
 function selfView(cam: Any): MediaStream | null {
   const out: MediaStream | undefined = cam?.outputStream;
   const track = out?.getVideoTracks?.()[0];
   return track ? new MediaStream([track]) : out ?? null;
+}
+
+/** Opens a camera stream. A device that is gone falls back to the system default. */
+async function openCamera(webex: Any, deviceId: string | null): Promise<Any> {
+  const helpers = webex.meetings.mediaHelpers;
+  const base = { width: 640, height: 480 };
+  if (!deviceId) return helpers.createCameraStream(base);
+  try {
+    return await helpers.createCameraStream({ ...base, deviceId: { exact: deviceId } });
+  } catch (e) {
+    if ((e as { name?: string })?.name === "NotAllowedError") throw e;
+    return helpers.createCameraStream(base);
+  }
+}
+
+/**
+ * Adds, changes or removes the Cisco SDK background effect on a camera stream.
+ * Calls and the pre-join preview both use it, so the options match. Throws when the effect fails.
+ */
+async function setBackgroundEffect(webex: Any, cam: Any, look: BackgroundLook | null): Promise<void> {
+  const effect = cam.getEffectByKind?.(SDK_BG_KIND);
+  if (!look) {
+    if (effect) await cam.disposeEffects();
+    return;
+  }
+  const opts = look.kind === "blur"
+    ? { mode: "BLUR" }
+    : { mode: "IMAGE", bgImageUrl: new URL(look.url, location.href).href };
+  if (effect) { await effect.updateOptions(opts); return; }
+  const next = await webex.meetings.createVirtualBackgroundEffect({ mirror: false, ...opts });
+  await cam.addEffect(next);
+  await next.enable();
+}
+
+/**
+ * Opens the camera for the pre-join preview with the chosen background effect.
+ * show receives the stream to display, now and after each effect change.
+ * The returned function stops the effect and the camera.
+ */
+export async function openPreviewCamera(token: string, deviceId: string | null, show: (s: MediaStream | null) => void): Promise<() => void> {
+  const webex = await ensureWebex(token);
+  const cam = await openCamera(webex, deviceId);
+  let stopped = false;
+  let queue: Promise<void> = Promise.resolve();
+  const apply = () => {
+    // One change at a time. Two effects that load at once make the SDK reject the first.
+    queue = queue.then(async () => {
+      if (stopped) return;
+      try {
+        await setBackgroundEffect(webex, cam, currentLook());
+      } catch (e) {
+        reportBackgroundMissing(e);
+      }
+      if (!stopped) show(selfView(cam));
+    });
+  };
+  cam.on?.("output-track-change", () => { if (!stopped) show(selfView(cam)); });
+  show(selfView(cam));
+  apply();
+  const off = onBackgroundChange(apply);
+  return () => {
+    stopped = true;
+    off();
+    try { cam.stop?.(); } catch { /* the camera is gone already */ }
+    cam.getTracks?.().forEach((t: MediaStreamTrack) => t.stop());
+    cam.inputStream?.getTracks?.().forEach((t: MediaStreamTrack) => t.stop());
+  };
 }
 
 class WebexSession implements Session, HostControls {
@@ -314,17 +383,8 @@ class WebexSession implements Session, HostControls {
   }
 
   private async applyBackgroundNow(cam: Any): Promise<void> {
-    const look = currentLook();
-    const effect = cam.getEffectByKind?.(BACKGROUND_EFFECT_KIND) as BackgroundEffect | undefined;
     try {
-      if (!look) {
-        if (effect) await cam.disposeEffects();
-        return;
-      }
-      if (effect) { effect.setLook(look); return; }
-      const next = new BackgroundEffect(look, reportBackgroundError);
-      await cam.addEffect(next);
-      await next.enable();
+      await setBackgroundEffect(this.webex, cam, currentLook());
     } catch (e) {
       reportBackgroundMissing(e);
     }
@@ -340,16 +400,8 @@ class WebexSession implements Session, HostControls {
   }
 
   /** Opens a camera stream. A device that is gone falls back to the system default. */
-  private async openCam(deviceId: string | null): Promise<Any> {
-    const helpers = this.webex.meetings.mediaHelpers;
-    const base = { width: 640, height: 480 };
-    if (!deviceId) return helpers.createCameraStream(base);
-    try {
-      return await helpers.createCameraStream({ ...base, deviceId: { exact: deviceId } });
-    } catch (e) {
-      if ((e as { name?: string })?.name === "NotAllowedError") throw e;
-      return helpers.createCameraStream(base);
-    }
+  private openCam(deviceId: string | null): Promise<Any> {
+    return openCamera(this.webex, deviceId);
   }
 
   /** Swaps the microphone or camera stream during a call and stops the old stream. */
@@ -528,7 +580,7 @@ function createDeviceOnlyAdapter(): Any {
   // The SDK treats only its own NotFoundError as a missing key. The real adapter makes one.
   let notFound: Promise<new (m: string) => Error> | null = null;
   const notFoundClass = () => {
-    notFound ??= real.bind("RustexProbe", { logger: { info() {}, debug() {} } })
+    notFound ??= real.bind("RustyexProbe", { logger: { info() {}, debug() {} } })
       .then((b: Any) => b.get("none"))
       .then(() => Error, (e: Any) => e.constructor);
     return notFound as Promise<new (m: string) => Error>;

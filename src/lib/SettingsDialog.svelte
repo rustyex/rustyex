@@ -8,6 +8,7 @@
   import { openExternal } from "./util";
   import { settingsNav, type SettingsTab } from "./settingsTabs.svelte";
   import BackgroundPicker from "./calls/background/BackgroundPicker.svelte";
+  import { SDK_DOCS_URL, inAppCallsAvailable } from "./calls/availability";
 
   // fontSize and zoom are extra settings keys. A null font size follows the density.
   const ext = $derived(app.settings as typeof app.settings & { fontSize?: number | null; zoom?: number; giphyApiKey?: string | null });
@@ -134,20 +135,26 @@
             {#each devices.outputs as d (d.id)}<option value={d.id}>{d.name}</option>{/each}
           </select>
         </div>
-        <small class="muted">rustex uses the macOS default devices. This changes them for all apps.</small>
+        <small class="muted">rustyex uses the macOS default devices. This changes them for all apps.</small>
+            {#if inAppCallsAvailable()}
             <div class="bgset">
               <span class="bglabel">Video background</span>
               <BackgroundPicker />
-              <small class="muted">Used in every call. The effect runs on this Mac.</small>
+              <small class="muted">Used in every call. The Webex SDK effect loads its model from Cisco.</small>
             </div>
+            {/if}
 
         {/if}
         {#if settingsNav.tab === "meetings"}
         <label class="check">
-          <input type="checkbox" checked={app.settings.inAppCalls} onchange={(e) => updateSettings({ inAppCalls: e.currentTarget.checked })} />
+          <input type="checkbox" checked={inAppCallsAvailable() && app.settings.inAppCalls} disabled={!inAppCallsAvailable()} onchange={(e) => updateSettings({ inAppCalls: e.currentTarget.checked })} />
           <span>
-            Join meetings in rustex
-            <small class="muted">Calls and meetings open inside the app. When this is off, they open in the browser.</small>
+            Join meetings in rustyex
+            {#if inAppCallsAvailable()}
+              <small class="muted">Calls and meetings open inside the app. When this is off, they open in the Webex app.</small>
+            {:else}
+              <small class="muted">Needs the Webex SDK. Calls and meetings open in the Webex app. <a href={SDK_DOCS_URL} onclick={(e) => { e.preventDefault(); void openExternal(SDK_DOCS_URL); }}>How to install the SDK</a></small>
+            {/if}
           </span>
         </label>
         {/if}

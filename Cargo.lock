@@ -3442,68 +3442,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "rustex-app"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "chrono",
- "dirs 6.0.0",
- "getrandom 0.3.4",
- "reqwest 0.12.28",
- "rustex-core",
- "rustex-transcribe",
- "serde",
- "serde_json",
- "sha2",
- "tauri",
- "tauri-build",
- "tauri-plugin-notification",
- "tauri-plugin-opener",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "webex-api",
- "wiremock",
-]
-
-[[package]]
-name = "rustex-core"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "dirs 6.0.0",
- "keyring",
- "rusqlite",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "toml 0.9.12+spec-1.1.0",
- "tracing",
- "webex-api",
- "wiremock",
-]
-
-[[package]]
-name = "rustex-transcribe"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "futures-util",
- "hound",
- "ort",
- "reqwest 0.12.28",
- "serde",
- "serde_json",
- "sha2",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
- "transcribe-rs",
- "wiremock",
-]
-
-[[package]]
 name = "rustfft"
 version = "6.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3570,6 +3508,68 @@ name = "rustversion"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
+
+[[package]]
+name = "rustyex-app"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "chrono",
+ "dirs 6.0.0",
+ "getrandom 0.3.4",
+ "reqwest 0.12.28",
+ "rustyex-core",
+ "rustyex-transcribe",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-notification",
+ "tauri-plugin-opener",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "webex-api",
+ "wiremock",
+]
+
+[[package]]
+name = "rustyex-core"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "dirs 6.0.0",
+ "keyring",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "toml 0.9.12+spec-1.1.0",
+ "tracing",
+ "webex-api",
+ "wiremock",
+]
+
+[[package]]
+name = "rustyex-transcribe"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "futures-util",
+ "hound",
+ "ort",
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "transcribe-rs",
+ "wiremock",
+]
 
 [[package]]
 name = "ryu"

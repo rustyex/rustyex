@@ -3,7 +3,7 @@
 use super::{CmdResult, engine, err};
 use crate::state::AppState;
 use base64::Engine as _;
-use rustex_core::{Engine, FileHit, FileInfo};
+use rustyex_core::{Engine, FileHit, FileInfo};
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
@@ -400,7 +400,7 @@ mod tests {
     use super::*;
 
     fn temp_dir(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("rustex-cmd-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("rustyex-cmd-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir

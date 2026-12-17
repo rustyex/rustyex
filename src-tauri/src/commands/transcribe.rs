@@ -6,7 +6,7 @@ use super::{CmdResult, engine, err};
 use crate::state::AppState;
 use base64::Engine as _;
 use chrono::{DateTime, FixedOffset, Local};
-use rustex_transcribe::{
+use rustyex_transcribe::{
     Engine as SpeechEngine, Line, ModelManager, ModelSpec, ModelStatus, ParakeetEngine,
     SegmenterConfig, Session, SessionEvent, Source, markdown,
 };
@@ -112,7 +112,7 @@ pub async fn transcribe_model_download(
     let res = async {
         let m = manager(&app)?;
         let client = reqwest::Client::builder()
-            .user_agent("rustex")
+            .user_agent("rustyex")
             .build()
             .map_err(err)?;
         m.download(&client, &state.cancel, |p| {
@@ -199,7 +199,7 @@ pub fn transcribe_push(
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(pcm_base64.trim())
         .map_err(err)?;
-    let pcm = rustex_transcribe::pcm_from_le_bytes(&bytes);
+    let pcm = rustyex_transcribe::pcm_from_le_bytes(&bytes);
     let active = state.active.lock().map_err(err)?;
     match active.as_ref() {
         Some(a) if a.id == session_id => {
@@ -409,7 +409,7 @@ mod tests {
 
     fn temp() -> PathBuf {
         let d = std::env::temp_dir().join(format!(
-            "rustex-transcripts-{}-{}",
+            "rustyex-transcripts-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -457,7 +457,7 @@ mod tests {
     #[test]
     fn list_of_a_missing_folder_is_empty() {
         assert!(
-            list(Path::new("/nonexistent/rustex/transcripts"))
+            list(Path::new("/nonexistent/rustyex/transcripts"))
                 .unwrap()
                 .is_empty()
         );

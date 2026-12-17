@@ -2,9 +2,9 @@
 
 use super::{CmdResult, engine, err};
 use chrono::DateTime;
-use rustex_core::CoreEvent;
-use rustex_core::settings::Settings;
-use rustex_core::store::SavedView;
+use rustyex_core::CoreEvent;
+use rustyex_core::settings::Settings;
+use rustyex_core::store::SavedView;
 use tauri::{AppHandle, State};
 use tauri_plugin_notification::NotificationExt;
 

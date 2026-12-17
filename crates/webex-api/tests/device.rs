@@ -9,8 +9,8 @@ fn device(server: &MockServer, id: &str) -> serde_json::Value {
     json!({
         "url": format!("{}/wdm/devices/{id}", server.uri()),
         "webSocketUrl": format!("ws://127.0.0.1:1/{id}"),
-        "name": "rustex",
-        "model": "rustex",
+        "name": "rustyex",
+        "model": "rustyex",
     })
 }
 
@@ -101,7 +101,7 @@ async fn ignores_a_stored_url_on_an_unknown_host() {
 }
 
 #[tokio::test]
-async fn deletes_old_rustex_devices_on_403_and_retries_once() {
+async fn deletes_old_rustyex_devices_on_403_and_retries_once() {
     let server = MockServer::start().await;
     // The first POST fails, the second one works.
     Mock::given(method("POST"))
@@ -121,15 +121,16 @@ async fn deletes_old_rustex_devices_on_403_and_retries_once() {
     Mock::given(method("GET"))
         .and(path("/wdm/devices"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({"devices": [
-            {"name": "rustex", "model": "rustex", "url": u("a")},
-            {"name": "rustex", "model": "rustex", "url": u("b")},
+            {"name": "rustyex", "model": "rustyex", "url": u("a")},
+            {"name": "rustyex", "model": "rustyex", "url": u("b")},
             {"name": "browser", "model": "web-js-sdk", "url": u("sdk")},
-            {"name": "rustex", "model": "other", "url": u("other")},
+            {"name": "rustyex", "model": "other", "url": u("other")},
+            {"name": "rustex", "model": "rustex", "url": u("legacy")},
         ]})))
         .expect(1)
         .mount(&server)
         .await;
-    for id in ["a", "b"] {
+    for id in ["a", "b", "legacy"] {
         Mock::given(method("DELETE"))
             .and(path(format!("/wdm/devices/{id}")))
             .respond_with(ResponseTemplate::new(204))
@@ -169,7 +170,7 @@ async fn keeps_the_stored_device_when_it_cleans_up() {
     Mock::given(method("GET"))
         .and(path("/wdm/devices"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({"devices": [
-            {"name": "rustex", "model": "rustex", "url": stored.clone()},
+            {"name": "rustyex", "model": "rustyex", "url": stored.clone()},
         ]})))
         .mount(&server)
         .await;

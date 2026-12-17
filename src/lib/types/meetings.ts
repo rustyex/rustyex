@@ -1,4 +1,4 @@
-// Types of the meetings area. Mirrors the Rust views in crates/rustex-core/src/view/. Change both together.
+// Types of the meetings area. Mirrors the Rust views in crates/rustyex-core/src/view/. Change both together.
 
 export interface MeetingView {
   id: string; title: string; start: string; end: string; webLink: string;

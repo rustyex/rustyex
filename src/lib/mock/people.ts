@@ -3,6 +3,17 @@ import type { PersonProfile, PersonalRoom } from "../types";
 import type { PeopleApi } from "../api/people";
 import { ids, ME, DIRECTORY, PROFILE_EXTRA, presence, ME_STATUS, delay, clone } from "./core";
 
+/** Extra fields. The first demo person has all of them. */
+const MORE: Record<string, Partial<PersonProfile>> = {
+  "u-1": {
+    nickname: "Pri", sipAddresses: ["priya.nair@example.webex.com", "priya.nair@corp.example.com"], extension: "4101",
+    managerName: "Jonas Weber", managerId: "u-2", address: "Königstraße 1, 70173 Stuttgart, DE",
+    timezone: "Europe/Berlin", created: "2021-03-04T09:00:00.000Z", personType: "person",
+  },
+  "u-3": { timezone: "America/New_York", created: "2022-09-12T09:00:00.000Z", managerName: "Jonas Weber", managerId: "u-2" },
+  "u-4": { personType: "bot" },
+};
+
 export const peopleMock: PeopleApi = {
   searchPeople: async (query) => {
     const q = query.trim().toLowerCase();
@@ -22,6 +33,9 @@ export const peopleMock: PeopleApi = {
       title: extra?.title ?? null, department: extra?.department ?? null, phoneNumbers: extra?.phoneNumbers ?? [],
       lastActivity: extra?.lastActivity ?? null,
       personalRoomSip: sip, personalRoomLink: sip ? "https://example.webex.com/meet/" + sip.split("@")[0] : null,
+      nickname: null, sipAddresses: sip ? [sip] : [], extension: null, managerName: null, managerId: null,
+      address: null, timezone: null, created: null, personType: "person",
+      ...MORE[p.id],
     };
     return delay(clone(profile), 150);
   },

@@ -1,13 +1,15 @@
 <script lang="ts">
   import { slidePill } from "./pill";
   import { app, closeThread, loadOlder, openThread, loadMembers, statusOf, type Tab } from "./state.svelte";
-  import { callPerson, joinSpaceMeeting, shareContent } from "./calls/entry";
+  import { callPerson, callsExternal, joinSpaceMeeting, shareContent } from "./calls/entry";
   import { scheduleForRoom } from "./state/meetings.svelte";
   import Dropdown, { type MenuItem } from "./Dropdown.svelte";
   import { call } from "./calls/service.svelte";
   import type { RoomView } from "./types";
   import type { IconName } from "./Icon.svelte";
   import Avatar from "./Avatar.svelte";
+  import PersonLink from "./PersonLink.svelte";
+  import { refFromRoom } from "./personActions";
   import Icon from "./Icon.svelte";
   import MessageList from "./MessageList.svelte";
   import Composer from "./Composer.svelte";
@@ -64,9 +66,9 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <section class="pane" style:--list-top="var(--header-h)" style:--list-bottom="{dockH}px" aria-label="Conversation" ondragover={dragover} ondragleave={(e) => { if (e.currentTarget === e.target) dragFiles = false; }} ondrop={drop}>
   <header class="glass bar">
-    <span class="av"><Avatar name={room.title} id={room.id} src={room.avatar} square={!room.isDirect} size={36} status={room.isDirect ? statusOf(room.personId) : null} /></span>
+    <span class="av"><PersonLink person={room.isDirect ? refFromRoom(room) : null} kind="avatar"><Avatar name={room.title} id={room.id} src={room.avatar} square={!room.isDirect} size={36} status={room.isDirect ? statusOf(room.personId) : null} /></PersonLink></span>
     <div class="titles">
-      <h1>{room.title}</h1>
+      <h1><PersonLink person={room.isDirect ? refFromRoom(room) : null}>{room.title}</PersonLink></h1>
       {#if subtitle}<span class="team muted" title={subtitle}>{subtitle}</span>{/if}
     </div>
     <div class="tabs" role="tablist" aria-label="Room sections" use:slidePill>
@@ -82,7 +84,7 @@
         {#if room.isDirect}
           <button class="btn meet" onclick={() => callPerson(room, true)} disabled={inCall} title="Video call" aria-label="Video call"><Icon name="video" size={16} /><span class="ml">Video call</span></button>
         {:else}
-          <button class="btn meet" onclick={() => joinSpaceMeeting(room)} disabled={inCall} title="Join the meeting of this space in rustex" aria-label="Meet"><Icon name="video" size={16} /><span class="ml">Meet</span></button>
+          <button class="btn meet" onclick={() => joinSpaceMeeting(room)} disabled={inCall} title={callsExternal() ? "Open the meeting of this space in the Webex app" : "Join the meeting of this space in rustyex"} aria-label="Meet"><Icon name="video" size={16} /><span class="ml">Meet</span></button>
         {/if}
         <Dropdown items={meetItems} label="More meeting options" triggerClass="btn meet chev"><Icon name="chevron-down" size={14} /></Dropdown>
       </span>

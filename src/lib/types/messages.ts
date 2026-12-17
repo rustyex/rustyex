@@ -1,4 +1,4 @@
-// Types of the messages area. Mirrors the Rust views in crates/rustex-core/src/view/. Change both together.
+// Types of the messages area. Mirrors the Rust views in crates/rustyex-core/src/view/. Change both together.
 
 /** A person who replied in a thread. */
 export interface ReplyAuthor { id: string; name: string; avatar: string | null }

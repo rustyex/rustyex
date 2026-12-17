@@ -14,7 +14,7 @@ const model: ModelStatus = {
   present: flag === "ready",
   sizeBytes: SIZE,
   downloadedBytes: flag === "ready" ? SIZE : 0,
-  path: "~/Library/Application Support/dev.rustex.app/models/parakeet-tdt-0.6b-v3-int8",
+  path: "~/Library/Application Support/dev.rustyex.app/models/parakeet-tdt-0.6b-v3-int8",
 };
 
 const listeners = new Set<(e: TranscribeEvent) => void>();
@@ -55,7 +55,7 @@ function makeSaved(d: Date, title: string, roomId: string | null, n: number) {
   const name = stem(d, title) + ".md";
   const text = render(title, d, lines);
   return {
-    info: { name, title, started: d.toISOString(), roomId, lines: n, durationSeconds: n * 9, sizeBytes: text.length, path: "~/Library/Application Support/dev.rustex.app/transcripts/" + name },
+    info: { name, title, started: d.toISOString(), roomId, lines: n, durationSeconds: n * 9, sizeBytes: text.length, path: "~/Library/Application Support/dev.rustyex.app/transcripts/" + name },
     lines,
   };
 }
@@ -63,7 +63,7 @@ function makeSaved(d: Date, title: string, roomId: string | null, n: number) {
 function render(title: string, d: Date, lines: TranscriptLine[]): string {
   const two = (n: number) => String(n).padStart(2, "0");
   const clock = (t: Date) => two(t.getHours()) + ":" + two(t.getMinutes()) + ":" + two(t.getSeconds());
-  let s = "# " + title + "\n\nDate: " + d.toISOString().slice(0, 10) + " " + clock(d).slice(0, 5) + "\n\nTranscribed on this computer by rustex. The text may contain errors.\n\n";
+  let s = "# " + title + "\n\nDate: " + d.toISOString().slice(0, 10) + " " + clock(d).slice(0, 5) + "\n\nTranscribed on this computer by rustyex. The text may contain errors.\n\n";
   for (const l of lines) s += "- " + clock(new Date(d.getTime() + l.start * 1000)) + " **" + l.speaker + "**: " + l.text + "\n";
   return s;
 }
@@ -141,7 +141,7 @@ export const transcribeMock: TranscribeApi = {
     const info: TranscriptInfo = {
       name, title: s.title, started: s.started.toISOString(), roomId: s.roomId, lines: s.lines.length,
       durationSeconds: (Date.now() - s.started.getTime()) / 1000, sizeBytes: text.length,
-      path: "~/Library/Application Support/dev.rustex.app/transcripts/" + name,
+      path: "~/Library/Application Support/dev.rustyex.app/transcripts/" + name,
     };
     saved.unshift({ info, lines: s.lines });
     return delay(clone(info), 400);

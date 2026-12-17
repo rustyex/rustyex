@@ -1,5 +1,5 @@
-// Types of the saved area. Mirrors the Rust views in crates/rustex-core/src/view/. Change both together.
-// The Rust struct SavedView is in crates/rustex-core/src/store/saved.rs.
+// Types of the saved area. Mirrors the Rust views in crates/rustyex-core/src/view/. Change both together.
+// The Rust struct SavedView is in crates/rustyex-core/src/store/saved.rs.
 
 /** "flag" syncs with Webex when the bridge is on. "reminder" and "later" stay on this computer. */
 export type SavedKind = "flag" | "reminder" | "later";

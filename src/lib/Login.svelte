@@ -64,7 +64,7 @@
 
 <main class="login">
   <form onsubmit={submit}>
-    <h1>rustex</h1>
+    <h1>rustyex</h1>
     <p class="muted">An open source Webex chat client.</p>
 
     {#if hasClientId}
@@ -103,13 +103,13 @@
             {#each REDIRECTS as r (r)}<code class="copy"><span>{r}</span><button class="link" type="button" onclick={() => copy(r)}>Copy</button></code>{/each}
           </li>
           <li>Select these scopes. <code class="copy"><span>{SCOPES}</span><button class="link" type="button" onclick={() => copy(SCOPES)}>Copy</button></code></li>
-          <li>Paste the client ID here. Leave the secret empty first. rustex logs in with PKCE, so it may not need one.</li>
+          <li>Paste the client ID here. Leave the secret empty first. rustyex logs in with PKCE, so it may not need one.</li>
         </ol>
         <label for="cid">Client ID</label>
         <input id="cid" autocomplete="off" spellcheck="false" bind:value={clientId} />
         <label for="csec">Client secret, optional</label>
         <input id="csec" type="password" autocomplete="off" spellcheck="false" bind:value={clientSecret} placeholder="Only when Webex asks for it" />
-        <p class="help">rustex keeps the secret in its settings file on this Mac.</p>
+        <p class="help">rustyex keeps the secret in its settings file on this Mac.</p>
         {#if setupError}<p class="error" role="alert">{setupError}</p>{/if}
         <button class="btn primary" type="submit">Save</button>
       </form>

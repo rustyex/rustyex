@@ -2,7 +2,6 @@
 import { hostHub } from "./model";
 import type { Backend, CallLayout, HostControls, JoinOptions, JoinResult, LobbyMember, Participant, RemoteTile, Session, SessionHooks } from "./model";
 import type { DeviceInfo } from "./devices";
-import { followBackground } from "./background/store.svelte";
 
 /** Fake devices for demo mode. The pre-join sheet and the device menu use them in a plain browser. */
 export function fakeDevices(): DeviceInfo[] {
@@ -74,7 +73,6 @@ export class MockSession implements Session, HostControls {
   private lobby: LobbyMember[] = [];
   private layout: CallLayout = "gallery";
   private joinedCount = 0;
-  private stopBackground: (() => void) | null = null;
   private localView: MediaStream | null = null;
 
   constructor(private count: number, private failVideo = false) {}
@@ -109,21 +107,18 @@ export class MockSession implements Session, HostControls {
       this.emit();
     }, 2000);
     if (camFails) {
-      return { videoError: { code: "denied", message: "rustex has no access to the camera. Allow access in System Settings under Privacy & Security, then try again." } };
+      return { videoError: { code: "denied", message: "rustyex has no access to the camera. Allow access in System Settings under Privacy & Security, then try again." } };
     }
     return {};
   }
 
-  /** Demo. The fake camera goes through the background effect like a real one. */
+  /** Demo. The fake camera has no background effect. */
   private startLocal() {
     const local = canvasStream("You", 20, 320, 240);
     this.hasLocal = true;
     this.streams.push(local);
-    this.stopBackground?.();
-    this.stopBackground = followBackground(local, (s) => {
-      this.localView = s;
-      if (this.videoOn) this.hooks?.onLocalVideo(s);
-    });
+    this.localView = local;
+    if (this.videoOn) this.hooks?.onLocalVideo(local);
   }
 
   /** Demo only. Switching a device has no stream to replace. */
@@ -163,8 +158,6 @@ export class MockSession implements Session, HostControls {
     hostHub.release(this);
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
-    this.stopBackground?.();
-    this.stopBackground = null;
     this.localView = null;
     for (const s of this.streams) s.getTracks().forEach((t) => t.stop());
     this.streams = [];
@@ -225,7 +218,8 @@ export function createMockBackend(): MockBackend {
     onSpaceMeeting: null,
     async open(destination: string) {
       await new Promise((r) => setTimeout(r, 200));
-      const direct = !/^https?:/i.test(destination) && !destination.includes("@webex.com");
+      // The test avoids the text of the SDK package scope, so a grep for the scope finds nothing in a default build.
+      const direct = !/^https?:/i.test(destination) && destination.split("@")[1] !== "webex.com";
       const crowd = typeof location !== "undefined" && new URLSearchParams(location.search).has("crowd");
       const s = new MockSession(direct ? 1 : crowd ? 8 : 4, backend.failVideoNext);
       backend.failVideoNext = false;

@@ -1,0 +1,173 @@
+//! User settings in a TOML file in the config dir, for example
+//! ~/Library/Application Support/rustyex/settings.toml.
+
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Settings {
+    /// "system", "light" or "dark", or the name of a custom theme.
+    pub theme: String,
+    /// Color theme: "copper", "soft", "midnight" or "catppuccin".
+    pub palette: String,
+    /// "comfortable" or "compact".
+    pub density: String,
+    pub send_on_enter: bool,
+    /// OAuth integration client id from developer.webex.com. Optional.
+    pub oauth_client_id: Option<String>,
+    /// OAuth client secret on its way in from the UI. The app moves it to the credential store and
+    /// never writes it to this file. See src-tauri/src/commands/settings.rs.
+    pub oauth_client_secret: Option<String>,
+    /// Extended Webex features through the read bridge. On by default.
+    pub bridge: bool,
+    /// Show desktop notifications for new messages in rooms that are not muted.
+    pub notifications: bool,
+    /// Join meetings and calls inside rustyex. When false, every entry point opens the browser.
+    pub in_app_calls: bool,
+    /// Also show thread replies in the main timeline.
+    pub show_thread_replies: bool,
+    /// Messages of one author closer together than this many minutes share one header.
+    /// 0 means always. Then only another author starts a new group.
+    pub group_minutes: u32,
+    /// Clock format. "system" follows the OS locale. "12h" or "24h" force one.
+    pub time_format: String,
+    /// Last microphone, camera and speaker. None means the system default.
+    pub mic_device_id: Option<String>,
+    pub camera_device_id: Option<String>,
+    pub speaker_device_id: Option<String>,
+    /// Base text size in px. Used by the text size setting.
+    pub font_size: u32,
+    /// Webview zoom factor. 1.0 is 100 percent.
+    pub zoom: f64,
+    /// Video background in calls. "none", "blur", "image:<id>" for a built-in image, or "custom".
+    /// The custom image itself stays in the webview storage.
+    pub video_background: String,
+    /// GIPHY API key for the GIF tab of the emoji picker. None turns the tab off.
+    pub giphy_api_key: Option<String>,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            theme: "system".into(),
+            palette: "copper".into(),
+            density: "comfortable".into(),
+            send_on_enter: true,
+            oauth_client_id: None,
+            oauth_client_secret: None,
+            bridge: true,
+            notifications: true,
+            in_app_calls: true,
+            show_thread_replies: false,
+            group_minutes: 5,
+            time_format: "system".into(),
+            mic_device_id: None,
+            camera_device_id: None,
+            speaker_device_id: None,
+            font_size: 14,
+            zoom: 1.0,
+            video_background: "none".into(),
+            giphy_api_key: None,
+        }
+    }
+}
+
+impl Settings {
+    /// Path of the settings file in the user config dir.
+    pub fn path() -> crate::Result<PathBuf> {
+        let dir = dirs::config_dir()
+            .ok_or_else(|| crate::Error::Settings("no config directory on this system".into()))?;
+        Ok(dir.join("rustyex").join("settings.toml"))
+    }
+
+    /// Loads the settings. A missing file returns the defaults.
+    pub fn load() -> crate::Result<Self> {
+        Self::load_from(&Self::path()?)
+    }
+
+    pub fn save(&self) -> crate::Result<()> {
+        self.save_to(&Self::path()?)
+    }
+
+    pub fn load_from(path: &Path) -> crate::Result<Self> {
+        match std::fs::read_to_string(path) {
+            Ok(text) => toml::from_str(&text).map_err(|e| crate::Error::Settings(e.to_string())),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
+            Err(e) => Err(e.into()),
+        }
+    }
+
+    pub fn save_to(&self, path: &Path) -> crate::Result<()> {
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        let text =
+            toml::to_string_pretty(self).map_err(|e| crate::Error::Settings(e.to_string()))?;
+        std::fs::write(path, text)?;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_path(name: &str) -> PathBuf {
+        std::env::temp_dir()
+            .join(format!("rustyex-test-{}-{name}", std::process::id()))
+            .join("settings.toml")
+    }
+
+    #[test]
+    fn missing_file_gives_defaults() {
+        let p = temp_path("missing");
+        assert_eq!(Settings::load_from(&p).unwrap(), Settings::default());
+    }
+
+    #[test]
+    fn roundtrip_and_partial_file() {
+        let p = temp_path("roundtrip");
+        let s = Settings {
+            theme: "dark".into(),
+            send_on_enter: false,
+            oauth_client_id: Some("abc".into()),
+            oauth_client_secret: Some("sec".into()),
+            bridge: false,
+            notifications: false,
+            ..Settings::default()
+        };
+        s.save_to(&p).unwrap();
+        assert_eq!(Settings::load_from(&p).unwrap(), s);
+        std::fs::write(&p, "theme = \"light\"\n").unwrap();
+        let loaded = Settings::load_from(&p).unwrap();
+        assert_eq!(loaded.theme, "light");
+        assert!(loaded.send_on_enter);
+        assert!(loaded.notifications);
+        assert!(loaded.in_app_calls);
+        assert!(!loaded.show_thread_replies);
+        assert_eq!(loaded.group_minutes, 5);
+        assert_eq!(loaded.mic_device_id, None);
+        assert_eq!(loaded.font_size, 14);
+        assert!(loaded.bridge);
+        assert_eq!(loaded.oauth_client_secret, None);
+        assert_eq!(loaded.zoom, 1.0);
+        assert_eq!(loaded.video_background, "none");
+        assert_eq!(loaded.giphy_api_key, None);
+        let dev = Settings {
+            mic_device_id: Some("mic1".into()),
+            camera_device_id: Some("cam1".into()),
+            speaker_device_id: Some("spk1".into()),
+            font_size: 16,
+            zoom: 1.25,
+            video_background: "image:dusk".into(),
+            giphy_api_key: Some("key".into()),
+            ..Settings::default()
+        };
+        dev.save_to(&p).unwrap();
+        assert_eq!(Settings::load_from(&p).unwrap(), dev);
+        std::fs::write(&p, "theme = [").unwrap();
+        assert!(Settings::load_from(&p).is_err());
+        let _ = std::fs::remove_dir_all(p.parent().unwrap());
+    }
+}

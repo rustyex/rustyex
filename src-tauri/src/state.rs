@@ -1,4 +1,4 @@
-use rustex_core::{Engine, FileInfo, Store};
+use rustyex_core::{Engine, FileInfo, Store};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use tokio::sync::RwLock;

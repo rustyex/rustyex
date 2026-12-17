@@ -2,7 +2,7 @@
 
 use super::{CmdResult, engine, err};
 use crate::state::AppState;
-use rustex_core::{ReactionSummary, ReactionView, SeenView};
+use rustyex_core::{ReactionSummary, ReactionView, SeenView};
 use tauri::State;
 
 /// Replaces the reactions of one message.

@@ -1,4 +1,4 @@
-// Types of the transcribe area. Mirrors crates/rustex-transcribe and src-tauri/src/commands/transcribe.rs. Change both together.
+// Types of the transcribe area. Mirrors crates/rustyex-transcribe and src-tauri/src/commands/transcribe.rs. Change both together.
 
 /** "me" is the local microphone. "remote" is the audio of the other participants. */
 export type TranscribeSource = "me" | "remote";

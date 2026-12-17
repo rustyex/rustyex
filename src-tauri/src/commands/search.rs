@@ -2,7 +2,7 @@
 
 use super::{CmdResult, engine, err};
 use crate::state::AppState;
-use rustex_core::{FileHit, IndexStatus, SearchFilters, SearchHit};
+use rustyex_core::{FileHit, IndexStatus, SearchFilters, SearchHit};
 use tauri::State;
 
 const MESSAGE_LIMIT: u32 = 100;

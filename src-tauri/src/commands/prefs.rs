@@ -2,7 +2,7 @@
 
 use super::{CmdResult, engine, err};
 use crate::state::AppState;
-use rustex_core::RoomPrefs;
+use rustyex_core::RoomPrefs;
 use tauri::State;
 
 /// Local prefs of one space, with its notification level.

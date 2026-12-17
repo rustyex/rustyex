@@ -21,6 +21,7 @@ import { settingsMock } from "./settings";
 import { syncMock } from "./sync";
 import { audioMock } from "./audio";
 import { transcribeMock } from "./transcribe";
+import { sdkMock } from "./sdk";
 
 export const mockApi: Api = {
   ...sessionMock,
@@ -44,6 +45,7 @@ export const mockApi: Api = {
   ...syncMock,
   ...audioMock,
   ...transcribeMock,
+  ...sdkMock,
 };
 
 export { mockOnCoreEvent } from "./events";

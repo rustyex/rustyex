@@ -1,10 +1,11 @@
 /// <reference types="vitest/config" />
 import { createLogger, defineConfig } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
+import { fileURLToPath } from "node:url";
 import { nodePolyfills } from "vite-plugin-node-polyfills";
 
 // The Webex SDK pulls in Node-only packages. The SDK build itself maps "crypto" and "fs" to false
-// for browsers. These warnings come from those packages and not from rustex code.
+// for browsers. These warnings come from those packages and not from rustyex code.
 const logger = createLogger();
 const warn = logger.warn;
 logger.warn = (msg, options) => {
@@ -12,7 +13,16 @@ logger.warn = (msg, options) => {
   warn(msg, options);
 };
 
+// The Webex SDK is optional. RUSTYEX_SDK=bundled keeps it in the bundle. A default build maps
+// "virtual:rustyex-sdk" to a stub, so no SDK code reaches dist. See docs/SDK.md.
+const sdkBundled = process.env.RUSTYEX_SDK === "bundled";
+const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
+
 export default defineConfig({
+  define: { __RUSTYEX_SDK__: JSON.stringify(sdkBundled) },
+  resolve: {
+    alias: { "virtual:rustyex-sdk": here(sdkBundled ? "./src/lib/calls/sdk.ts" : "./src/lib/calls/sdkAbsent.ts") },
+  },
   plugins: [
     svelte(),
     // The SDK needs these Node modules at runtime. "util" is the one a plain build lacked.
@@ -23,10 +33,10 @@ export default defineConfig({
   ],
   customLogger: logger,
   // Pre-bundle the SDK at startup. Without this, the dev server finds it on the first call and reloads the page.
-  optimizeDeps: { include: ["webex"] },
+  optimizeDeps: { include: sdkBundled ? ["webex"] : [] },
   build: {
     // The SDK is one chunk of about 5.9 MB. It loads with import() when the app starts the call engine.
-    chunkSizeWarningLimit: 6200,
+    chunkSizeWarningLimit: sdkBundled ? 6200 : 500,
     rolldownOptions: {
       onLog(level, log, handler) {
         const where = log.id ?? log.loc?.file ?? "";

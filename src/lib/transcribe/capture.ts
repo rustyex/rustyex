@@ -35,7 +35,7 @@ export async function capturePcm(stream: MediaStream, onChunk: (pcm: Int16Array)
   const down = new Downsampler(ctx.sampleRate, TARGET_RATE);
   const chunker = new PcmChunker(size, onChunk);
   const src = ctx.createMediaStreamSource(stream);
-  const node = new AudioWorkletNode(ctx, "rustex-pcm-tap", { numberOfInputs: 1, numberOfOutputs: 1, channelCountMode: "explicit", channelCount: 2 });
+  const node = new AudioWorkletNode(ctx, "rustyex-pcm-tap", { numberOfInputs: 1, numberOfOutputs: 1, channelCountMode: "explicit", channelCount: 2 });
   // WebKit runs a node only when it leads to the destination. A muted gain keeps it running without sound.
   const mute = ctx.createGain();
   mute.gain.value = 0;

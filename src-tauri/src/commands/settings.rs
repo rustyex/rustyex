@@ -4,7 +4,7 @@
 //! keychain in release builds. The webview only sees SECRET_SAVED when a secret exists.
 
 use super::{CmdResult, err};
-use rustex_core::{auth, settings::Settings};
+use rustyex_core::{auth, settings::Settings};
 
 /// Stands in for the client secret in the webview. Saving it back changes nothing.
 pub const SECRET_SAVED: &str = "saved-in-keychain";

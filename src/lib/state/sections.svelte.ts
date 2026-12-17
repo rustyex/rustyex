@@ -65,5 +65,5 @@ export function folderNames(): string[] {
 
 export function toggleSection(key: string) {
   app.collapsed[key] = !app.collapsed[key];
-  try { localStorage.setItem("rustex.collapsed", JSON.stringify(app.collapsed)); } catch { /* ignore */ }
+  try { localStorage.setItem("rustyex.collapsed", JSON.stringify(app.collapsed)); } catch { /* ignore */ }
 }

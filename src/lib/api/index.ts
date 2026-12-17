@@ -21,6 +21,7 @@ import { settingsApi } from "./settings";
 import { syncApi } from "./sync";
 import { audioApi } from "./audio";
 import { transcribeApi } from "./transcribe";
+import { sdkApi } from "./sdk";
 import { mockApi } from "../mock";
 import { isTauri } from "./tauri";
 
@@ -46,6 +47,7 @@ const real = {
   ...syncApi,
   ...audioApi,
   ...transcribeApi,
+  ...sdkApi,
 };
 
 export type Api = typeof real;

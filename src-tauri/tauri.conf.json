@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "rustex",
+  "productName": "rustyex",
   "version": "0.1.0",
-  "identifier": "dev.rustex.app",
+  "identifier": "dev.rustyex.app",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "rustex",
+        "title": "rustyex",
         "width": 1280,
         "height": 820,
         "minWidth": 720,
@@ -20,7 +20,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: asset: http://asset.localhost; media-src 'self' blob: mediastream: data:; font-src 'self' data:; worker-src 'self' blob:; child-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost https: wss: blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'",
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://models.intelligence.webex.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: asset: http://asset.localhost; media-src 'self' blob: mediastream: data:; font-src 'self' data:; worker-src 'self' blob: https://models.intelligence.webex.com; child-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost https: wss: blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'",
       "devCsp": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: asset: http://asset.localhost; media-src 'self' blob: mediastream: data:; font-src 'self' data:; worker-src 'self' blob:; child-src 'self' blob:; connect-src 'self' http://localhost:1420 ws://localhost:1420 ipc: http://ipc.localhost https: wss: blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'"
     }
   },

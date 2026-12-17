@@ -2,7 +2,8 @@
   import { tick, untrack } from "svelte";
   import { api } from "./api";
   import { app, jumpToMessage, notify } from "./state.svelte";
-  import { messagePerson, refFromPerson } from "./personActions";
+  import { messagePerson, refFromMessage, refFromPerson } from "./personActions";
+  import PersonLink from "./PersonLink.svelte";
   import { createPeopleSearch, PEOPLE_MIN_CHARS } from "./peopleSearch.svelte";
   import type { FileHit, IndexStatus, PersonView, SearchFilters, SearchHit } from "./types";
   import { errText, formatBytes, formatDay, formatTime, plainText } from "./util";
@@ -211,7 +212,7 @@
           {@const i = people.length + j}
           <li id="hit-{i}" role="option" aria-selected={i === active}>
             <button class:active={i === active} onclick={() => open(hit)} onpointermove={() => (active = i)} tabindex="-1">
-              <span class="meta"><strong>{hit.roomTitle}</strong> <span class="muted">{hit.message.authorName}, {formatDay(hit.message.created)} {formatTime(hit.message.created)}</span></span>
+              <span class="meta"><strong>{hit.roomTitle}</strong> <span class="muted"><PersonLink person={refFromMessage(hit.message)}>{hit.message.authorName}</PersonLink>, {formatDay(hit.message.created)} {formatTime(hit.message.created)}</span></span>
               <span class="snip">{plainText(hit.snippet)}</span>
             </button>
           </li>

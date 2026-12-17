@@ -43,7 +43,7 @@ export function toCallError(e: unknown, phase: ErrorPhase): CallError {
   if (/NotAllowedError|PermissionDenied|SecurityError/i.test(name)) {
     return {
       code: "denied",
-      message: "rustex has no access to the camera or microphone. Allow access in System Settings under Privacy & Security, then try again.",
+      message: "rustyex has no access to the camera or microphone. Allow access in System Settings under Privacy & Security, then try again.",
       detail,
     };
   }
@@ -61,7 +61,7 @@ export function toCallError(e: unknown, phase: ErrorPhase): CallError {
     };
   }
   if (String(obj.code) === "30105" || /SpaceIDDeprecated/i.test(name + msg)) {
-    return { code: "join", message: "This space has no meeting address that rustex can join.", detail };
+    return { code: "join", message: "This space has no meeting address that rustyex can join.", detail };
   }
   if (/unsupported browser|browser.*(not|un)support|(not|un)support.*browser|RTCPeerConnection|user.?agent/i.test(msg)) {
     return {

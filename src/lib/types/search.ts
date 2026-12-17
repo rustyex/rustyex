@@ -1,4 +1,4 @@
-// Types of the search area. Mirrors the Rust views in crates/rustex-core/src/view/. Change both together.
+// Types of the search area. Mirrors the Rust views in crates/rustyex-core/src/view/. Change both together.
 import type { MessageView } from "./messages";
 
 export interface SearchHit { message: MessageView; roomTitle: string; snippet: string }

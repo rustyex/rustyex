@@ -3,7 +3,7 @@
 use super::{CmdResult, engine, err};
 use crate::notify::update_badge;
 use crate::state::AppState;
-use rustex_core::CoreEvent;
+use rustyex_core::CoreEvent;
 use tauri::{AppHandle, State};
 
 #[tauri::command]

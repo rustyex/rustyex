@@ -1,4 +1,4 @@
-// Types of the recordings area. Mirrors the Rust views in crates/rustex-core/src/view/. Change both together.
+// Types of the recordings area. Mirrors the Rust views in crates/rustyex-core/src/view/. Change both together.
 // RecordingView mirrors the struct in src-tauri/src/commands/recordings.rs.
 
 export interface RecordingView {
