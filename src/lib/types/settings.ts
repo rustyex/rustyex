@@ -17,6 +17,8 @@ export interface Settings {
   showThreadReplies: boolean;
   /** Messages of one author closer together than this many minutes share one header. 0 means always. */
   groupMinutes: number;
+  /** Optional OAuth scopes that the login asks for, for example "meeting:transcripts_read". Missing means none. */
+  oauthOptionalScopes?: string[];
   /** Seconds that a new text message waits in the outbox so that the user can undo. 0 turns it off. Missing means 5. */
   undoSendSeconds?: number;
   /** Clock format. "system" follows the OS locale. "12h" or "24h" force one. */

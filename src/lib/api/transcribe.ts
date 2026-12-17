@@ -2,7 +2,7 @@
 // Audio and text stay on this computer. Only transcriptShare sends a saved file to a space.
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { ModelStatus, TranscribeEvent, TranscribeSource, TranscriptInfo } from "../types";
+import type { ModelStatus, TranscribeEvent, TranscribeSource, TranscriptHit, TranscriptInfo } from "../types";
 import { pcmToBase64 } from "../transcribe/pcm";
 import { mockOnTranscribeEvent } from "../mock/transcribe";
 import { isTauri } from "./tauri";
@@ -27,6 +27,8 @@ export const transcribeApi = {
   transcriptRead: (name: string) => invoke<string>("transcript_read", { name }),
   /** Shows the file in Finder. */
   transcriptReveal: (name: string) => invoke<void>("transcript_reveal", { name }),
+  /** Searches the saved transcripts. Every word of the query must be in the line. */
+  transcriptSearch: (query: string, roomId: string | null = null) => invoke<TranscriptHit[]>("transcript_search", { query, roomId }),
   /** Sends the file to a space. Without roomId it goes to the space saved with the transcript. */
   transcriptShare: (name: string, roomId: string | null = null) => invoke<void>("transcript_share", { name, roomId }),
 };

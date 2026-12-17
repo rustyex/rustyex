@@ -28,7 +28,7 @@ Run `pnpm dev` and open http://localhost:1420/?demo in a browser to use fake dat
 - `calling` shows the Calling view with a mock backend. `calling=off` shows the app without a license.
 - `view=meetings`, `view=threads`, `view=saved` and `view=calling` open a view.
 - `week` opens the week calendar. `recordings` opens the recordings. `meetingForm` opens the schedule form.
-- `call=video` shows the call UI with fake streams. `call=transcribe` adds the transcript panel. `meetingToast` shows a meeting reminder.
+- `call=video` shows the call UI with fake streams. `call=transcribe` adds the transcript panel. `call=captions` shows the live captions. `notes=noscope` and `notes=empty` change the Webex transcript lists of the Recordings tab. `meetingToast` shows a meeting reminder.
 - `select=r-2` opens a space. `open=thread` opens a thread. `tab=people` opens the People tab.
 - `openMessage=r-1:m-3` scrolls to a message as a notification click does.
 - `colors=soft`, `colors=midnight` and `colors=catppuccin` pick a color theme.

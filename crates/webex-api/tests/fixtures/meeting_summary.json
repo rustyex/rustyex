@@ -1,0 +1,11 @@
+{
+  "id": "sum1",
+  "meetingId": "ser1_I_200",
+  "summary": "The team agreed to ship on Friday.",
+  "actionItems": [
+    "Ana sends the release notes.",
+    {
+      "text": "Ben books the review room."
+    }
+  ]
+}

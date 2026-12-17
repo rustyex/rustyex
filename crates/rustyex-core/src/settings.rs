@@ -63,6 +63,9 @@ pub struct Settings {
     /// System wide shortcut that brings the window to the front and opens the command palette.
     /// A Tauri accelerator such as "CommandOrControl+Shift+Space". Empty turns it off.
     pub global_hotkey: String,
+    /// Optional OAuth scopes that the login asks for besides the base scopes, for example
+    /// "meeting:transcripts_read". The integration must have them, or Webex rejects the login.
+    pub oauth_optional_scopes: Vec<String>,
 }
 
 impl Default for Settings {
@@ -95,6 +98,7 @@ impl Default for Settings {
             quiet_start: "22:00".into(),
             quiet_end: "07:00".into(),
             global_hotkey: "CommandOrControl+Shift+Space".into(),
+            oauth_optional_scopes: Vec::new(),
         }
     }
 }

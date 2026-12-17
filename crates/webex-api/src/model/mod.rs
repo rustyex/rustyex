@@ -7,6 +7,7 @@ mod people;
 mod recordings;
 mod rooms;
 mod teams;
+mod transcripts;
 
 pub use meetings::*;
 pub use memberships::*;
@@ -16,6 +17,7 @@ pub use people::*;
 pub use recordings::*;
 pub use rooms::*;
 pub use teams::*;
+pub use transcripts::*;
 
 use serde::Deserialize;
 

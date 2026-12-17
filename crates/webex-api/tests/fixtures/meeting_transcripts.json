@@ -1,0 +1,24 @@
+{
+  "items": [
+    {
+      "id": "tr-new",
+      "meetingId": "ser1_I_200",
+      "meetingTopic": "Weekly sync",
+      "scheduledMeetingId": "ser1_20261215T100000Z",
+      "meetingSeriesId": "ser1",
+      "hostUserId": "u1",
+      "startTime": "2026-12-15T10:00:00Z",
+      "duration": 1800,
+      "status": "available",
+      "vttDownloadLink": "https://webexapis.com/v1/meetingTranscripts/tr-new/download?format=vtt",
+      "txtDownloadLink": "https://webexapis.com/v1/meetingTranscripts/tr-new/download?format=txt"
+    },
+    {
+      "id": "tr-gone",
+      "meetingId": "ser1_I_100",
+      "meetingTopic": "Old sync",
+      "startTime": "2026-12-08T10:00:00Z",
+      "status": "deleted"
+    }
+  ]
+}

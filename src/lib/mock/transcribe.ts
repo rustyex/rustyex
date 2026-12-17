@@ -1,11 +1,11 @@
 // Mock of the transcribe commands for demo mode. Same shape as ../api/transcribe.ts.
 // ?demo&transcribe=ready and ?demo&call=transcribe start with the model on disk. Without them the model is missing.
 import type { TranscribeApi } from "../api/transcribe";
-import type { ModelStatus, TranscribeEvent, TranscriptInfo, TranscriptLine } from "../types";
+import type { ModelStatus, TranscribeEvent, TranscriptHit, TranscriptInfo, TranscriptLine } from "../types";
 import { delay, clone, PEOPLE, ME, rooms } from "./core";
 
 const query = typeof location !== "undefined" ? new URLSearchParams(location.search) : null;
-const flag = query?.get("call") === "transcribe" ? "ready" : (query?.get("transcribe") ?? null);
+const flag = query?.get("call") === "transcribe" || query?.get("call") === "captions" ? "ready" : (query?.get("transcribe") ?? null);
 
 const SIZE = 666_664_971;
 const model: ModelStatus = {
@@ -155,6 +155,23 @@ export const transcribeMock: TranscribeApi = {
   transcriptReveal: async (name) => {
     if (!saved.some((x) => x.info.name === name)) throw "the transcript does not exist";
     return delay(undefined, 80);
+  },
+  transcriptSearch: async (query, roomId = null) => {
+    const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+    if (terms.length === 0) return [];
+    const hits: TranscriptHit[] = [];
+    for (const s of saved) {
+      if (roomId && s.info.roomId !== roomId) continue;
+      const start = new Date(s.info.started).getTime();
+      s.lines.forEach((l, index) => {
+        const hay = (l.speaker + " " + l.text).toLowerCase();
+        if (!terms.every((t) => hay.includes(t))) return;
+        const at = new Date(start + l.start * 1000);
+        const two = (n: number) => String(n).padStart(2, "0");
+        hits.push({ name: s.info.name, title: s.info.title, started: s.info.started, roomId: s.info.roomId, line: index, time: two(at.getHours()) + ":" + two(at.getMinutes()) + ":" + two(at.getSeconds()), speaker: l.speaker, snippet: l.text.slice(0, 160) });
+      });
+    }
+    return delay(hits.slice(0, 50), 120);
   },
   transcriptShare: async (name, roomId) => {
     const s = saved.find((x) => x.info.name === name);

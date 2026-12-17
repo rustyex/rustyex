@@ -5,6 +5,7 @@
   import type { RecordingView } from "./types";
   import { errText, formatBytes, formatDay, formatTime } from "./util";
   import Icon from "./Icon.svelte";
+  import WebexNotes from "./WebexNotes.svelte";
 
   const RANGES = [
     { days: 30, label: "30 days" },
@@ -17,9 +18,17 @@
   let loading = $state(true);
   let error = $state("");
   let busy = $state<Record<string, "play" | "download" | undefined>>({});
+  // The range of the Webex transcripts. It follows the chips and the Refresh button.
+  let notesRange = $state(rangeFor(30));
   let gen = 0;
 
+  function rangeFor(d: number) {
+    const to = new Date();
+    return { from: new Date(to.getTime() - d * 86_400_000).toISOString(), to: to.toISOString() };
+  }
+
   async function load() {
+    notesRange = rangeFor(days);
     const mine = ++gen;
     loading = true;
     error = "";
@@ -101,9 +110,14 @@
       {/each}
     </ul>
   {/if}
+  <h2>Transcripts and summaries from Webex</h2>
+  <p class="muted small">Webex AI Assistant makes these when it was on in the meeting. They need optional scopes. See the login steps in the README.</p>
+  <WebexNotes from={notesRange.from} to={notesRange.to} />
 </div>
 
 <style>
+  h2 { margin: var(--s4) 0 0; font-size: 14px; font-weight: 650; }
+  .small { margin: 0; font-size: 12.5px; }
   .rec { display: flex; flex-direction: column; gap: var(--s3); }
   .bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
   .seg { display: flex; gap: var(--s1); }

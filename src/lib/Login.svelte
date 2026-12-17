@@ -14,9 +14,15 @@
   let setupError = $state("");
   const REDIRECTS = ["http://127.0.0.1:47821/callback", "http://127.0.0.1:47822/callback", "http://127.0.0.1:47823/callback"];
   const SCOPES = "spark:all spark:kms meeting:schedules_read meeting:schedules_write meeting:preferences_read meeting:recordings_read";
+  /** Optional scopes. Webex rejects a login that asks for a scope the integration lacks, so each one is off by default. */
+  const OPTIONAL = [
+    { scope: "meeting:transcripts_read", label: "Webex transcripts of past meetings" },
+    { scope: "meeting:summaries_read", label: "Webex AI summaries of past meetings" },
+  ];
+  let optional = $state<string[]>([]);
 
   onMount(() => {
-    api.getSettings().then((s) => { clientId = s.oauthClientId?.trim() ?? ""; hasClientId = !!clientId; }).catch(() => {});
+    api.getSettings().then((s) => { clientId = s.oauthClientId?.trim() ?? ""; hasClientId = !!clientId; optional = s.oauthOptionalScopes ?? []; }).catch(() => {});
   });
 
   /** Saves the client id and the optional secret of my own Webex integration. */
@@ -26,7 +32,7 @@
     try {
       const s = await api.getSettings();
       const secret = clientSecret.trim();
-      await api.saveSettings({ ...s, oauthClientId: clientId.trim() || null, oauthClientSecret: secret || s.oauthClientSecret || null });
+      await api.saveSettings({ ...s, oauthClientId: clientId.trim() || null, oauthClientSecret: secret || s.oauthClientSecret || null, oauthOptionalScopes: optional });
       clientSecret = "";
       hasClientId = !!clientId.trim();
       setupOpen = false;
@@ -103,6 +109,12 @@
             {#each REDIRECTS as r (r)}<code class="copy"><span>{r}</span><button class="link" type="button" onclick={() => copy(r)}>Copy</button></code>{/each}
           </li>
           <li>Select these scopes. <code class="copy"><span>{SCOPES}</span><button class="link" type="button" onclick={() => copy(SCOPES)}>Copy</button></code></li>
+          <li>Optional. Add these scopes to the integration, then tick them below.
+            {#each OPTIONAL as o (o.scope)}
+              <label class="opt"><input type="checkbox" checked={optional.includes(o.scope)} onchange={(e) => (optional = e.currentTarget.checked ? [...optional, o.scope] : optional.filter((x) => x !== o.scope))} /><code>{o.scope}</code> {o.label}</label>
+            {/each}
+            Log in again after you change them.
+          </li>
           <li>Paste the client ID here. Leave the secret empty first. rustyex logs in with PKCE, so it may not need one.</li>
         </ol>
         <label for="cid">Client ID</label>
@@ -127,6 +139,8 @@
   h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
   p { margin: 0 0 6px; }
   label { font-weight: 600; margin-top: 8px; }
+  label.opt { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-top: 4px; font-weight: 400; }
+  label.opt input { margin: 0; }
   .help { font-size: 12px; color: var(--fg-muted); }
   .help a { color: var(--accent); }
   .error { color: var(--danger); }

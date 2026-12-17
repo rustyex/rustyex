@@ -7,6 +7,9 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "camelCase")]
 pub struct Recording {
     pub id: String,
+    /// The meeting instance. Transcripts and summaries use the same id.
+    #[serde(default)]
+    pub meeting_id: Option<String>,
     #[serde(default)]
     pub topic: String,
     #[serde(default)]

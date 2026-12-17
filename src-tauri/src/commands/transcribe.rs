@@ -396,6 +396,72 @@ pub async fn transcript_share(
     Ok(())
 }
 
+/// One search result inside a saved transcript. Mirrors `TranscriptHit` in src/lib/types/transcribe.ts.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct TranscriptHit {
+    pub name: String,
+    pub title: String,
+    pub started: String,
+    pub room_id: Option<String>,
+    /// Position of the line in the transcript, counted from 0.
+    pub line: usize,
+    /// Clock time of the line as "HH:MM:SS".
+    pub time: String,
+    pub speaker: String,
+    pub snippet: String,
+}
+
+const HIT_LIMIT: usize = 50;
+const SNIPPET_CHARS: usize = 160;
+
+/// Searches the saved transcripts. Every word of the query must appear in a line.
+/// Newest transcripts come first. `room_id` limits the search to one space.
+#[tauri::command]
+pub fn transcript_search(
+    app: AppHandle,
+    query: String,
+    room_id: Option<String>,
+) -> CmdResult<Vec<TranscriptHit>> {
+    Ok(search_dir(
+        &transcripts_dir(&app)?,
+        &query,
+        room_id.as_deref(),
+        HIT_LIMIT,
+    ))
+}
+
+fn search_dir(dir: &Path, query: &str, room_id: Option<&str>, limit: usize) -> Vec<TranscriptHit> {
+    if query.trim().is_empty() {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for t in list(dir).unwrap_or_default() {
+        if room_id.is_some() && t.room_id.as_deref() != room_id {
+            continue;
+        }
+        let Ok(md) = std::fs::read_to_string(dir.join(&t.name)) else {
+            continue;
+        };
+        for l in markdown::search_lines(&md, query) {
+            out.push(TranscriptHit {
+                name: t.name.clone(),
+                title: t.title.clone(),
+                started: t.started.clone(),
+                room_id: t.room_id.clone(),
+                line: l.index,
+                time: l.time,
+                speaker: l.speaker,
+                snippet: l.text.chars().take(SNIPPET_CHARS).collect(),
+            });
+            if out.len() >= limit {
+                return out;
+            }
+        }
+    }
+    out
+}
+
 fn share_text(title: &str) -> String {
     format!(
         "Transcript of {}. It was made on my computer and may contain errors.",
@@ -473,6 +539,31 @@ mod tests {
         assert_eq!(v["kind"], "line");
         assert_eq!(v["sessionId"], "t1");
         assert_eq!(v["line"]["source"], "remote");
+    }
+
+    #[test]
+    fn search_finds_lines_and_filters_by_space() {
+        let dir = temp();
+        let started = DateTime::parse_from_rfc3339("2026-12-17T15:30:00+01:00").unwrap();
+        let meta = |room: Option<&str>| Meta {
+            title: "Weekly sync".into(),
+            started: started.to_rfc3339(),
+            room_id: room.map(str::to_string),
+            lines: 2,
+            duration_seconds: 60.0,
+        };
+        let lines = [line(1.0, "Hello team"), line(9.0, "Move the migration")];
+        save(&dir, started, &meta(Some("room-1")), &lines).unwrap();
+        let hits = search_dir(&dir, "MIGRATION", None, 10);
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].line, 1);
+        assert_eq!(hits[0].time, "15:30:09");
+        assert_eq!(hits[0].speaker, "Priya");
+        assert_eq!(search_dir(&dir, "migration", Some("room-2"), 10).len(), 0);
+        assert_eq!(search_dir(&dir, "migration", Some("room-1"), 10).len(), 1);
+        assert!(search_dir(&dir, "  ", None, 10).is_empty());
+        assert_eq!(search_dir(&dir, "priya", None, 1).len(), 1);
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

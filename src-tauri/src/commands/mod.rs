@@ -25,6 +25,7 @@ pub mod shell;
 pub mod sync;
 pub mod teams;
 pub mod transcribe;
+pub mod webex_notes;
 
 use crate::state::AppState;
 use rustyex_core::{Engine, Store};

@@ -16,11 +16,15 @@ export const callTx = $state({
   step: null as null | "download" | "consent",
   model: null as ModelStatus | null,
   panelOpen: false,
+  /** Live captions over the video. They read the lines of the running session. */
+  captions: false,
+  /** Set while the Captions button starts the session. The transcript panel stays closed then. */
+  captionsOnly: false,
   error: "",
 });
 
 /** Asks the transcripts list to open a file. MeetingsView and TranscriptsList read it. */
-export const transcriptsUi = $state({ openName: null as string | null });
+export const transcriptsUi = $state({ openName: null as string | null, /** The line to show first, counted from 0. */ openLine: null as number | null });
 
 let meeting = { title: "", roomId: null as string | null };
 let local: MediaStream | null = null;
@@ -91,7 +95,21 @@ export function modelDownloaded(status: ModelStatus) {
   callTx.step = status.present ? "consent" : null;
 }
 
-export function closeStep() { callTx.step = null; }
+export function closeStep() {
+  callTx.step = null;
+  // The user turned captions on but declined the model download or the consent.
+  if (callTx.captionsOnly && transcription.status === "idle") { callTx.captions = false; callTx.captionsOnly = false; }
+}
+
+/** The Captions button. Without a session it asks for consent first, like the Transcribe button. */
+export async function toggleCaptions() {
+  if (callTx.captions) { callTx.captions = false; callTx.captionsOnly = false; return; }
+  callTx.captions = true;
+  if (transcription.status === "idle") {
+    callTx.captionsOnly = true;
+    await requestTranscription();
+  }
+}
 
 /** The user checked the consent box and clicked Start. */
 export async function confirmConsent() {
@@ -104,16 +122,20 @@ async function beginTranscription() {
     await startTranscription(meeting.title || "Meeting", meeting.roomId);
   } catch (e) {
     notify("Could not start the transcription. " + errText(e));
+    callTx.captions = false;
+    callTx.captionsOnly = false;
     return;
   }
-  callTx.panelOpen = true;
+  callTx.panelOpen = !callTx.captionsOnly;
+  callTx.captionsOnly = false;
   await Promise.all([syncLocal(false), syncRemote(false)]);
 }
 
 /** Demo only. Starts at once with the mock, so the panel shows mock lines. */
-export async function demoTranscription(title: string) {
+export async function demoTranscription(title: string, captionsOnly = false) {
   if (isTauri) return;
   meeting = { title, roomId: meeting.roomId };
+  if (captionsOnly) { callTx.captions = true; callTx.captionsOnly = true; }
   await beginTranscription();
 }
 
@@ -134,6 +156,7 @@ export async function stopCallTranscription() {
     return;
   }
   callTx.panelOpen = false;
+  callTx.captions = false;
   if (!info) { notify("Nobody spoke, so no transcript was saved."); return; }
   const saved = info;
   const actions = [{ label: "Open transcript", run: () => openTranscript(saved.name) }];
@@ -148,10 +171,13 @@ export async function callEnded() {
   muted = false;
   callTx.step = null;
   callTx.error = "";
+  callTx.captions = false;
+  callTx.captionsOnly = false;
   await stopCallTranscription();
 }
 
-export function openTranscript(name: string) {
+export function openTranscript(name: string, line: number | null = null) {
+  transcriptsUi.openLine = line;
   transcriptsUi.openName = name;
   setView("meetings");
 }

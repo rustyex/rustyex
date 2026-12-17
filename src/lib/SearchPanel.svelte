@@ -5,7 +5,8 @@
   import { messagePerson, refFromMessage, refFromPerson } from "./personActions";
   import PersonLink from "./PersonLink.svelte";
   import { createPeopleSearch, PEOPLE_MIN_CHARS } from "./peopleSearch.svelte";
-  import type { FileHit, IndexStatus, PersonView, SearchFilters, SearchHit } from "./types";
+  import type { FileHit, IndexStatus, PersonView, SearchFilters, SearchHit, TranscriptHit } from "./types";
+  import { openTranscript } from "./transcribe/callTranscribe.svelte";
   import { errText, formatBytes, formatDay, formatTime, plainText } from "./util";
   import PersonResult from "./PersonResult.svelte";
 
@@ -19,6 +20,7 @@
   let editing = $state<Editing>(null);
   let hits = $state<SearchHit[]>([]);
   let files = $state<FileHit[]>([]);
+  let transcripts = $state<TranscriptHit[]>([]);
   let status = $state<IndexStatus | null>(null);
   let busy = $state(false);
   let searched = $state(false);
@@ -28,13 +30,14 @@
   let timer: ReturnType<typeof setTimeout> | undefined;
   const dir = createPeopleSearch();
 
-  type Entry = { kind: "person"; person: PersonView } | { kind: "hit"; hit: SearchHit } | { kind: "file"; file: FileHit };
+  type Entry = { kind: "person"; person: PersonView } | { kind: "hit"; hit: SearchHit } | { kind: "file"; file: FileHit } | { kind: "transcript"; hit: TranscriptHit };
   const filtersActive = $derived(!!(filters.from || filters.roomId || filters.after || filters.before || filters.hasFile || filters.mentionsMe));
   const people = $derived(filtersActive || TOKEN.test(query) ? [] : dir.results);
   const entries = $derived<Entry[]>([
     ...people.map((person): Entry => ({ kind: "person", person })),
     ...hits.map((hit): Entry => ({ kind: "hit", hit })),
     ...files.map((file): Entry => ({ kind: "file", file })),
+    ...transcripts.map((hit): Entry => ({ kind: "transcript", hit })),
   ]);
   const roomList = $derived([...app.rooms].sort((a, b) => a.title.localeCompare(b.title)));
   const roomName = $derived(filters.roomId ? (app.rooms.find((r) => r.id === filters.roomId)?.title ?? "Space") : "");
@@ -84,20 +87,24 @@
     const f = current();
     const filtered = !!(f.from || f.roomId || f.after || f.before || f.hasFile || f.mentionsMe) || TOKEN.test(q);
     if (!filtered) dir.set(q); else dir.clear();
-    if (!q && !filtered) { hits = []; files = []; searched = false; busy = false; return; }
+    if (!q && !filtered) { hits = []; files = []; transcripts = []; searched = false; busy = false; return; }
     busy = true;
     const mine = ++seq;
     timer = setTimeout(async () => {
       try {
         // Files only match by name, so author and date filters leave them out.
         const withFiles = !TOKEN.test(q) && !f.from && !f.after && !f.before && !f.mentionsMe && (!!q || f.hasFile);
-        const [messages, found] = await Promise.all([
+        // Saved transcripts use plain words. A failed transcript search leaves the other results as they are.
+        const withTranscripts = !!q && !f.hasFile && !TOKEN.test(q) && !f.from && !f.after && !f.before && !f.mentionsMe;
+        const [messages, found, spoken] = await Promise.all([
           api.search(q, f),
           withFiles ? api.searchFiles(q, f.roomId) : Promise.resolve([] as FileHit[]),
+          withTranscripts ? api.transcriptSearch(q, f.roomId).catch(() => [] as TranscriptHit[]) : Promise.resolve([] as TranscriptHit[]),
         ]);
         if (mine !== seq) return;
         hits = messages;
         files = found;
+        transcripts = spoken;
         active = 0;
         searched = true;
       } catch (e) {
@@ -138,9 +145,15 @@
     void jumpToMessage(hit.message.roomId, hit.message.id, hit.message.parentId);
   }
 
+  function openTx(hit: TranscriptHit) {
+    app.searchOpen = false;
+    openTranscript(hit.name, hit.line);
+  }
+
   function choose(e: Entry) {
     if (e.kind === "person") void messagePerson(refFromPerson(e.person));
     else if (e.kind === "hit") open(e.hit);
+    else if (e.kind === "transcript") openTx(e.hit);
     else void jumpToMessage(e.file.roomId, e.file.messageId);
   }
 
@@ -224,6 +237,16 @@
             <button class:active={i === active} onclick={() => choose({ kind: "file", file })} onpointermove={() => (active = i)} tabindex="-1">
               <span class="meta"><strong>{file.name || "File"}</strong> <span class="muted">{formatBytes(file.size)}</span></span>
               <span class="snip muted">{file.roomTitle}, {formatDay(file.created)} {formatTime(file.created)}</span>
+            </button>
+          </li>
+        {/each}
+        {#if transcripts.length > 0}<li class="sec" role="presentation">Transcripts</li>{/if}
+        {#each transcripts as hit, k (hit.name + ":" + hit.line)}
+          {@const i = people.length + hits.length + files.length + k}
+          <li id="hit-{i}" role="option" aria-selected={i === active}>
+            <button class:active={i === active} onclick={() => openTx(hit)} onpointermove={() => (active = i)} tabindex="-1">
+              <span class="meta"><strong>{hit.title || "Meeting"}</strong> <span class="muted">{hit.speaker}, {formatDay(hit.started)} {hit.time}</span></span>
+              <span class="snip">{hit.snippet}</span>
             </button>
           </li>
         {/each}

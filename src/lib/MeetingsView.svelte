@@ -14,6 +14,8 @@
   import type { MenuItem } from "./menus/types";
   import MeetingForm from "./MeetingForm.svelte";
   import Modal from "./Modal.svelte";
+  import WebexNotes from "./WebexNotes.svelte";
+  import { meetingRange, transcriptMatchesMeeting } from "./webexNotes";
   import PersonalRoomCard from "./PersonalRoomCard.svelte";
   import { formatGroupDay, formatTime, dayKey } from "./util";
   import { dialogViews } from "./views";
@@ -30,6 +32,8 @@
   let now = $state(Date.now());
   let gridEl = $state<HTMLElement>();
   let calMenu = $state<{ m: MeetingView; x: number; y: number } | null>(null);
+  // The meeting whose Webex transcript and summary show in a dialog.
+  let notesFor = $state<MeetingView | null>(null);
 
   onMount(() => {
     const t = setInterval(() => (now = Date.now()), 30_000);
@@ -61,7 +65,9 @@
   }
 
   function items(m: MeetingView): MenuItem[] {
+    const started = new Date(m.start).getTime() <= now;
     return [
+      ...(started ? [{ label: "Transcript and summary", icon: "quote", run: () => { calMenu = null; notesFor = m; } } as MenuItem] : []),
       { label: "Edit", icon: "edit", run: () => { calMenu = null; requestEdit(m); } },
       { label: "Copy link", icon: "link", run: () => { calMenu = null; void copyMeetingLink(m); } },
       { label: "Copy invitation", icon: "copy", run: () => { calMenu = null; void copyInvitation(m); } },
@@ -216,6 +222,13 @@
   <Menu items={items(calMenu.m)} x={calMenu.x} y={calMenu.y} label="Meeting actions" onclose={() => (calMenu = null)}>
     {#snippet header()}<div class="mh">{calMenu?.m.title}<br /><span class="muted">{calMenu ? formatTime(calMenu.m.start) + " to " + formatTime(calMenu.m.end) : ""}</span></div>{/snippet}
   </Menu>
+{/if}
+{#if notesFor}
+  {@const nm = notesFor}
+  {@const range = meetingRange(nm)}
+  <Modal title={"Webex notes of " + nm.title} width={560} onclose={() => (notesFor = null)}>
+    <WebexNotes from={range.from} to={range.to} filter={(t) => transcriptMatchesMeeting(t, nm)} emptyText="Webex has no transcript for this meeting yet. It appears after the meeting ends, when AI Assistant was on." />
+  </Modal>
 {/if}
 {#if mtg.scopePrompt}
   {@const p = mtg.scopePrompt}

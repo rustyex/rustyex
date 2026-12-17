@@ -36,6 +36,19 @@ export interface TranscriptInfo {
   path: string;
 }
 
+/** One match of a transcript search. `line` counts transcript lines from 0. */
+export interface TranscriptHit {
+  name: string;
+  title: string;
+  started: string;
+  roomId: string | null;
+  line: number;
+  /** Clock time of the line as HH:MM:SS. */
+  time: string;
+  speaker: string;
+  snippet: string;
+}
+
 export type TranscribeEvent =
   | { kind: "progress"; downloaded: number; total: number }
   | { kind: "ready"; sessionId: string }

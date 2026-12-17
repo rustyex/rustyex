@@ -595,4 +595,6 @@ export async function runDemo(mode: string) {
   if (mode === "min") call.minimized = true;
   // ?demo&call=transcribe shows the transcript panel with mock lines. The mock makes no network request.
   if (mode === "transcribe") await demoTranscription(call.title);
+  // ?demo&call=captions shows the caption overlay with mock lines and no transcript panel.
+  if (mode === "captions") await demoTranscription(call.title, true);
 }

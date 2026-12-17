@@ -16,7 +16,8 @@
   import ModelDownloadPrompt from "../transcribe/ModelDownloadPrompt.svelte";
   import TranscriptPanel from "../transcribe/TranscriptPanel.svelte";
   import { transcription } from "../transcribe/session.svelte";
-  import { callTx, closeStep, confirmConsent, modelDownloaded, requestTranscription, stopCallTranscription } from "../transcribe/callTranscribe.svelte";
+  import { callTx, closeStep, confirmConsent, modelDownloaded, requestTranscription, stopCallTranscription, toggleCaptions } from "../transcribe/callTranscribe.svelte";
+  import CaptionOverlay from "../transcribe/CaptionOverlay.svelte";
 
   let now = $state(Date.now());
   let host = $state(hostHub.state);
@@ -169,6 +170,10 @@
         </div>
       {/if}
 
+      {#if callTx.captions && transcription.status === "running" && !fatal}
+        <CaptionOverlay lines={transcription.lines} />
+      {/if}
+
       {#if fatal && call.error}
         <div class="fatal" role="alert">
           <div class="card">
@@ -279,6 +284,9 @@
     </div>
     <button class="ctl" class:on={call.sharing} onclick={toggleShare} disabled={call.status === "error" || call.status === "connecting" || call.status === "lobby"} aria-pressed={call.sharing} aria-label={call.sharing ? "Stop sharing" : "Share your screen"} title={call.sharing ? "Stop sharing" : "Share your screen"}>
       <Icon name="screen" size={20} />
+    </button>
+    <button class="ctl" class:on={callTx.captions} onclick={() => void toggleCaptions()} disabled={!callTx.captions && !canTranscribe} aria-pressed={callTx.captions} aria-label={callTx.captions ? "Turn captions off" : "Turn captions on"} title={callTx.captions ? "Turn captions off" : "Show live captions. They use the transcription on this computer"}>
+      <Icon name="captions" size={20} />
     </button>
     <button class="ctl" class:on={transcribing} onclick={() => (transcribing ? (callTx.panelOpen = !callTx.panelOpen) : void requestTranscription())} disabled={!transcribing && !canTranscribe} aria-pressed={transcribing} aria-label={transcribing ? "Show or hide the transcript" : "Transcribe"} title={transcribing ? "Show or hide the transcript" : "Transcribe this meeting on this computer"}>
       <Icon name="quote" size={20} />

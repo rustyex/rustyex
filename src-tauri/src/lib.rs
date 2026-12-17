@@ -194,6 +194,12 @@ pub fn run() {
             commands::transcribe::transcript_read,
             commands::transcribe::transcript_reveal,
             commands::transcribe::transcript_share,
+            commands::transcribe::transcript_search,
+            // begin webex notes
+            commands::webex_notes::webex_transcripts,
+            commands::webex_notes::webex_transcript_read,
+            commands::webex_notes::webex_summary,
+            // end webex notes
             // end transcribe
         ])
         .run(tauri::generate_context!())

@@ -74,6 +74,8 @@ All screenshots show demo mode with fake data.
 ### Meetings and calls
 
 - A meetings view with a week calendar. You can schedule, edit and cancel meetings and open recordings.
+- Live captions over a call. The Captions button shows the last two lines of the local transcript with the speaker name.
+- Webex transcripts and AI summaries for past meetings. They show in the Recordings tab and in the Transcript and summary action of a meeting. They need optional scopes. See the login steps.
 - A reminder one minute before a meeting. Focus the window within 10 seconds to join in rustyex.
 - Join, Meet and Start meeting open the meeting in the Webex app.
 - Video and audio calls inside the app, with lobby admit and a live transcript. These need the Webex SDK, which you can install in Settings, Meetings.
@@ -90,6 +92,7 @@ All screenshots show demo mode with fake data.
 - Your token stays on your machine and goes only to Webex hosts.
 - The client secret and the token live in the macOS Keychain in release builds.
 - Messages are cached in a local SQLite database.
+- Search covers your saved local transcripts. A result opens the transcript at the line.
 - Call transcripts run on your computer with a Parakeet speech model. The app downloads the model once, on demand.
 
 ### Look and feel
@@ -127,6 +130,9 @@ Webex requires a client secret for the login, so you need your own Webex integra
    - `http://127.0.0.1:47822/callback`
    - `http://127.0.0.1:47823/callback`
 3. Select these scopes. They are `spark:all`, `spark:kms`, `meeting:schedules_read`, `meeting:schedules_write`, `meeting:preferences_read` and `meeting:recordings_read`.
+   - Optional, for Webex transcripts of past meetings. Add `meeting:transcripts_read`.
+   - Optional, for Webex AI summaries of past meetings. Add `meeting:summaries_read`.
+   - After you add an optional scope, open the login setup, tick the scope and log in again. Webex rejects a login that asks for a scope the integration lacks, so rustyex asks for these two only when you tick them. Without a scope, the transcript and summary lists show a short hint.
 4. Copy the client ID and the client secret.
 5. Start rustyex, open the setup on the login screen and paste both values.
 6. Select **Log in with Webex** and sign in in your browser.

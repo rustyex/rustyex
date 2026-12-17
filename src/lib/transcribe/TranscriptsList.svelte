@@ -8,12 +8,15 @@
   import Icon from "../Icon.svelte";
   import Modal from "../Modal.svelte";
   import { transcriptsUi } from "./callTranscribe.svelte";
+  import { tick } from "svelte";
+  import { parseTranscript } from "./transcriptText";
 
   let rows = $state<TranscriptInfo[]>([]);
   let loading = $state(true);
   let error = $state("");
   let busy = $state<Record<string, boolean>>({});
-  let open = $state<{ info: TranscriptInfo; text: string } | null>(null);
+  let open = $state<{ info: TranscriptInfo; text: string; line: number | null } | null>(null);
+  const parsed = $derived(open ? parseTranscript(open.text) : null);
 
   async function load() {
     loading = true;
@@ -34,10 +37,12 @@
   $effect(() => {
     const name = transcriptsUi.openName;
     if (!name || loading) return;
+    const line = transcriptsUi.openLine;
     transcriptsUi.openName = null;
+    transcriptsUi.openLine = null;
     const t = rows.find((r) => r.name === name);
-    if (t) void view(t);
-    else void load().then(() => { const n = rows.find((r) => r.name === name); if (n) void view(n); });
+    if (t) void view(t, line);
+    else void load().then(() => { const n = rows.find((r) => r.name === name); if (n) void view(n, line); });
   });
 
   function duration(s: number): string {
@@ -48,9 +53,10 @@
 
   const spaceName = (id: string | null) => (id ? app.rooms.find((r) => r.id === id)?.title ?? "the meeting space" : "");
 
-  async function view(t: TranscriptInfo) {
+  async function view(t: TranscriptInfo, line: number | null = null) {
     try {
-      open = { info: t, text: await api.transcriptRead(t.name) };
+      open = { info: t, text: await api.transcriptRead(t.name), line };
+      if (line !== null) void tick().then(() => document.getElementById("tl-" + line)?.scrollIntoView({ block: "center" }));
     } catch (e) {
       notify("Could not open the transcript. " + errText(e));
     }
@@ -124,7 +130,20 @@
 
 {#if open}
   <Modal title={open.info.title || "Transcript"} width={640} onclose={() => (open = null)}>
-    <pre class="md">{open.text}</pre>
+    {#if parsed && parsed.entries.length > 0}
+      <p class="head muted">{parsed.head.join(" · ")}</p>
+      <ol class="lines">
+        {#each parsed.entries as e (e.index)}
+          <li id="tl-{e.index}" class:hit={open.line === e.index}>
+            <span class="t">{e.time}</span>
+            <span class="who">{e.speaker}</span>
+            <span class="text">{e.text}</span>
+          </li>
+        {/each}
+      </ol>
+    {:else}
+      <pre class="md">{open.text}</pre>
+    {/if}
   </Modal>
 {/if}
 
@@ -141,5 +160,11 @@
   .center { text-align: center; margin-top: var(--s6); }
   .err { color: var(--danger); }
   .credit { margin: var(--s4) 0 0; font-size: 11.5px; text-align: center; }
+  .head { margin: 0 0 var(--s3); font-size: 12.5px; }
+  .lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.5; }
+  .lines li { display: grid; grid-template-columns: auto auto 1fr; gap: var(--s2); padding: 2px var(--s2); border-radius: var(--radius); }
+  .lines li.hit { background: var(--accent-soft); }
+  .t { color: var(--fg-muted); font-variant-numeric: tabular-nums; }
+  .who { font-weight: 600; }
   .md { margin: 0; white-space: pre-wrap; word-break: break-word; font: inherit; font-size: 13px; line-height: 1.5; }
 </style>

@@ -137,8 +137,9 @@ async fn finish_login(
 /// 5 minutes or when `cancel_login` runs.
 #[tauri::command]
 pub async fn login_oauth(app: AppHandle, state: State<'_, AppState>) -> CmdResult<MeView> {
-    let client_id = Settings::load()
-        .map_err(err)?
+    let settings = Settings::load().map_err(err)?;
+    let scope = login_scopes(&settings.oauth_optional_scopes);
+    let client_id = settings
         .oauth_client_id
         .filter(|id| !id.trim().is_empty())
         .ok_or("No OAuth client id is set. Register an integration at developer.webex.com and enter its client id in the settings.")?;
@@ -146,7 +147,7 @@ pub async fn login_oauth(app: AppHandle, state: State<'_, AppState>) -> CmdResul
 
     let (cancel_tx, cancel_rx) = tokio::sync::oneshot::channel();
     *CANCEL.lock().unwrap() = Some(cancel_tx);
-    let result = run_oauth(&app, &client_id, cancel_rx).await;
+    let result = run_oauth(&app, &client_id, &scope, cancel_rx).await;
     CANCEL.lock().unwrap().take();
 
     finish_login(&app, &state, result?).await
@@ -218,6 +219,21 @@ const PORTS: [u16; 3] = [47821, 47822, 47823];
 // spark:all covers reading people. The integration form greys out spark:people_read when spark:all is on,
 // and Webex rejects a login that asks for a scope the integration lacks.
 const SCOPES: &str = "spark:all spark:kms meeting:schedules_read meeting:schedules_write meeting:preferences_read meeting:recordings_read";
+/// Scopes that the login asks for only when the user turns them on. A scope that the integration
+/// lacks makes Webex reject the whole login, so none of these is in the default list.
+const OPTIONAL_SCOPES: [&str; 2] = ["meeting:transcripts_read", "meeting:summaries_read"];
+
+/// The scope string of the login. Unknown names are dropped and each scope appears once.
+fn login_scopes(optional: &[String]) -> String {
+    let mut out = SCOPES.to_string();
+    for s in OPTIONAL_SCOPES {
+        if optional.iter().any(|o| o == s) {
+            out.push(' ');
+            out.push_str(s);
+        }
+    }
+    out
+}
 const LOGIN_TIMEOUT: Duration = Duration::from_secs(300);
 /// Refresh when the access token ends within this time.
 const REFRESH_MARGIN_SECS: i64 = 300;
@@ -274,13 +290,19 @@ fn pkce_challenge(verifier: &str) -> String {
     URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()))
 }
 
-fn authorize_url(client_id: &str, redirect_uri: &str, challenge: &str, state: &str) -> String {
+fn authorize_url(
+    client_id: &str,
+    redirect_uri: &str,
+    challenge: &str,
+    state: &str,
+    scope: &str,
+) -> String {
     let mut url = reqwest::Url::parse(AUTHORIZE_URL).expect("constant url");
     url.query_pairs_mut()
         .append_pair("client_id", client_id)
         .append_pair("response_type", "code")
         .append_pair("redirect_uri", redirect_uri)
-        .append_pair("scope", SCOPES)
+        .append_pair("scope", scope)
         .append_pair("state", state)
         .append_pair("code_challenge", challenge)
         .append_pair("code_challenge_method", "S256");
@@ -583,13 +605,20 @@ async fn bind_listener() -> CmdResult<(TcpListener, u16)> {
 async fn run_oauth(
     app: &AppHandle,
     client_id: &str,
+    scope: &str,
     cancel: tokio::sync::oneshot::Receiver<()>,
 ) -> CmdResult<Credentials> {
     let (listener, port) = bind_listener().await?;
     let redirect_uri = format!("http://127.0.0.1:{port}/callback");
     let verifier = random_b64(48)?;
     let state = random_b64(16)?;
-    let url = authorize_url(client_id, &redirect_uri, &pkce_challenge(&verifier), &state);
+    let url = authorize_url(
+        client_id,
+        &redirect_uri,
+        &pkce_challenge(&verifier),
+        &state,
+        scope,
+    );
     app.opener()
         .open_url(url, None::<&str>)
         .map_err(|e| format!("Could not open the browser: {e}"))?;
@@ -623,6 +652,7 @@ mod tests {
             "http://127.0.0.1:47821/callback",
             "chal",
             "st",
+            SCOPES,
         ))
         .unwrap();
         let q: std::collections::HashMap<_, _> = u.query_pairs().into_owned().collect();
@@ -633,6 +663,23 @@ mod tests {
         assert_eq!(q["code_challenge_method"], "S256");
         assert_eq!(q["state"], "st");
         assert!(q["scope"].contains("spark:all"));
+    }
+
+    #[test]
+    fn default_login_scopes_have_no_optional_scope() {
+        assert_eq!(login_scopes(&[]), SCOPES);
+        assert!(!login_scopes(&[]).contains("transcripts"));
+    }
+
+    #[test]
+    fn optional_login_scopes_are_added_once_and_filtered() {
+        let on = vec![
+            "meeting:summaries_read".to_string(),
+            "meeting:summaries_read".to_string(),
+            "spark:everything".to_string(),
+        ];
+        let s = login_scopes(&on);
+        assert_eq!(s, format!("{SCOPES} meeting:summaries_read"));
     }
 
     #[test]

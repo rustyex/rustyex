@@ -7,6 +7,7 @@ mod people;
 mod recordings;
 mod rooms;
 mod teams;
+mod transcripts;
 
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
