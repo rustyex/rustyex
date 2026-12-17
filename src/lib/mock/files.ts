@@ -2,6 +2,7 @@
 import type { FilesApi } from "../api/files";
 import type { FileHit } from "../types";
 import { svgDataUrl, store, rooms, FILES, delay, clone, previewStore } from "./core";
+import { DEMO_NOTES, DEMO_PDF, architectureSvg, dataUrlBytes, svgToPng } from "./demoFiles";
 
 /** ?demo&scan=1 makes every file answer "still scanning" on its first two lookups. */
 const scanDemo = typeof location !== "undefined" && new URLSearchParams(location.search).has("scan");
@@ -45,6 +46,24 @@ export const filesMock: FilesApi = {
     const name = FILES[url]?.name ?? "download";
     return delay("/Users/alex/Downloads/" + name, 300);
   },
+  fileRead: async (url, limit) => {
+    scanGate(url);
+    await delay(null, 250);
+    const stored = previewStore.get(url);
+    if (stored) return dataUrlBytes(stored);
+    const info = FILES[url];
+    const mime = info?.mimeType ?? "";
+    let bytes: ArrayBuffer;
+    if (mime === "application/pdf") bytes = DEMO_PDF.slice().buffer;
+    else if (mime.startsWith("text/")) bytes = new TextEncoder().encode(DEMO_NOTES).buffer;
+    else if (mime.startsWith("image/")) bytes = await svgToPng(info?.name === "architecture.png" ? architectureSvg() : decodeURIComponent(svgDataUrl(info?.name ?? "image", url.length * 37 % 360).split(",")[1]), 1280, 800);
+    else throw "The demo has no preview for this file.";
+    if (limit !== undefined && bytes.byteLength > limit) throw "the file is too large to preview";
+    return bytes;
+  },
+  fileOpen: async (url) => { console.info("[mock] open in default app", url); },
+  fileQuickLook: async (url) => { console.info("[mock] quick look", url); },
+  fileCopy: async (url) => { console.info("[mock] copy file", url); },
   openExternal: async (target) => {
     if (/^https?:/i.test(target)) window.open(target, "_blank", "noopener,noreferrer");
     else console.info("[mock] open", target);

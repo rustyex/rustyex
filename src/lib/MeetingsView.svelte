@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { slidePill } from "./pill";
   import { onMount, tick } from "svelte";
   import { app, loadMeetings, selectRoom } from "./state.svelte";
   import { joinMeetingLink, openInBrowser } from "./calls/entry";
@@ -7,6 +8,8 @@
   import Dropdown, { type MenuItem as DropItem } from "./Dropdown.svelte";
   import Icon from "./Icon.svelte";
   import RecordingsTab from "./RecordingsTab.svelte";
+  import TranscriptsList from "./transcribe/TranscriptsList.svelte";
+  import { transcriptsUi } from "./transcribe/callTranscribe.svelte";
   import Menu from "./Menu.svelte";
   import type { MenuItem } from "./menus/types";
   import MeetingForm from "./MeetingForm.svelte";
@@ -19,7 +22,10 @@
     setMode, shiftWeek, loadWeek,
   } from "./state/meetings.svelte";
 
-  let section = $state<"meetings" | "recordings">("meetings");
+  let section = $state<"meetings" | "recordings" | "transcripts">("meetings");
+
+  // "Open transcript" in the toast after a call switches to the transcripts tab.
+  $effect(() => { if (transcriptsUi.openName) section = "transcripts"; });
 
   let now = $state(Date.now());
   let gridEl = $state<HTMLElement>();
@@ -30,6 +36,7 @@
     // Demo flags for the browser build. ?meetingForm opens the form. ?week opens the calendar. ?recordings opens the recordings.
     const q = new URLSearchParams(location.search);
     if (q.has("recordings")) section = "recordings";
+    if (q.has("transcripts")) section = "transcripts";
     if (q.has("week")) setMode("week");
     if (q.has("meetingForm")) openSchedule();
     return () => clearInterval(t);
@@ -109,13 +116,14 @@
 <section class="view" aria-label="Meetings">
   <header>
     <h1>Meetings</h1>
-    <div class="tabs" role="tablist" aria-label="Meetings sections">
+    <div class="tabs" role="tablist" aria-label="Meetings sections" use:slidePill>
       <button role="tab" class="tab" class:on={section === "meetings"} aria-selected={section === "meetings"} onclick={() => (section = "meetings")}>Calendar</button>
       <button role="tab" class="tab" class:on={section === "recordings"} aria-selected={section === "recordings"} onclick={() => (section = "recordings")}>Recordings</button>
+      <button role="tab" class="tab" class:on={section === "transcripts"} aria-selected={section === "transcripts"} onclick={() => (section = "transcripts")}>Transcripts</button>
     </div>
     {#if section === "meetings"}
     <div class="actions">
-      <div class="seg" role="group" aria-label="Layout">
+      <div class="seg" role="group" aria-label="Layout" use:slidePill>
         <button class:on={mtg.mode === "list"} onclick={() => setMode("list")} aria-pressed={mtg.mode === "list"}>List</button>
         <button class:on={mtg.mode === "week"} onclick={() => setMode("week")} aria-pressed={mtg.mode === "week"}>Week</button>
       </div>
@@ -126,6 +134,8 @@
   </header>
   {#if section === "recordings"}
     <div class="recs"><RecordingsTab /></div>
+  {:else if section === "transcripts"}
+    <div class="recs"><TranscriptsList /></div>
   {:else if mtg.mode === "week"}
     <div class="weekbar">
       <button class="icon-btn" onclick={() => shiftWeek(-1)} aria-label="Previous week"><span class="flip"><Icon name="chevron" size={16} /></span></button>
@@ -192,7 +202,7 @@
               <button class="btn ghost" onclick={() => selectRoom(m.roomId!)} title="Open the space">Space</button>
             {/if}
             <Dropdown items={dropItems(m)} label="Actions for {m.title}" />
-            <button class="btn {isNow(m) ? 'primary' : ''}" onclick={() => joinMeetingLink(m.webLink, m.title)} disabled={call.status !== "idle"} title="Join in rustex"><Icon name="video" size={15} /> Join</button>
+            <button class="btn {isNow(m) ? 'primary' : ''}" onclick={() => joinMeetingLink(m.webLink, m.title, m.roomId)} disabled={call.status !== "idle"} title="Join in rustex"><Icon name="video" size={15} /> Join</button>
           </li>
         {/each}
       </ul>
@@ -227,7 +237,7 @@
   .tab { position: relative; padding: 0 var(--s3); color: var(--fg-muted); font-weight: 500; transition: color 0.12s; }
   .tab:hover { color: var(--fg); }
   .tab.on { color: var(--accent); }
-  .tab.on::after { content: ""; position: absolute; left: var(--s2); right: var(--s2); bottom: -1px; height: 2px; border-radius: 2px 2px 0 0; background: var(--accent); }
+  .tabs :global(.pill-ind) { background: linear-gradient(var(--accent), var(--accent)) no-repeat center bottom / calc(100% - 2 * var(--s2)) 2px; }
   .recs { flex: 1; min-height: 0; overflow-y: auto; padding: var(--s4) var(--s6) var(--s8); width: 100%; max-width: 860px; margin: 0 auto; }
   .scroll { flex: 1; overflow-y: auto; padding: var(--s2) var(--s6) var(--s8); width: 100%; max-width: 860px; margin: 0 auto; }
   h2 { margin: var(--s6) 0 var(--s2); font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-muted); }
@@ -249,7 +259,8 @@
   .actions { display: flex; align-items: center; gap: var(--s2); }
   .seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; }
   .seg button { padding: var(--s1) var(--s3); background: transparent; }
-  .seg button.on { background: var(--accent-soft); font-weight: 600; }
+  .seg button.on { font-weight: 600; }
+  .seg :global(.pill-ind) { background: var(--accent-soft); }
   .seg button:not(.on):hover { background: var(--bg-hover); }
   .rep { margin-left: var(--s1); padding: 0 var(--s2); border-radius: 999px; background: var(--bg-sunken); border: 1px solid var(--border); color: var(--fg-muted); font-size: 11px; font-weight: 600; }
   .ask { margin: 0; color: var(--fg-muted); }

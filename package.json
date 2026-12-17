@@ -12,6 +12,7 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "0.10.35",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-opener": "^2",
     "@webex/internal-plugin-flag": "^3.13.1",
@@ -19,11 +20,13 @@
     "adaptivecards": "^3.0.6",
     "dompurify": "^3.5.1",
     "marked": "^18.4.2",
+    "pdfjs-dist": "6.5.438",
     "webex": "^3.13.1"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tauri-apps/cli": "^2.13.1",
+    "emojibase-data": "^18.0.0",
     "svelte": "^5.61.1",
     "svelte-check": "^4",
     "typescript": "^5",

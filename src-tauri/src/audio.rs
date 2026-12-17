@@ -70,12 +70,7 @@ mod mac {
 
     #[link(name = "CoreFoundation", kind = "framework")]
     unsafe extern "C" {
-        fn CFStringGetCString(
-            s: CFStringRef,
-            buf: *mut c_char,
-            size: isize,
-            encoding: u32,
-        ) -> u8;
+        fn CFStringGetCString(s: CFStringRef, buf: *mut c_char, size: isize, encoding: u32) -> u8;
         fn CFStringGetLength(s: CFStringRef) -> isize;
         fn CFRelease(cf: *const c_void);
     }
@@ -94,21 +89,34 @@ mod mac {
     const STREAM_CONFIG: u32 = u32::from_be_bytes(*b"slay");
 
     fn addr(selector: u32, scope: u32) -> PropertyAddress {
-        PropertyAddress { selector, scope, element: ELEMENT_MAIN }
+        PropertyAddress {
+            selector,
+            scope,
+            element: ELEMENT_MAIN,
+        }
     }
 
     fn device_ids() -> Vec<u32> {
         let a = addr(HW_DEVICES, SCOPE_GLOBAL);
         let mut size = 0u32;
         // SAFETY: a and size are valid for the call.
-        let st = unsafe { AudioObjectGetPropertyDataSize(SYSTEM_OBJECT, &a, 0, std::ptr::null(), &mut size) };
+        let st = unsafe {
+            AudioObjectGetPropertyDataSize(SYSTEM_OBJECT, &a, 0, std::ptr::null(), &mut size)
+        };
         if st != 0 || size == 0 {
             return Vec::new();
         }
         let mut ids = vec![0u32; size as usize / 4];
         // SAFETY: ids has room for size bytes.
         let st = unsafe {
-            AudioObjectGetPropertyData(SYSTEM_OBJECT, &a, 0, std::ptr::null(), &mut size, ids.as_mut_ptr().cast())
+            AudioObjectGetPropertyData(
+                SYSTEM_OBJECT,
+                &a,
+                0,
+                std::ptr::null(),
+                &mut size,
+                ids.as_mut_ptr().cast(),
+            )
         };
         if st != 0 {
             return Vec::new();
@@ -122,7 +130,16 @@ mod mac {
         let mut s: CFStringRef = std::ptr::null();
         let mut size = std::mem::size_of::<CFStringRef>() as u32;
         // SAFETY: s is a pointer sized out value. CoreAudio returns a retained CFString.
-        let st = unsafe { AudioObjectGetPropertyData(id, &a, 0, std::ptr::null(), &mut size, (&mut s as *mut CFStringRef).cast()) };
+        let st = unsafe {
+            AudioObjectGetPropertyData(
+                id,
+                &a,
+                0,
+                std::ptr::null(),
+                &mut size,
+                (&mut s as *mut CFStringRef).cast(),
+            )
+        };
         if st != 0 || s.is_null() {
             return "Unknown device".into();
         }
@@ -152,7 +169,16 @@ mod mac {
         // Use u64 words so the buffer is aligned for AudioBufferList.
         let mut buf = vec![0u64; (size as usize).div_ceil(8)];
         // SAFETY: buf has room for size bytes.
-        let st = unsafe { AudioObjectGetPropertyData(id, &a, 0, std::ptr::null(), &mut size, buf.as_mut_ptr().cast()) };
+        let st = unsafe {
+            AudioObjectGetPropertyData(
+                id,
+                &a,
+                0,
+                std::ptr::null(),
+                &mut size,
+                buf.as_mut_ptr().cast(),
+            )
+        };
         if st != 0 || (size as usize) < 4 {
             return 0;
         }
@@ -162,7 +188,9 @@ mod mac {
             let count = *base.cast::<u32>() as usize;
             let first = base.add(8).cast::<AudioBuffer>();
             let max = (size as usize).saturating_sub(8) / std::mem::size_of::<AudioBuffer>();
-            (0..count.min(max)).map(|i| (*first.add(i)).number_channels).sum()
+            (0..count.min(max))
+                .map(|i| (*first.add(i)).number_channels)
+                .sum()
         }
     }
 
@@ -171,7 +199,16 @@ mod mac {
         let mut id = 0u32;
         let mut size = 4u32;
         // SAFETY: id is a 4 byte out value.
-        let st = unsafe { AudioObjectGetPropertyData(SYSTEM_OBJECT, &a, 0, std::ptr::null(), &mut size, (&mut id as *mut u32).cast()) };
+        let st = unsafe {
+            AudioObjectGetPropertyData(
+                SYSTEM_OBJECT,
+                &a,
+                0,
+                std::ptr::null(),
+                &mut size,
+                (&mut id as *mut u32).cast(),
+            )
+        };
         if st == 0 { id } else { 0 }
     }
 
@@ -181,20 +218,48 @@ mod mac {
         for id in device_ids() {
             let name = device_name(id);
             if channels(id, SCOPE_INPUT) > 0 {
-                out.inputs.push(AudioDevice { id, name: name.clone(), is_default: id == din });
+                out.inputs.push(AudioDevice {
+                    id,
+                    name: name.clone(),
+                    is_default: id == din,
+                });
             }
             if channels(id, SCOPE_OUTPUT) > 0 {
-                out.outputs.push(AudioDevice { id, name, is_default: id == dout });
+                out.outputs.push(AudioDevice {
+                    id,
+                    name,
+                    is_default: id == dout,
+                });
             }
         }
         out
     }
 
     pub fn set_default(id: u32, input: bool) -> Result<(), String> {
-        let a = addr(if input { HW_DEFAULT_INPUT } else { HW_DEFAULT_OUTPUT }, SCOPE_GLOBAL);
+        let a = addr(
+            if input {
+                HW_DEFAULT_INPUT
+            } else {
+                HW_DEFAULT_OUTPUT
+            },
+            SCOPE_GLOBAL,
+        );
         // SAFETY: id is a 4 byte value that lives through the call.
-        let st = unsafe { AudioObjectSetPropertyData(SYSTEM_OBJECT, &a, 0, std::ptr::null(), 4, (&id as *const u32).cast()) };
-        if st == 0 { Ok(()) } else { Err(format!("CoreAudio refused the device change (status {st})")) }
+        let st = unsafe {
+            AudioObjectSetPropertyData(
+                SYSTEM_OBJECT,
+                &a,
+                0,
+                std::ptr::null(),
+                4,
+                (&id as *const u32).cast(),
+            )
+        };
+        if st == 0 {
+            Ok(())
+        } else {
+            Err(format!("CoreAudio refused the device change (status {st})"))
+        }
     }
 }
 
@@ -240,7 +305,14 @@ mod tests {
 
     #[test]
     fn serializes_camel_case() {
-        let d = AudioDevice { id: 1, name: "x".into(), is_default: true };
-        assert_eq!(serde_json::to_string(&d).unwrap(), r#"{"id":1,"name":"x","isDefault":true}"#);
+        let d = AudioDevice {
+            id: 1,
+            name: "x".into(),
+            is_default: true,
+        };
+        assert_eq!(
+            serde_json::to_string(&d).unwrap(),
+            r#"{"id":1,"name":"x","isDefault":true}"#
+        );
     }
 }

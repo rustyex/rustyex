@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { slidePill } from "./pill";
   import { app, closeThread, loadOlder, openThread, loadMembers, statusOf, type Tab } from "./state.svelte";
   import { callPerson, joinSpaceMeeting, shareContent } from "./calls/entry";
   import { scheduleForRoom } from "./state/meetings.svelte";
@@ -68,7 +69,7 @@
       <h1>{room.title}</h1>
       {#if subtitle}<span class="team muted" title={subtitle}>{subtitle}</span>{/if}
     </div>
-    <div class="tabs" role="tablist" aria-label="Room sections">
+    <div class="tabs" role="tablist" aria-label="Room sections" use:slidePill>
       {#each tabs as t (t.id)}
         <button role="tab" class="tab" class:on={app.tab === t.id} aria-selected={app.tab === t.id} onclick={() => setTab(t.id)} title={t.label} aria-label={t.label}><span class="ti"><Icon name={t.icon} size={16} /></span><span class="lbl">{t.label}</span></button>
       {/each}
@@ -95,7 +96,7 @@
       scopeKey={room.id}
       loading={app.loadingMessages}
       loadingOlder={app.loadingOlder}
-      hasMore={!app.noMore[room.id] && messages.length > 0}
+      hasMore={!app.noMore[room.id] && messages.length >= 50}
       onLoadOlder={loadOlder}
       onOpenThread={openThread}
       showContext={app.settings.showThreadReplies}
@@ -122,7 +123,8 @@
   .tabs { display: flex; align-items: center; gap: 2px; margin-left: var(--s2); padding: 3px; border: 1px solid var(--glass-border); border-radius: 999px; background: color-mix(in srgb, var(--bg-sunken) 70%, transparent); flex: none; }
   .tab { position: relative; height: 28px; padding: 0 var(--s3); border-radius: 999px; color: var(--fg-muted); font-weight: 500; transition: color 0.12s, background 0.15s, box-shadow 0.15s; }
   .tab:hover { color: var(--fg); }
-  .tab.on { color: var(--fg); background: var(--glass-solid); box-shadow: var(--glass-edge), 0 1px 3px light-dark(rgba(60, 32, 12, 0.14), rgba(0, 0, 0, 0.5)); }
+  .tab.on { color: var(--fg); }
+  .tabs :global(.pill-ind) { border-radius: 999px; background: var(--glass-solid); box-shadow: var(--glass-edge), 0 1px 3px light-dark(rgba(60, 32, 12, 0.14), rgba(0, 0, 0, 0.5)); }
   .right { display: flex; align-items: center; gap: var(--s2); flex: none; }
   .meet { background: var(--accent-grad); border-color: transparent; color: var(--accent-fg); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22); }
   .split { display: inline-flex; align-items: stretch; }

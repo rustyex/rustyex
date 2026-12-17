@@ -20,7 +20,6 @@
     { id: "unread", label: "Unread" },
     { id: "direct", label: "Direct" },
     { id: "spaces", label: "Spaces" },
-    { id: "mentions", label: "Mentions" },
   ];
   const chipCount = (c: Chip) => (c === "all" ? 0 : app.rooms.filter((r) => matchesChip(r, c)).length);
 
@@ -155,7 +154,8 @@
 
 <style>
   /* The room list floats as an inset glass panel. */
-  .side { display: flex; flex-direction: column; min-width: 0; height: calc(100% - 2 * var(--s2)); margin: var(--s2) 0; border: 1px solid; border-radius: 16px; overflow: hidden; }
+  .side { display: flex; flex-direction: column; min-width: 0; height: 100%; border: 0; border-right: 1px solid var(--border); border-radius: 0; overflow: hidden; }
+  .side.glass { box-shadow: none; }
   header { display: flex; align-items: center; justify-content: space-between; padding: var(--s3) var(--s3) var(--s2) var(--s4); height: var(--header-h); }
   h1 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -0.02em; }
   .tools { display: flex; align-items: center; gap: 2px; }

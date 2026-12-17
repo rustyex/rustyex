@@ -78,6 +78,21 @@ export async function selectRoom(id: string) {
   } finally {
     if (app.selectedId === id) app.loadingMessages = false;
   }
+  void probeOlder(id);
+}
+
+/** A short chat may be the whole history. One background request finds out, so the list does not offer older messages that do not exist. */
+const SHORT_CHAT = 50;
+const probed = new Set<string>();
+async function probeOlder(id: string) {
+  const list = app.messages[id];
+  if (!list?.length || list.length >= SHORT_CHAT || app.noMore[id] || probed.has(id)) return;
+  probed.add(id);
+  try {
+    for (let page = 0; page < 3 && !app.noMore[id] && (app.messages[id]?.length ?? 0) < SHORT_CHAT; page++) {
+      if ((await loadOlderFor(id)) === 0) break;
+    }
+  } catch { probed.delete(id); }
 }
 
 export function selectRelative(delta: 1 | -1) {

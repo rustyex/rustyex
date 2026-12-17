@@ -21,6 +21,7 @@ pub mod session;
 pub mod settings;
 pub mod sync;
 pub mod teams;
+pub mod transcribe;
 
 use crate::state::AppState;
 use rustex_core::{Engine, Store};

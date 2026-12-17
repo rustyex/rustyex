@@ -2,11 +2,14 @@
   import { onMount } from "svelte";
   import { isTauri } from "../api";
   import { app, notify } from "../state.svelte";
+  import { openSettings } from "../settingsTabs.svelte";
   import { call, cancelPreJoin, confirmPreJoin } from "./service.svelte";
   import { openInBrowser } from "./entry";
   import { meterLevel, needsPermission, resolveDevice, splitDevices, type DeviceLists } from "./devices";
   import { stream } from "./media";
   import Icon from "../Icon.svelte";
+  import BackgroundPicker from "./background/BackgroundPicker.svelte";
+  import { followBackground } from "./background/store.svelte";
 
   const SETTINGS_URL = "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera";
 
@@ -32,7 +35,8 @@
   let camRun = 0;
   let peak = 0;
   let silentTimer: ReturnType<typeof setTimeout> | undefined;
-  let mockCam: { stop: () => void } | null = null;
+  let rawCam: MediaStream | null = null;
+  let unfollow: (() => void) | null = null;
 
   const stopTracks = (s: MediaStream | null) => s?.getTracks().forEach((t) => t.stop());
 
@@ -140,10 +144,17 @@
 
   function stopCam() {
     camRun += 1;
-    stopTracks(preview);
-    mockCam?.stop();
-    mockCam = null;
+    unfollow?.();
+    unfollow = null;
+    stopTracks(rawCam);
+    rawCam = null;
     preview = null;
+  }
+
+  /** Shows the camera with the chosen background. Changes in the picker apply at once. */
+  function showCam(s: MediaStream) {
+    rawCam = s;
+    unfollow = followBackground(s, (out) => (preview = out));
   }
 
   async function startCam() {
@@ -151,9 +162,8 @@
     const run = camRun;
     if (!isTauri) {
       const m = await import("./mock");
-      const s = m.fakeCameraStream();
-      mockCam = { stop: () => stopTracks(s) };
-      preview = s;
+      if (run !== camRun) return;
+      showCam(m.fakeCameraStream());
       return;
     }
     try {
@@ -161,7 +171,7 @@
         video: { deviceId: camId ? { exact: camId } : undefined, width: 640, height: 480 },
       });
       if (run !== camRun) { stopTracks(s); return; }
-      preview = s;
+      showCam(s);
     } catch (e) {
       showError(e, "camera");
     }
@@ -275,6 +285,10 @@
             </div>
           {/if}
         </div>
+        <div class="bg">
+          <span class="lbl">Background</span>
+          <BackgroundPicker small />
+        </div>
       </div>
 
       <div class="form">
@@ -289,7 +303,7 @@
           <div class="meter" role="meter" aria-label="Microphone level" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(level * 100)}>
             <span class="fill" style:width="{Math.round(level * 100)}%"></span>
           </div>
-          <button class="link" type="button" onclick={() => (app.dialog = "settings")}>Change in Settings</button>
+          <button class="link" type="button" onclick={() => openSettings(app, "av")}>Change in Settings</button>
           <span class="hint muted">{silent ? "No sound heard. A closed laptop lid turns off the built-in microphone. Choose another input in System Settings, Sound, Input. rustex uses the macOS default input." : "Speak. The bar moves when the microphone hears you."}</span>
         </div>
 
@@ -340,7 +354,8 @@
   h1 { margin: 0; font-size: 18px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   header p { margin: var(--s1) 0 0; }
   .cols { display: flex; gap: var(--s5); flex-wrap: wrap; }
-  .view { flex: 1 1 280px; min-width: 0; }
+  .view { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: var(--s3); }
+  .bg { display: flex; flex-direction: column; gap: var(--s1); }
   .cam { position: relative; aspect-ratio: 16 / 10; border-radius: var(--radius-lg); overflow: hidden; background: #0e1014; }
   .cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
   .nocam { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s2); color: #aeb5c2; font-size: 13px; background: linear-gradient(160deg, #20242c, #12151a); }

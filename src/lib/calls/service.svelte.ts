@@ -7,6 +7,7 @@ import type { Backend, CallError, CallStatus, JoinOptions, Participant, RemoteTi
 import type { MockBackend } from "./mock";
 import { toCallError } from "./errors";
 import { startRing, stopRing } from "./ringtone";
+import { callAudio, callEnded, demoTranscription } from "../transcribe/callTranscribe.svelte";
 
 export interface CallRequest {
   destination: string;
@@ -20,6 +21,8 @@ export interface CallRequest {
   skipPreJoin?: boolean;
   /** Starts screen sharing as soon as the call is connected. */
   startShare?: boolean;
+  /** The space of the meeting, when known. A transcript can be shared there. */
+  roomId?: string | null;
 }
 
 /** What the pre-join sheet returns. A null device id means the system default. */
@@ -49,6 +52,8 @@ export interface CallState {
   /** True when the camera did not start and the other side sees no video from me. */
   cameraFailed: boolean;
   title: string;
+  /** The space of the meeting, when known. */
+  roomId: string | null;
   /** The current call asked for video. Used to retry. */
   wantsVideo: boolean;
   direct: boolean;
@@ -58,6 +63,8 @@ export interface CallState {
   localStream: MediaStream | null;
   remoteTiles: RemoteTile[];
   remoteShare: MediaStream | null;
+  /** My own screen share, for the preview. */
+  localShare: MediaStream | null;
   sharerName: string | null;
   participants: Participant[];
   audioMuted: boolean;
@@ -72,8 +79,8 @@ export interface CallState {
 
 function fresh(): CallState {
   return {
-    status: "idle", prejoin: false, cameraFailed: false, title: "", wantsVideo: true, direct: false, fallbackUrl: null, minimized: false, incoming: null,
-    localStream: null, remoteTiles: [], remoteShare: null, sharerName: null, participants: [],
+    status: "idle", prejoin: false, cameraFailed: false, title: "", roomId: null, wantsVideo: true, direct: false, fallbackUrl: null, minimized: false, incoming: null,
+    localStream: null, remoteTiles: [], remoteShare: null, localShare: null, sharerName: null, participants: [],
     audioMuted: false, videoOn: false, sharing: false, startedAt: null, error: null, errorFatal: false,
   };
 }
@@ -157,12 +164,18 @@ function hooks(): SessionHooks {
     onRemoteAudio: (s) => {
       if (!remoteAudio) { remoteAudio = new Audio(); remoteAudio.autoplay = true; }
       remoteAudio.srcObject = s;
+      callAudio.setRemote(s);
       applySpeaker();
       if (s) void remoteAudio.play().catch(() => {});
     },
     onRemoteShare: (s, name) => { call.remoteShare = s; call.sharerName = name; },
     onLocalVideo: (s) => { call.localStream = s; call.videoOn = !!s; },
-    onParticipants: (list) => { call.participants = list; },
+    onLocalAudio: (s) => callAudio.setLocal(s),
+    onParticipants: (list) => {
+      call.participants = list;
+      // The SDK marks the active speaker from media:activeSpeakerChanged. Remote segments get this name.
+      callAudio.setSpeaker(list.find((p) => p.speaking && !p.self)?.name ?? null);
+    },
     onStatus: (st) => {
       if (st === "ended") { void finishCall(); return; }
       if (call.status === "connecting" || call.status === "waiting" || call.status === "lobby" || call.status === "connected") {
@@ -170,8 +183,8 @@ function hooks(): SessionHooks {
         if (st !== "lobby" && call.startedAt === null) call.startedAt = Date.now();
       }
     },
-    onShareState: (on) => { call.sharing = on; },
-    onAudioMuted: (m) => { call.audioMuted = m; },
+    onShareState: (on, stream) => { call.sharing = on; call.localShare = on ? (stream ?? null) : null; },
+    onAudioMuted: (m) => { call.audioMuted = m; callAudio.setMuted(m); },
     onError: (e) => { call.error = e; call.errorFatal = false; },
   };
 }
@@ -191,6 +204,7 @@ function applySpeaker() {
 
 async function finishCall() {
   if (call.status === "idle") return;
+  void callEnded();
   session = null;
   resetState();
   notify("The call ended.");
@@ -203,6 +217,7 @@ function fail(e: unknown, phase: "init" | "media" | "join" | "share") {
   call.prejoin = false;
   call.status = "error";
   call.minimized = false;
+  void callEnded();
   const s = session;
   session = null;
   void s?.leave().catch(() => {});
@@ -219,6 +234,8 @@ export async function startCall(req: CallRequest): Promise<void> {
   resetState();
   call.status = "connecting";
   call.title = req.title;
+  call.roomId = req.roomId ?? null;
+  callAudio.setMeeting(req.title, call.roomId);
   call.wantsVideo = req.video;
   call.direct = req.direct ?? false;
   call.fallbackUrl = req.fallbackUrl;
@@ -359,6 +376,7 @@ export async function acceptIncoming(video: boolean) {
   resetState();
   call.status = "connecting";
   call.title = name;
+  callAudio.setMeeting(name, null);
   call.wantsVideo = video;
   call.direct = true;
   lastRequest = null;
@@ -377,6 +395,8 @@ export async function declineIncoming() {
 
 export async function leaveCall() {
   const s = session;
+  // Leaving stops a running transcription and saves the file.
+  void callEnded();
   if (!s) { resetState(); return; }
   call.status = "ending";
   session = null;
@@ -393,7 +413,7 @@ export async function toggleAudio() {
   const s = session;
   if (!s) return;
   const next = !call.audioMuted;
-  try { await s.setAudioMuted(next); call.audioMuted = next; }
+  try { await s.setAudioMuted(next); call.audioMuted = next; callAudio.setMuted(next); }
   catch (e) { call.error = toCallError(e, "media"); call.errorFatal = false; }
 }
 
@@ -558,5 +578,11 @@ export async function runDemo(mode: string) {
     skipPreJoin: mode !== "video",
   });
   if (mode === "share") backend.lastSession?.showRemoteShare();
+  if (mode === "selfshare" || mode === "selfsharemin") {
+    await toggleShare();
+    if (mode === "selfsharemin") call.minimized = true;
+  }
   if (mode === "min") call.minimized = true;
+  // ?demo&call=transcribe shows the transcript panel with mock lines. The mock makes no network request.
+  if (mode === "transcribe") await demoTranscription(call.title);
 }

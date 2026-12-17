@@ -3,6 +3,7 @@ import { app, copyText, hideDirectRoom, markRoomRead, markRoomUnread, setMemberM
 import { callPersonRef, canRemove, copyEmail, isMe, messagePerson, openAddToSpace, removeFromSpace, showProfile } from "../personActions";
 import type { PersonRef } from "../state.svelte";
 import type { MemberView, RoomView } from "../types";
+import { personalRoomItems } from "../personalRoom.svelte";
 import type { MenuItem } from "./types";
 
 /** The member row of the person, when I am a moderator of the group space that shows them. */
@@ -28,6 +29,7 @@ const coreItems: PersonItemProvider = (p, room) => {
       { label: "Video call", icon: "video", run: () => void callPersonRef(p, true) },
     );
   }
+  if (!isMe(p)) out.push(...personalRoomItems(p.id, p.name, (fn) => { app.personMenu = null; fn(); }));
   out.push({ label: "Copy email", icon: "copy", run: () => void copyEmail(p) });
   const id = p.id;
   out.push({ label: "Copy person ID", icon: "copy", disabled: !id, run: () => { app.personMenu = null; if (id) void copyText(id); } });

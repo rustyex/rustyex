@@ -14,11 +14,14 @@ export const peopleMock: PeopleApi = {
     const p = personId === ME.id ? { id: ME.id, displayName: ME.displayName, email: ME.email, avatar: null, status: ME_STATUS } : DIRECTORY.find((x) => x.id === personId);
     if (!p) throw "Person not found.";
     const extra = PROFILE_EXTRA[p.id];
+    // The demo people have a personal room, except Anna Schmidt.
+    const sip = p.id === "u-9" ? null : p.displayName.toLowerCase().replace(/[^a-z]+/g, ".") + "@example.webex.com";
     const profile: PersonProfile = {
       id: p.id, displayName: p.displayName, emails: p.email ? [p.email] : [], avatar: p.avatar,
       status: p.id === ME.id ? ME_STATUS : presence.get(p.id) ?? null,
       title: extra?.title ?? null, department: extra?.department ?? null, phoneNumbers: extra?.phoneNumbers ?? [],
       lastActivity: extra?.lastActivity ?? null,
+      personalRoomSip: sip, personalRoomLink: sip ? "https://example.webex.com/meet/" + sip.split("@")[0] : null,
     };
     return delay(clone(profile), 150);
   },

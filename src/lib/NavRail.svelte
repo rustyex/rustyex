@@ -50,7 +50,7 @@
       <span class="ico"><Icon name="settings" size={20} /></span>
       <span class="lbl">Settings</span>
     </button>
-    <span class="conn" title={connLabel}><span class="dot {app.conn}" role="img" aria-label={connLabel}></span></span>
+    {#if app.conn !== "online"}<span class="conn" title={connLabel}><span class="dot {app.conn}" role="img" aria-label={connLabel}></span></span>{/if}
   </div>
 </nav>
 
@@ -58,13 +58,13 @@
   .rail { width: var(--rail-w); display: flex; flex-direction: column; align-items: center; gap: var(--s4); padding: var(--s3) 0; background: transparent; border-right: 1px solid var(--glass-border); height: 100%; }
   .me :global(.me-btn) { display: grid; border-radius: 50%; padding: 0; }
   .me :global(.me-btn:hover) { filter: brightness(1.08); }
-  .items { display: flex; flex-direction: column; gap: var(--s1); flex: 1; width: 100%; padding: 0 var(--s1); }
+  .items { display: flex; flex-direction: column; gap: var(--s1); flex: 1; width: 100%; padding: 0 4px; }
   .bottom { display: flex; flex-direction: column; align-items: center; gap: var(--s2); width: 100%; padding: 0 var(--s1); }
-  .item { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border-radius: var(--radius); color: var(--fg-muted); transition: background 0.12s, color 0.12s; }
+  .item { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 0 8px; overflow: visible; border-radius: var(--radius); color: var(--fg-muted); transition: background 0.12s, color 0.12s; }
   .item:hover { background: var(--bg-hover); color: var(--fg); }
   .item.active { background: var(--accent-soft); color: var(--accent); }
   .ico { position: relative; display: grid; place-items: center; width: 32px; height: 28px; }
-  .lbl { font-size: 10.5px; font-weight: 500; line-height: 1; }
+  .lbl { max-width: 100%; font-size: 10px; font-weight: 500; line-height: 1.3; letter-spacing: -0.2px; white-space: nowrap; }
   .badge { position: absolute; top: -2px; right: -6px; display: inline-grid; place-items: center; line-height: 1; text-box: trim-both cap alphabetic; font-variant-numeric: tabular-nums; box-sizing: border-box; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--danger); color: var(--danger-fg); font-size: 10px; font-weight: 700; }
   .conn { display: inline-flex; padding: var(--s1); }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fg-muted); }

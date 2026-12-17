@@ -20,6 +20,7 @@ import { recordingsApi } from "./recordings";
 import { settingsApi } from "./settings";
 import { syncApi } from "./sync";
 import { audioApi } from "./audio";
+import { transcribeApi } from "./transcribe";
 import { mockApi } from "../mock";
 import { isTauri } from "./tauri";
 
@@ -44,10 +45,12 @@ const real = {
   ...settingsApi,
   ...syncApi,
   ...audioApi,
+  ...transcribeApi,
 };
 
 export type Api = typeof real;
 export { isTauri };
 export { onCoreEvent } from "./events";
+export { onTranscribeEvent } from "./transcribe";
 
 export const api: Api = isTauri ? real : mockApi;

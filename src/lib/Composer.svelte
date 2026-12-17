@@ -8,6 +8,8 @@
   import Icon from "./Icon.svelte";
   import Avatar from "./Avatar.svelte";
   import EmojiPicker from "./EmojiPicker.svelte";
+  import { preloadEmoji } from "./emoji/data";
+  import { downloadGif, type GifItem } from "./emoji/gif";
   import { loadDrafts, persistDraft, sendLater } from "./state/drafts.svelte";
 
   let { roomId, parentId = null, placeholder = "Write a message" }: { roomId: string; parentId?: string | null; placeholder?: string } = $props();
@@ -31,7 +33,7 @@
   const text = $derived(app.drafts[key] ?? "");
   const room = $derived(app.rooms.find((r) => r.id === roomId));
 
-  onMount(() => { void loadDrafts(); });
+  onMount(() => { void loadDrafts(); preloadEmoji(); });
 
   // Keep the draft in the store. The write waits for a short pause in typing.
   $effect(() => { persistDraft(key, text); });
@@ -103,6 +105,21 @@
       pending = [];
     }
     await tick();
+    el?.focus();
+  }
+
+  /** Downloads a GIF and sends it as an image file. The draft text stays. */
+  async function sendGif(g: GifItem) {
+    emojiOpen = false;
+    if (sending) return;
+    sending = true;
+    try {
+      const file = await downloadGif(g);
+      await sendFiles(roomId, [file], "", parentId);
+    } catch (e) {
+      notify("Could not send the GIF. " + (e instanceof Error ? e.message : ""));
+    }
+    sending = false;
     el?.focus();
   }
 
@@ -415,7 +432,7 @@
     {/if}
 
     {#if emojiOpen}
-      <EmojiPicker onpick={(e) => { insertAt(e); emojiOpen = false; }} onclose={() => { emojiOpen = false; el?.focus(); }} />
+      <EmojiPicker onpick={(e) => { insertAt(e); emojiOpen = false; }} ongif={sendGif} onclose={() => { emojiOpen = false; el?.focus(); }} />
     {/if}
 
     {#if mentionStart >= 0 && candidates.length > 0}

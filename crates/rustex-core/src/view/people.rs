@@ -40,6 +40,12 @@ pub struct PersonProfile {
     pub status: Option<String>,
     pub last_activity: Option<String>,
     pub avatar: Option<String>,
+    /// SIP address of the personal room. `None` when the person has none.
+    #[serde(default)]
+    pub personal_room_sip: Option<String>,
+    /// Link of the personal room, derived from the SIP address.
+    #[serde(default)]
+    pub personal_room_link: Option<String>,
 }
 
 /// Presence of one person.

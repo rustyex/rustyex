@@ -9,6 +9,17 @@ pub struct PhoneNumber {
     pub value: String,
 }
 
+/// One entry of `sipAddresses` in the People API. The type `personal-room` marks the personal room.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct SipAddress {
+    #[serde(default, rename = "type")]
+    pub kind: Option<String>,
+    #[serde(default)]
+    pub value: String,
+    #[serde(default)]
+    pub primary: bool,
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Person {
@@ -27,6 +38,8 @@ pub struct Person {
     pub status: Option<String>,
     #[serde(default)]
     pub phone_numbers: Vec<PhoneNumber>,
+    #[serde(default)]
+    pub sip_addresses: Vec<SipAddress>,
     /// Job title. The API returns it only when the directory has one.
     #[serde(default)]
     pub title: Option<String>,

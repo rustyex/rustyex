@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { call, leaveCall, setMinimized, toggleAudio, toggleVideo } from "./service.svelte";
+  import { toggleShare, call, leaveCall, setMinimized, toggleAudio, toggleVideo } from "./service.svelte";
   import { formatDuration } from "./media";
   import Icon from "../Icon.svelte";
+  import { transcription } from "../transcribe/session.svelte";
 
   let now = $state(Date.now());
   onMount(() => {
@@ -26,6 +27,12 @@
     <span class="t">{call.title}</span>
     <span class="s">{label}</span>
   </button>
+  {#if transcription.status !== "idle"}
+    <button class="txchip" onclick={() => setMinimized(false)} title="Return to the call to see the transcript"><span class="txdot" aria-hidden="true"></span>{transcription.status === "running" ? "Transcribing" : transcription.status === "loading" ? "Starting transcription" : "Saving transcript"}</button>
+  {/if}
+  {#if call.sharing}
+    <button class="sharechip" onclick={toggleShare} title="Stop sharing your screen"><Icon name="screen" size={14} /> Sharing · Stop</button>
+  {/if}
   <button class="b" class:off={call.audioMuted} onclick={toggleAudio} aria-pressed={call.audioMuted} aria-label={call.audioMuted ? "Unmute" : "Mute"} title={call.audioMuted ? "Unmute" : "Mute"}>
     <Icon name={call.audioMuted ? "mic-off" : "mic"} size={16} />
   </button>
@@ -37,6 +44,10 @@
 </div>
 
 <style>
+  .sharechip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--danger); color: var(--danger-fg); font-size: 12px; font-weight: 650; flex: none; }
+  .txchip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.3); color: #fff; font-size: 12px; font-weight: 650; flex: none; }
+  .txdot { width: 7px; height: 7px; border-radius: 50%; background: #ff6b6b; animation: pulse 1.6s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .txdot { animation: none; } }
   .bar { display: flex; align-items: center; gap: var(--s2); height: 40px; padding: 0 var(--s3); background: var(--ok); color: #fff; flex: none; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.55); flex: none; }
   .dot.live { background: #fff; animation: pulse 1.6s ease-in-out infinite; }

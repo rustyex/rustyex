@@ -10,6 +10,9 @@
       {#if t.action}
         <button class="btn small primary" onclick={() => { t.action?.run(); dismissToast(t.id); }}>{t.action.label}</button>
       {/if}
+      {#each t.more ?? [] as a (a.label)}
+        <button class="btn small" onclick={() => { a.run(); dismissToast(t.id); }}>{a.label}</button>
+      {/each}
       <button class="icon-btn sm" onclick={() => dismissToast(t.id)} aria-label="Dismiss"><Icon name="close" size={14} /></button>
     </div>
   {/each}

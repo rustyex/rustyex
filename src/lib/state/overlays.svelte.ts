@@ -14,7 +14,7 @@ export function openDialog(d: DialogName) { app.paletteOpen = false; app.searchO
 
 /** Close the top most overlay. Returns true when something closed. */
 export function escape(): boolean {
-  if (app.lightbox) { app.lightbox = null; return true; }
+  if (app.viewer) { app.viewer = null; return true; }
   if (app.confirm) { app.confirm = null; return true; }
   if (app.addToSpace) { app.addToSpace = null; return true; }
   if (app.profile) { app.profile = null; return true; }

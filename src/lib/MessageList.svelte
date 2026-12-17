@@ -409,7 +409,7 @@
       {#if m.files.length > 0}
         <div class="files">
           {#each m.files as f, i (f + i)}
-            <FileAttachment url={f} />
+            <FileAttachment url={f} files={m.files} sender={m.authorName} time={m.created} />
           {/each}
         </div>
       {/if}

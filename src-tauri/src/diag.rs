@@ -48,7 +48,9 @@ fn read_global_default(key: &str) -> Option<String> {
 
 #[tauri::command]
 pub fn system_clock() -> SystemClock {
-    let on = |k: &str| read_global_default(k).is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
+    let on = |k: &str| {
+        read_global_default(k).is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+    };
     SystemClock {
         force24: on("AppleICUForce24HourTime"),
         force12: on("AppleICUForce12HourTime"),

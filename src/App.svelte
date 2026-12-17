@@ -30,7 +30,7 @@
   import DirectDialog from "./lib/DirectDialog.svelte";
   import RenameDialog from "./lib/RenameDialog.svelte";
   import ConfirmDialog from "./lib/ConfirmDialog.svelte";
-  import Lightbox from "./lib/Lightbox.svelte";
+  import FileViewer from "./lib/viewer/FileViewer.svelte";
   import Toasts from "./lib/Toasts.svelte";
   import CallView from "./lib/calls/CallView.svelte";
   import CallBar from "./lib/calls/CallBar.svelte";
@@ -84,6 +84,9 @@
     notify("Zoom " + Math.round(next * 100) + "%");
   }
 
+  // runDemo runs once per page load. Settings changes re-run the effect below.
+  let demoStarted = false;
+
   // Start the call engine when the user is logged in, so that incoming calls ring.
   // In demo mode, ?demo&call=video shows the call UI with fake streams.
   $effect(() => {
@@ -92,7 +95,7 @@
     untrack(() => {
       initCalls();
       const demo = new URLSearchParams(location.search).get("call");
-      if (demo && !isTauri) setTimeout(() => void runDemo(demo), 400);
+      if (demo && !isTauri && !demoStarted) { demoStarted = true; setTimeout(() => void runDemo(demo), 400); }
       if (new URLSearchParams(location.search).has("meetingToast") && !isTauri) setTimeout(() => void demoMeetingToast(), 600);
     });
   });
@@ -208,6 +211,8 @@
       else if (escape()) e.preventDefault();
       return;
     }
+    // The file viewer handles its own keys. App shortcuts wait until it closes.
+    if (app.viewer) return;
     const mod = e.metaKey || e.ctrlKey;
     const typing = isTyping(e.target);
     const el = e.target as HTMLTextAreaElement | null;
@@ -279,7 +284,7 @@
   <DirectDialog />
   <RenameDialog />
   <ConfirmDialog />
-  <Lightbox />
+  <FileViewer />
   <IncomingDialog />
   <ShortcutSheet open={sheetOpen} onclose={() => (sheetOpen = false)} />
   <ReloginDialog />
@@ -293,5 +298,4 @@
   .shell { position: relative; display: grid; flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
   .callpane { position: absolute; inset: 0; z-index: 30; background: var(--bg); }
   .center { position: relative; display: flex; flex-direction: column; min-width: 0; height: 100%; background: var(--bg); }
-  .empty { margin: auto; }
-</style>
+  .empty { margin: auto; }</style>

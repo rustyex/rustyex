@@ -1,11 +1,18 @@
 <script lang="ts">
   import type { FileInfo } from "./types";
-  import { app, downloadFile } from "./state.svelte";
+  import { downloadFile, openViewer } from "./state.svelte";
   import { getFileInfo, getPreview, isImageInfo } from "./files";
   import { errText, fileLabel, formatBytes } from "./util";
   import Icon from "./Icon.svelte";
 
-  let { url, tile = false }: { url: string; tile?: boolean } = $props();
+  let { url, tile = false, files, sender, time }: {
+    url: string;
+    tile?: boolean;
+    /** All files of the message. The viewer moves between them with the arrow keys. */
+    files?: string[];
+    sender?: string;
+    time?: string;
+  } = $props();
 
   let info = $state<FileInfo | null>(null);
   let preview = $state<string | null>(null);
@@ -50,11 +57,17 @@
   const name = $derived(info?.name ?? fileLabel(url, 0));
   const size = $derived(formatBytes(info?.size));
   const isImg = $derived(info ? isImageInfo(info) : false);
+
+  function view() {
+    const list = files && files.includes(url) ? files : [url];
+    const items = list.map((u) => (u === url && info ? { url: u, name: info.name, size: info.size, mimeType: info.mimeType, sender, time } : { url: u, sender, time }));
+    openViewer(items, list.indexOf(url));
+  }
 </script>
 
 {#if preview}
   <figure class="img" class:tile>
-    <button class="thumb" onclick={() => (app.lightbox = { src: preview!, name, url })} aria-label="Open image {name}">
+    <button class="thumb" onclick={view} aria-label="Preview {name}">
       <img src={preview} alt={name} />
     </button>
     <figcaption>
@@ -65,7 +78,7 @@
   </figure>
 {:else if tile}
   <div class="card tile">
-    <div class="ph"><Icon name={isImg ? "image" : "file"} size={28} /></div>
+    <button class="ph" onclick={view} aria-label="Preview {name}"><Icon name={isImg ? "image" : "file"} size={28} /></button>
     <div class="bar">
       <span class="meta">
         <span class="name" title={name}>{info ? name : "Loading..."}</span>
@@ -76,11 +89,13 @@
   </div>
 {:else}
   <div class="card">
-    <span class="ico"><Icon name={isImg ? "image" : "file"} size={18} /></span>
-    <span class="meta">
-      <span class="name" title={name}>{info ? name : "Loading..."}</span>
-      {#if scanning}<span class="size scan" role="status">Scanning for viruses</span>{:else if size}<span class="size">{size}</span>{/if}
-    </span>
+    <button class="open" onclick={view} aria-label="Preview {name}">
+      <span class="ico"><Icon name={isImg ? "image" : "file"} size={18} /></span>
+      <span class="meta">
+        <span class="name" title={name}>{info ? name : "Loading..."}</span>
+        {#if scanning}<span class="size scan" role="status">Scanning for viruses</span>{:else if size}<span class="size">{size}</span>{/if}
+      </span>
+    </button>
     <button class="icon-btn sm" onclick={() => downloadFile(url, name)} aria-label="Download {name}" title="Download"><Icon name="download" size={14} /></button>
   </div>
 {/if}
@@ -94,7 +109,11 @@
   figcaption { display: flex; align-items: center; gap: var(--s2); padding: var(--s1) var(--s1) var(--s1) var(--s3); border-top: 1px solid var(--border); }
   .card { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s1); width: fit-content; max-width: min(360px, 100%); padding: var(--s2) var(--s2) var(--s2) var(--s3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elev); }
   .card.tile { flex-direction: column; align-items: stretch; gap: 0; width: 100%; max-width: none; margin: 0; padding: 0; overflow: hidden; }
-  .ph { height: 140px; display: grid; place-items: center; background: var(--bg-sunken); color: var(--fg-muted); }
+  .ph { height: 140px; width: 100%; display: grid; place-items: center; background: var(--bg-sunken); color: var(--fg-muted); cursor: pointer; transition: color 0.12s; }
+  .ph:hover { color: var(--accent); }
+  .open { display: flex; align-items: center; gap: var(--s3); flex: 1; min-width: 0; border-radius: var(--radius-sm); }
+  .open:hover .name { color: var(--accent); }
+  .card:has(.open:hover) { border-color: var(--border-strong); }
   .bar { display: flex; align-items: center; gap: var(--s2); padding: var(--s1) var(--s1) var(--s1) var(--s3); border-top: 1px solid var(--border); }
   .ico { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--accent); flex: none; }
   .meta { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.3; }

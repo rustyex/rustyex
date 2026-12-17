@@ -127,11 +127,14 @@ export interface JoinResult {
 export interface SessionHooks {
   onRemoteTiles(tiles: RemoteTile[]): void;
   onRemoteAudio(stream: MediaStream | null): void;
+  /** The local microphone stream as it is sent. Transcription reads it. Optional, the demo backend has none. */
+  onLocalAudio?(stream: MediaStream | null): void;
   onRemoteShare(stream: MediaStream | null, sharerName: string | null): void;
   onLocalVideo(stream: MediaStream | null): void;
   onParticipants(list: Participant[]): void;
   onStatus(status: "waiting" | "lobby" | "connected" | "ended"): void;
-  onShareState(sharing: boolean): void;
+  /** stream is the local screen share, for the small preview. */
+  onShareState(sharing: boolean, stream?: MediaStream | null): void;
   onAudioMuted(muted: boolean): void;
   onError(error: CallError): void;
 }

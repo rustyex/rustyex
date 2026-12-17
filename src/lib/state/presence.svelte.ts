@@ -99,7 +99,8 @@ function demoSdk() {
 
 /** One batched call for the people of the direct rooms that the room list shows. */
 export async function refreshPresence() {
-  const ids = [...new Set(visibleRooms().filter((r) => r.isDirect && r.personId).map((r) => r.personId!))];
+  const others = visibleRooms().filter((r) => r.isDirect && r.personId).map((r) => r.personId!);
+  const ids = [...new Set(app.me ? [app.me.id, ...others] : others)];
   if (ids.length === 0) return;
   try { setPresence(await api.peopleStatus(ids)); } catch { /* presence is optional */ }
   if (live && app.me) await live.track([app.me.id, ...ids]);
@@ -123,14 +124,53 @@ function startLive() {
   }
 }
 
+// ---------- keep my status active ----------
+// Webex marks a person active while one of their clients reports use. rustex reports use the same way.
+// The report runs only while I chose Available and used the app in the last few minutes.
+
+const ACTIVE_TTL_S = 10 * 60;
+const HEARTBEAT_MS = 4 * 60_000;
+const IDLE_MS = 10 * 60_000;
+/** Statuses that another source sets. The heartbeat leaves them alone. */
+const BUSY = new Set(["meeting", "call", "presenting", "DoNotDisturb", "OutOfOffice"]);
+let lastUse = Date.now();
+let heartbeatTimer: ReturnType<typeof setInterval> | undefined;
+const markUse = () => { lastUse = Date.now(); };
+const USE_EVENTS = ["pointerdown", "keydown", "wheel", "focus"] as const;
+
+async function heartbeat() {
+  const me = app.me;
+  if (!me || !isTauri || app.settings.bridge === false || pending) return;
+  if (mine.mode !== "active" || document.hidden || Date.now() - lastUse > IDLE_MS) return;
+  if (BUSY.has(app.presence[me.id] ?? "")) return;
+  try {
+    const sdk = await getSdk(await api.accessToken());
+    if (await setMyStatus(sdk, "active", ACTIVE_TTL_S)) app.presence[me.id] = "active";
+  } catch { /* presence is optional */ }
+}
+
+function startHeartbeat() {
+  for (const e of USE_EVENTS) window.addEventListener(e, markUse, { passive: true });
+  heartbeatTimer = setInterval(() => void heartbeat(), HEARTBEAT_MS);
+  void heartbeat();
+}
+
+function stopHeartbeat() {
+  clearInterval(heartbeatTimer);
+  heartbeatTimer = undefined;
+  for (const e of USE_EVENTS) window.removeEventListener(e, markUse);
+}
+
 export function startPresence() {
   stopPresence();
   startLive();
+  startHeartbeat();
   void refreshPresence();
   presenceTimer = setInterval(() => { if (app.phase === "ready" && !document.hidden) void refreshPresence(); }, 60_000);
 }
 
 export function stopPresence() {
+  stopHeartbeat();
   clearInterval(presenceTimer);
   presenceTimer = undefined;
   clearInterval(mockTimer);

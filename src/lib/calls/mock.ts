@@ -2,6 +2,7 @@
 import { hostHub } from "./model";
 import type { Backend, CallLayout, HostControls, JoinOptions, JoinResult, LobbyMember, Participant, RemoteTile, Session, SessionHooks } from "./model";
 import type { DeviceInfo } from "./devices";
+import { followBackground } from "./background/store.svelte";
 
 /** Fake devices for demo mode. The pre-join sheet and the device menu use them in a plain browser. */
 export function fakeDevices(): DeviceInfo[] {
@@ -73,6 +74,8 @@ export class MockSession implements Session, HostControls {
   private lobby: LobbyMember[] = [];
   private layout: CallLayout = "gallery";
   private joinedCount = 0;
+  private stopBackground: (() => void) | null = null;
+  private localView: MediaStream | null = null;
 
   constructor(private count: number, private failVideo = false) {}
 
@@ -94,12 +97,7 @@ export class MockSession implements Session, HostControls {
       { id: "me", name: "You", self: true, host: this.count > 1, audioMuted: false, videoMuted: !opts.video, speaking: false },
       ...others.map((name, i) => ({ id: "p" + i, name, self: false, host: i === 0, audioMuted: i === 2, videoMuted: false, speaking: false })),
     ];
-    if (opts.video) {
-      const local = canvasStream("You", 20, 320, 240);
-      this.hasLocal = true;
-      this.streams.push(local);
-      this.hooks?.onLocalVideo(local);
-    }
+    if (opts.video) this.startLocal();
     this.emit();
     this.hooks?.onStatus("connected");
     let n = 0;
@@ -114,6 +112,18 @@ export class MockSession implements Session, HostControls {
       return { videoError: { code: "denied", message: "rustex has no access to the camera. Allow access in System Settings under Privacy & Security, then try again." } };
     }
     return {};
+  }
+
+  /** Demo. The fake camera goes through the background effect like a real one. */
+  private startLocal() {
+    const local = canvasStream("You", 20, 320, 240);
+    this.hasLocal = true;
+    this.streams.push(local);
+    this.stopBackground?.();
+    this.stopBackground = followBackground(local, (s) => {
+      this.localView = s;
+      if (this.videoOn) this.hooks?.onLocalVideo(s);
+    });
   }
 
   /** Demo only. Switching a device has no stream to replace. */
@@ -153,6 +163,9 @@ export class MockSession implements Session, HostControls {
     hostHub.release(this);
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    this.stopBackground?.();
+    this.stopBackground = null;
+    this.localView = null;
     for (const s of this.streams) s.getTracks().forEach((t) => t.stop());
     this.streams = [];
   }
@@ -166,18 +179,16 @@ export class MockSession implements Session, HostControls {
   async setVideoOn(on: boolean) {
     this.failVideo = false;
     this.videoOn = on;
-    if (on && !this.hasLocal) {
-      this.hasLocal = true;
-      const local = canvasStream("You", 20, 320, 240);
-      this.streams.push(local);
-      this.hooks?.onLocalVideo(local);
-    }
+    if (on && !this.hasLocal) this.startLocal();
+    else if (on && this.localView) this.hooks?.onLocalVideo(this.localView);
     this.people = this.people.map((p) => (p.self ? { ...p, videoMuted: !on } : p));
     this.emit();
   }
 
   async startShare() {
-    this.hooks?.onShareState(true);
+    const s = canvasStream("Your screen", 30, 1280, 720, 6);
+    this.streams.push(s);
+    this.hooks?.onShareState(true, s);
   }
 
   async stopShare() {

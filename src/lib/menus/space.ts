@@ -4,6 +4,7 @@ import type { RoomView } from "../types";
 import { spaceDeepLink } from "../util";
 import { shareContent } from "../calls/entry";
 import { scheduleForRoom } from "../state/meetings.svelte";
+import { personalRoomItems } from "../personalRoom.svelte";
 import type { MenuItem } from "./types";
 
 export interface SpaceMenuCtx {
@@ -40,9 +41,11 @@ const coreItems: SpaceItemProvider = (r, { act, showFolders, showNotifications }
   const link = details?.meetingLink;
   const sip = details?.sipAddress;
   out.push(
-    { label: "Copy meeting link", icon: "video", disabled: !link, run: () => act(() => void (link && copyText(link))) },
-    { label: "Copy SIP address", icon: "phone", disabled: !sip, run: () => act(() => void (sip && copyText(sip))) },
+    { label: r.isDirect ? "Copy space meeting link" : "Copy meeting link", icon: "video", disabled: !link, run: () => act(() => void (link && copyText(link))) },
+    { label: r.isDirect ? "Copy space SIP address" : "Copy SIP address", icon: "phone", disabled: !sip, run: () => act(() => void (sip && copyText(sip))) },
   );
+  // In a chat with one person, the personal room of the other person.
+  if (r.isDirect) out.push(...personalRoomItems(r.personId, r.title, act));
   if (!r.isDirect) {
     out.push(
       { label: "Add people", icon: "user-plus", sep: true, run: () => act(() => void selectRoom(r.id).then(() => { app.tab = "people"; })) },

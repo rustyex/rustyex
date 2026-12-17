@@ -39,6 +39,11 @@ pub struct Settings {
     pub font_size: u32,
     /// Webview zoom factor. 1.0 is 100 percent.
     pub zoom: f64,
+    /// Video background in calls. "none", "blur", "image:<id>" for a built-in image, or "custom".
+    /// The custom image itself stays in the webview storage.
+    pub video_background: String,
+    /// GIPHY API key for the GIF tab of the emoji picker. None turns the tab off.
+    pub giphy_api_key: Option<String>,
 }
 
 impl Default for Settings {
@@ -61,6 +66,8 @@ impl Default for Settings {
             speaker_device_id: None,
             font_size: 14,
             zoom: 1.0,
+            video_background: "none".into(),
+            giphy_api_key: None,
         }
     }
 }
@@ -144,12 +151,16 @@ mod tests {
         assert!(loaded.bridge);
         assert_eq!(loaded.oauth_client_secret, None);
         assert_eq!(loaded.zoom, 1.0);
+        assert_eq!(loaded.video_background, "none");
+        assert_eq!(loaded.giphy_api_key, None);
         let dev = Settings {
             mic_device_id: Some("mic1".into()),
             camera_device_id: Some("cam1".into()),
             speaker_device_id: Some("spk1".into()),
             font_size: 16,
             zoom: 1.25,
+            video_background: "image:dusk".into(),
+            giphy_api_key: Some("key".into()),
             ..Settings::default()
         };
         dev.save_to(&p).unwrap();

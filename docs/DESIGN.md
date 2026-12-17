@@ -72,9 +72,17 @@ A Rust port of the KMS protocol is the alternative. It needs JOSE, ECDH key exch
 
 ## Feature matrix
 
-The matrix has 121 entries. 33 are done, 23 are partial and 65 are missing. 40 are P0, 43 are P1 and 38 are P2.
+The matrix has 134 entries. 82 are done, 16 are partial and 36 are missing. 41 are P0, 49 are P1 and 44 are P2.
 
 P0 means the next release needs it. P1 means a daily user misses it. P2 means it can wait.
+
+Some features exist and are switched off. The entry names the flag.
+
+- `calling` rail view in src/lib/views/index.ts. See CAL-03, CAL-04 and CAL-07.
+- `team` rail view in src/lib/views/index.ts. See SPC-11.
+- `recordings` room tab in src/lib/views/index.ts. See MTG-14.
+- `availability` and `prejoin` dialogs in src/lib/views/index.ts. See PPL-04 and MTG-10.
+- `rustex.multistream` in browser storage. See MTG-11.
 
 ### Messaging
 
@@ -103,118 +111,128 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - Markdown `<@personId>` and `<@all>`. `mentionedPeople` comes back on read.
   - Source https://developer.webex.com/docs/api/v1/messages
   - State is done. Priority is P0.
+  - @all works as a group mention.
 - MSG-06 Mention a group
   - Access path is public REST API.
   - The message object has `mentionedGroups`. The send syntax is not documented on the reference page.
   - Source https://developer.webex.com/docs/api/v1/messages
   - State is missing. Priority is P2.
+  - Only @all works. Named groups are missing.
   - This entry is unconfirmed.
 - MSG-07 Quote a message
   - Access path is public REST API.
   - rustex inserts a Markdown quote and sends it with `POST /messages`. Webex shows a quote card. The card format is internal.
   - Source https://developer.webex.com/docs/api/v1/messages and https://help.webex.com/en-us/article/nuayvai
   - State is done. Priority is P1.
-  - The quote card format of Webex is unconfirmed.
+  - The Quote action in the message menu and the Q key insert the text.
   - This entry is unconfirmed.
 - MSG-08 Emoji reactions
   - Access paths are internal or encrypted API only and Mercury event.
   - `conversation.addReaction` and `deleteReaction` in the internal conversation plugin. Reactions are encrypted activities. The public API has no reaction endpoint.
   - Source https://help.webex.com/en-us/article/ipw68q and https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/internal-plugin-conversation/src/conversation.js and https://community.cisco.com/t5/webex-for-developers/add-message-reactions-like-thumbs-up-through-webex-api/m-p/4823126
-  - State is missing. Priority is P1.
+  - State is done. Priority is P1.
+  - Reactions show as pills. The quick bar sends the seven Webex reactions. Needs the `bridge` setting. The SDK paths are unconfirmed against a real account.
   - Spec S09.
 - MSG-09 Typing indicator
   - Access paths are internal or encrypted API only and Mercury event.
   - `conversation.updateTypingStatus` sends it. Mercury delivers it. The Mercury event name is not read from source yet.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/internal-plugin-conversation/src/conversation.js
   - State is missing. Priority is P2.
+  - The Mercury typing event is dropped. The composer sends none.
   - This entry is unconfirmed.
 - MSG-10 Read receipts per person
   - Access paths are JS SDK and Mercury event.
   - `memberships.listWithReadStatus` in the public SDK plugin. It calls the internal conversation service. Acknowledge activities arrive on Mercury.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/plugin-memberships/src/memberships.js and https://help.webex.com/en-us/article/niosssk
-  - State is missing. Priority is P1.
+  - State is done. Priority is P1.
+  - The SeenBy addon lists readers. Needs the `bridge` setting. The SDK paths are unconfirmed against a real account.
   - Spec S09.
 - MSG-11 Unread state synced with other Webex clients
   - Access path is JS SDK.
   - `memberships.updateLastSeen` sends an acknowledge activity. `listWithReadStatus` reads my last seen message. The public REST API has no read state.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/plugin-memberships/src/memberships.js and https://developer.webex.com/docs/api/v1/memberships
-  - State is partial. Priority is P0.
-  - rustex keeps read markers in SQLite only. Counts differ from the Webex app.
+  - State is done. Priority is P0.
+  - The read bridge fetches and pushes the marker. Needs the `bridge` setting. The SDK paths are unconfirmed against a real account.
   - Spec S01.
 - MSG-12 Live edits by other people
   - Access paths are Mercury event and public REST API.
   - Mercury sends an activity for an edit. rustex then fetches `GET /messages/{messageId}`. The exact verb and parent type for edits are not verified.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/internal-plugin-mercury and https://developer.webex.com/docs/api/v1/messages
-  - State is partial. Priority is P0.
-  - `map_message` in mercury.rs maps only post, share and delete. Edits by others likely show only after a resync.
+  - State is done. Priority is P0.
+  - The core handles the Mercury update event and emits MessageUpdated.
   - This entry is unconfirmed.
   - Spec S02.
 - MSG-13 Forward a message
   - Access path is public REST API.
   - Download the file with the token, then `POST /messages` to the target space with text and file.
   - Source https://developer.webex.com/docs/api/v1/messages
-  - State is missing. Priority is P1.
+  - State is done. Priority is P1.
+  - ForwardDialog calls `forward_message`.
   - Spec S12.
 - MSG-14 Copy a link to a message
   - Access path is not possible.
   - Webex message deep links are not documented for third party clients.
   - Source https://help.webex.com/en-us/article/nuayvai
   - State is missing. Priority is P2.
+  - Only the space link exists. A message link is missing.
   - This entry is unconfirmed.
 - MSG-15 Flag a message
   - Access path is internal or encrypted API only.
   - `flag.create`, `flag.list` and `flag.delete` in the internal flag plugin. The plugin is on npm as `@webex/internal-plugin-flag`. Webex allows 200 flags.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/internal-plugin-flag/src/flag.js and https://help.webex.com/en-us/article/9hf3oc
-  - State is missing. Priority is P1.
-  - The limit of 200 flags comes from a search summary of the help article.
+  - State is done. Priority is P1.
+  - The flag button syncs through the bridge. The remote flag path is unconfirmed.
   - This entry is unconfirmed.
   - Spec S10.
 - MSG-16 Message reminders
   - Access paths are internal or encrypted API only and local only.
   - Webex reminders allow up to 28 days. No public API exists. rustex can run reminders locally.
   - Source https://help.webex.com/en-us/article/1j3p8o
-  - State is missing. Priority is P1.
-  - The Webex reminder API is unknown. rustex reminders stay local.
+  - State is done. Priority is P1.
+  - Reminders stay local. The core fires them and the Saved view lists them.
   - This entry is unconfirmed.
   - Spec S10.
 - MSG-17 Schedule a message to send later
   - Access path is local only.
   - rustex stores the message and sends it with `POST /messages` at the due time. The app must run at that time.
   - Source https://help.webex.com/en-us/article/1j3p8o and https://developer.webex.com/docs/api/v1/messages
-  - State is missing. Priority is P1.
-  - The help article mentions send later only inside the reminder flow.
+  - State is done. Priority is P1.
+  - The Send later menu of the composer queues a scheduled outbox entry.
   - This entry is unconfirmed.
   - Spec S11.
 - MSG-18 Drafts that survive a restart
   - Access path is local only.
   - rustex stores drafts in SQLite.
-  - State is partial. Priority is P1.
-  - Drafts live in memory in state.svelte.ts.
+  - State is done. Priority is P1.
+  - Drafts persist through `save_draft` and the drafts store.
   - Spec S11.
 - MSG-19 Formatting toolbar and shortcuts
   - Access path is local only.
   - The toolbar writes Markdown. Webex supports bold with Command+B.
   - Source https://help.webex.com/en-us/article/7wr87q
-  - State is partial. Priority is P1.
-  - The composer has emoji and mention buttons only.
+  - State is done. Priority is P1.
+  - The toolbar has bold, italic, code, code block, link, quote and list. Cmd+B and Cmd+I work.
   - Spec S11.
 - MSG-20 Adaptive cards from bots
   - Access path is public REST API.
   - Read `attachments` with content type `application/vnd.microsoft.card.adaptive`. Render with the Adaptive Cards renderer.
   - Source https://developer.webex.com/docs/api/v1/messages
-  - State is missing. Priority is P1.
+  - State is done. Priority is P1.
+  - The Cards addon renders adaptive cards.
   - Spec S13.
 - MSG-21 Submit adaptive card actions
   - Access path is public REST API.
   - `POST /attachment/actions` with `messageId` and `inputs`.
   - Source https://developer.webex.com/docs/api/v1/attachment-actions
-  - State is missing. Priority is P1.
+  - State is done. Priority is P1.
+  - `submit_card` sends the action.
   - Spec S13.
 - MSG-22 GIF picker
   - Access path is public REST API.
   - Send a GIF as a file with `POST /messages`. A GIF search provider needs its own key.
   - Source https://developer.webex.com/docs/api/v1/messages
   - State is missing. Priority is P2.
+  - The picker offers emoji only. A GIF source and its terms are open.
 - MSG-23 Voice clips
   - Access path is public REST API.
   - The message object has `isVoiceClip`. Sending a voice clip through REST is not documented.
@@ -225,13 +243,13 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - Access path is local only.
   - rustex knows the read marker per space.
   - Source https://help.webex.com/en-us/article/gkxwfe
-  - State is missing. Priority is P1.
+  - State is done. Priority is P1.
+  - The New line and the jump pill work. Shift+Escape marks the space read.
   - Spec S01.
 - MSG-25 Group messages by author across day lines
   - Access path is local only.
   - Pure UI rule in MessageList.svelte.
   - State is done. Priority is P0.
-  - A day line no longer starts a new header. Another author, another thread or a pause within one day starts one.
 - MSG-26 Link previews
   - Access paths are internal or encrypted API only and local only.
   - Webex creates previews on the server and encrypts them. rustex can fetch Open Graph data locally when the user turns it on.
@@ -253,6 +271,11 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - rustex builds it from cached replies.
   - Source https://help.webex.com/en-us/article/nvrq4ycb
   - State is done. Priority is P0.
+- MSG-30 Emoji picker with topic tabs
+  - Access path is local only.
+  - A tab per topic such as smileys, people, food and symbols, with a search field.
+  - State is missing. Priority is P2.
+  - The picker shows one fixed list of 39 emoji.
 
 ### Spaces and teams
 
@@ -290,14 +313,15 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - Access path is public REST API.
   - `PUT /memberships/{membershipId}` with `isModerator`.
   - Source https://developer.webex.com/docs/api/v1/memberships
-  - State is missing. Priority is P1.
+  - State is done. Priority is P1.
+  - `set_moderator` sets the role. The person menu shows it.
   - Spec S03.
 - SPC-08 Lock a space
   - Access path is public REST API.
   - `PUT /rooms/{roomId}` with `isLocked`.
   - Source https://developer.webex.com/docs/api/v1/rooms
-  - State is partial. Priority is P1.
-  - rustex shows the lock icon but cannot change it.
+  - State is done. Priority is P1.
+  - `set_locked` sends `isLocked` with the title.
   - Spec S03.
 - SPC-09 Announcement mode
   - Access path is public REST API.
@@ -315,7 +339,8 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - `GET /teams`, `GET /rooms?teamId=`, `GET /team/memberships`.
   - Source https://developer.webex.com/docs/api/v1/teams and https://developer.webex.com/docs/api/v1/team-memberships
   - State is partial. Priority is P1.
-  - The sidebar groups spaces by team. Team pages and team actions are missing.
+  - The sidebar groups spaces by team. The team page is a stub and `teams.rs` is empty.
+  - The rail view `team` has `enabled: false` in src/lib/views/index.ts. TeamPage.svelte is a stub.
   - Spec S14.
 - SPC-12 Create a team and manage team members
   - Access path is public REST API.
@@ -327,7 +352,6 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - The space id comes from `GET /rooms`. The Webex link format is `webexteams://im?space=<uuid>`.
   - Source https://developer.webex.com/docs/api/v1/rooms
   - State is done. Priority is P0.
-  - The link format is unconfirmed.
   - This entry is unconfirmed.
 - SPC-14 Space meeting details with link, SIP address and number
   - Access path is public REST API.
@@ -338,14 +362,15 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - Access path is public REST API.
   - `PUT /memberships/{membershipId}` with `isRoomHidden`. The field applies to direct spaces.
   - Source https://developer.webex.com/docs/api/v1/memberships and https://help.webex.com/en-us/article/nz44xmg
-  - State is missing. Priority is P1.
+  - State is done. Priority is P1.
+  - `hide_direct` sets `isRoomHidden`.
   - Spec S03.
 - SPC-16 Favorites synced with Webex
   - Access paths are internal or encrypted API only and Mercury event.
   - Mercury carries favorite and unfavorite verbs. The write call is an internal conversation tag.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/internal-plugin-conversation/src/conversation.js and https://help.webex.com/en-us/article/uaayuo
   - State is partial. Priority is P1.
-  - rustex pins spaces locally. Webex favorites do not sync.
+  - Pins stay local. Webex favorites do not sync.
   - This entry is unconfirmed.
   - Spec S15.
 - SPC-17 Custom sections synced with Webex
@@ -353,7 +378,7 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - Webex allows 50 sections with 500 spaces each. No public API exists.
   - Source https://help.webex.com/en-us/article/uaayuo
   - State is partial. Priority is P1.
-  - rustex has local folders. Sync with Webex sections is not possible with known APIs.
+  - Folders stay local. No known API syncs Webex sections.
   - This entry is unconfirmed.
   - Spec S15.
 - SPC-18 Notification level per space synced with Webex
@@ -361,7 +386,7 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - `conversation.muteMessages`, `muteMentions` and the unmute calls set tags on the conversation.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/internal-plugin-conversation/src/conversation.js and https://help.webex.com/en-us/article/nmoypobb
   - State is partial. Priority is P1.
-  - rustex mutes locally only.
+  - The level pushes through the SDK. Without the conversation lookup it stays local.
   - Spec S15.
 - SPC-19 Space avatar
   - Access path is internal or encrypted API only.
@@ -383,7 +408,6 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - `classificationId` on the space and `GET /classifications`.
   - Source https://developer.webex.com/docs/api/v1/rooms
   - State is missing. Priority is P2.
-  - The URL slug of the classifications page is not verified.
   - This entry is unconfirmed.
 - SPC-23 Mark a space as read or unread
   - Access paths are local only and JS SDK.
@@ -394,14 +418,24 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - Access paths are public REST API and local only.
   - The menus behind the three dots call existing commands.
   - Source https://help.webex.com/en-us/article/4eawbp
-  - State is partial. Priority is P0.
-  - Hide, notification level, moderator actions and copy space link for direct spaces are missing.
+  - State is done. Priority is P0.
+  - The menus have hide, notification level, moderator actions and copy space link for direct spaces.
   - Spec S03.
 - SPC-25 Guest and external person badge
   - Access path is public REST API.
   - `personOrgId` on memberships differs from my `orgId`.
   - Source https://developer.webex.com/docs/api/v1/memberships
   - State is missing. Priority is P2.
+- SPC-26 Merged Chats section for direct chats and spaces
+  - Access path is local only.
+  - One list sorted by the last activity.
+  - State is done. Priority is P1.
+  - The filter chips split it by type.
+- SPC-27 Draft chat with a person who has no space
+  - Access path is local only and public REST API.
+  - The first message creates the direct space.
+  - State is done. Priority is P0.
+  - DraftChat opens from search and the person menu.
 
 ### Files and content
 
@@ -410,13 +444,13 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - `POST /messages` as multipart with one file.
   - Source https://developer.webex.com/docs/api/v1/messages
   - State is done. Priority is P0.
-  - The one file per message limit is from memory and not read from the page.
   - This entry is unconfirmed.
 - FIL-02 Send many files at once
   - Access path is public REST API.
   - One `POST /messages` per file. The first message carries the text.
   - Source https://developer.webex.com/docs/api/v1/messages
-  - State is missing. Priority is P1.
+  - State is done. Priority is P1.
+  - The attach button takes many files and the composer lists them as chips.
   - Spec S11.
 - FIL-03 Inline image preview
   - Access path is public REST API.
@@ -433,14 +467,14 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - `GET /messages?roomId=` pages back. rustex lists files from its cache.
   - Source https://developer.webex.com/docs/api/v1/messages
   - State is partial. Priority is P1.
-  - Only cached messages show.
+  - The tab lists files from the cache and the backfill. Older files are missing.
   - Spec S16.
 - FIL-06 Wait while Webex scans a file
   - Access path is public REST API.
   - A file URL can answer HTTP 423 with `Retry-After`.
   - Source https://developer.webex.com/docs/api/v1/messages
-  - State is partial. Priority is P1.
-  - client.rs has a TODO for 423.
+  - State is done. Priority is P1.
+  - The client retries after 423 and the UI shows a scanning badge.
   - This entry is unconfirmed.
   - Spec S16.
 - FIL-07 Document thumbnails and previews
@@ -453,7 +487,6 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - The internal board plugin reads and writes encrypted boards.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/internal-plugin-board and https://help.webex.com/en-us/article/ne9qdcz
   - State is missing. Priority is P2.
-  - Open the space in the browser as a fallback.
 
 ### Meetings
 
@@ -467,7 +500,7 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - `webex.meetings.create` and `joinWithMedia` in the meetings plugin.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/plugin-meetings
   - State is partial. Priority is P0.
-  - Join works. One mixed remote video shows. Since 2026-12-17 the SDK keeps its device across starts. Media failures need clear fallbacks.
+  - Join works and the SDK keeps its device across starts. One mixed remote video shows. Media failures need clear fallbacks.
   - Spec S04.
 - MTG-03 Open a meeting in the browser
   - Access path is public REST API.
@@ -483,43 +516,49 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - Access path is public REST API.
   - `POST /meetings`.
   - Source https://developer.webex.com/docs/api/v1/meetings
-  - State is missing. Priority is P1.
+  - State is done. Priority is P1.
+  - MeetingForm creates a meeting with invitees and repeats.
   - Spec S17.
 - MTG-06 Edit or cancel a meeting
   - Access path is public REST API.
   - `PUT /meetings/{meetingId}`, `DELETE /meetings/{meetingId}`.
   - Source https://developer.webex.com/docs/api/v1/meetings
-  - State is missing. Priority is P1.
+  - State is done. Priority is P1.
+  - The calendar menu edits and cancels, with a scope for repeating meetings.
   - Spec S17.
 - MTG-07 Meeting invitees
   - Access path is public REST API.
   - `GET /meetingInvitees?meetingId=`, `POST /meetingInvitees`.
   - Source https://developer.webex.com/docs/api/v1/meeting-invitees
-  - State is missing. Priority is P2.
+  - State is done. Priority is P2.
+  - MeetingForm takes people and email addresses.
 - MTG-08 Lobby and admit people
   - Access paths are JS SDK and public REST API.
   - The meetings plugin admits members. `POST /meetingParticipants/admit` also exists.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/plugin-meetings and https://developer.webex.com/docs/api/v1/meeting-participants
-  - State is partial. Priority is P1.
-  - rustex shows the lobby state. Hosts cannot admit people.
+  - State is done. Priority is P1.
+  - The host sees the lobby and admits one person or all.
   - Spec S18.
 - MTG-09 Mute, camera and screen share
   - Access path is JS SDK.
   - `mediaHelpers` streams and `publishStreams`.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/plugin-meetings and https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/media-helpers
   - State is done. Priority is P0.
-  - Screen share depends on WKWebView support.
 - MTG-10 Choose microphone, camera and speaker
   - Access path is JS SDK.
   - `navigator.mediaDevices.enumerateDevices` and the `deviceId` constraint of `createMicrophoneStream` and `createCameraStream`.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/media-helpers
-  - State is missing. Priority is P0.
+  - State is done. Priority is P0.
+  - The settings tab, the pre-join view and the call menu choose devices. rustex sets the macOS default for the speaker and the microphone.
+  - The `prejoin` dialog has `enabled: false` in src/lib/views/index.ts. It is a stub. The real pre-join view is src/lib/calls/PreJoin.svelte and it is on.
   - Spec S04.
 - MTG-11 Gallery with one video per person
   - Access path is JS SDK.
   - Multistream in the meetings plugin. The option names are not verified.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/plugin-meetings
-  - State is missing. Priority is P1.
+  - State is partial. Priority is P1.
+  - The gallery works with one mixed video. One video per person is off by default.
+  - Switched off by the browser storage key `rustex.multistream`. Set it to 1 to turn it on.
   - This entry is unconfirmed.
   - Spec S18.
 - MTG-12 Chat inside a meeting
@@ -538,25 +577,29 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - Access path is public REST API.
   - `GET /recordings`, `GET /recordings/{recordingId}` gives download links.
   - Source https://developer.webex.com/docs/api/v1/recordings
-  - State is missing. Priority is P1.
+  - State is done. Priority is P1.
+  - The Meetings view lists recordings, plays them and downloads them.
+  - The room tab `recordings` has `enabled: false` in src/lib/views/index.ts. It is a stub and the Meetings view hosts the real list.
   - Spec S19.
 - MTG-15 Transcripts and meeting summaries
   - Access path is public REST API.
   - `GET /meetingTranscripts`, `GET /meetingSummaries?meetingId=`.
   - Source https://developer.webex.com/docs/api/v1/meeting-transcripts and https://developer.webex.com/docs/api/v1/meeting-summaries
   - State is missing. Priority is P2.
-  - The URL slug of the meeting summaries page is not verified.
+  - Local transcription is in progress. See MTG-23.
   - This entry is unconfirmed.
 - MTG-16 Live captions
   - Access path is JS SDK.
   - The voicea plugin is part of the meetings bundle.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/internal-plugin-voicea and https://github.com/webex/webex-js-sdk/blob/next/packages/webex/src/meetings.js
   - State is missing. Priority is P2.
+  - Local transcription can feed captions later. See MTG-23.
 - MTG-17 Background blur and noise removal
   - Access path is JS SDK.
   - Effects in media helpers. The browser noise suppression is on now.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/media-helpers
-  - State is partial. Priority is P2.
+  - State is done. Priority is P2.
+  - The picker offers blur and built-in images.
   - This entry is unconfirmed.
 - MTG-18 Breakouts, polls, Q and A and Slido
   - Access paths are internal or encrypted API only and public REST API.
@@ -572,8 +615,33 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - Access paths are public REST API and local only.
   - rustex polls `GET /meetings` and notifies one minute before the start.
   - Source https://developer.webex.com/docs/api/v1/meetings
-  - State is missing. Priority is P1.
+  - State is done. Priority is P1.
+  - The core finds due meetings and notify.rs shows a join toast.
   - Spec S17.
+- MTG-21 Virtual background images
+  - Access path is local only.
+  - Built-in images and one custom image, drawn with a segmentation mask.
+  - State is done. Priority is P2.
+  - The choice lives in the settings key `videoBackground`.
+- MTG-22 Share preview in a call
+  - Access path is local only.
+  - A small preview of the screen that I share.
+  - State is done. Priority is P2.
+- MTG-23 Local meeting transcription
+  - Access path is local only.
+  - The crate `rustex-transcribe` runs Parakeet on the CPU. Audio and text stay on this computer.
+  - State is partial. Priority is P1.
+  - The engine and the segmenter exist. The modules model, session and markdown are not written. No Tauri command or UI uses the crate.
+- MTG-24 Record and transcribe a meeting only on a button press, with a consent box
+  - Access path is local only.
+  - The user presses a button and ticks a box that says they have consent to record. The transcript saves on this computer and one click shares it in the space.
+  - State is missing. Priority is P1.
+  - Needs MTG-23 and a way to capture the call audio.
+- MTG-25 Set the default audio device of the Mac
+  - Access path is local only.
+  - CoreAudio calls from `audio.rs`.
+  - State is done. Priority is P1.
+  - The WKWebView offers only the system devices. Windows and Linux need other code.
 
 ### Calling
 
@@ -591,14 +659,18 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - Access path is JS SDK.
   - The calling package has `CallingClient`. It needs a Webex Calling license.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/calling/src
-  - State is missing. Priority is P1.
+  - State is partial. Priority is P1.
+  - The view and the dial pad work with the demo backend. `createSdkBackend` in sdk.ts returns null.
+  - The rail view `calling` has `enabled: false` in src/lib/views/index.ts. startCalling turns it on only when a backend starts. None starts yet.
   - This entry is unconfirmed.
   - Spec S20.
 - CAL-04 Call history
   - Access path is JS SDK.
   - `CallHistory` in the calling package.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/calling/src
-  - State is missing. Priority is P1.
+  - State is partial. Priority is P1.
+  - The history list works with the demo backend. No real backend exists.
+  - The rail view `calling` has `enabled: false`. See CAL-03.
   - Spec S20.
 - CAL-05 Voicemail
   - Access path is JS SDK.
@@ -614,7 +686,9 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - Access path is JS SDK.
   - Call controls in `CallingClient`.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/calling/src
-  - State is missing. Priority is P2.
+  - State is partial. Priority is P2.
+  - Hold and mute exist in the UI and the demo backend. Transfer and merge are missing.
+  - The rail view `calling` has `enabled: false`. See CAL-03.
   - This entry is unconfirmed.
 
 ### Contacts and presence
@@ -623,8 +697,8 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - Access paths are public REST API and JS SDK.
   - `GET /people?displayName=` matches names that start with the query. `GET /people?email=` finds exact emails in my org. The DSS plugin has full search.
   - Source https://developer.webex.com/docs/api/v1/people and https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/internal-plugin-dss/src/dss.ts
-  - State is partial. Priority is P0.
-  - The user cannot find colleagues. rustex sends only one prefix query.
+  - State is done. Priority is P0.
+  - The search sends up to three queries, merges them with the cache and ranks exact matches first.
   - Spec S05.
 - PPL-02 Profile card
   - Access path is public REST API.
@@ -635,14 +709,16 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - Access paths are public REST API and internal or encrypted API only.
   - `status` on `GET /people` for my org. Live updates need the internal presence plugin.
   - Source https://developer.webex.com/docs/api/v1/people and https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/internal-plugin-presence/src/presence.js
-  - State is partial. Priority is P1.
-  - rustex polls every 60 seconds.
+  - State is done. Priority is P1.
+  - The SDK presence subscription updates live. A 60 second poll fills the gaps.
   - Spec S21.
 - PPL-04 Set my availability
   - Access path is internal or encrypted API only.
   - `presence.setStatus` posts to the apheleia service. Webex offers Busy and Do not disturb with a duration.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/internal-plugin-presence/src/presence.js and https://help.webex.com/en-us/article/njzs6wl
-  - State is missing. Priority is P1.
+  - State is done. Priority is P1.
+  - The availability menu in the nav rail sets the status with a duration.
+  - The dialog `availability` has `enabled: false` in src/lib/views/index.ts. It is a stub. The real menu is src/lib/AvailabilityMenu.svelte and it is on.
   - Spec S21.
 - PPL-05 Custom status message
   - Access path is internal or encrypted API only.
@@ -656,6 +732,10 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/calling/src
   - State is missing. Priority is P2.
   - This entry is unconfirmed.
+- PPL-07 Personal room of another person
+  - Access path is public REST API.
+  - The profile card shows the personal room link from the SIP address.
+  - State is done. Priority is P1.
 
 ### Notifications
 
@@ -671,7 +751,8 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
 - NOT-03 Notification click opens the space
   - Access path is local only.
   - The notification plugin action handler.
-  - State is missing. Priority is P1.
+  - State is done. Priority is P1.
+  - A click on the notification opens the message.
   - Spec S22.
 - NOT-04 Sounds per space type
   - Access path is local only.
@@ -682,11 +763,13 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - Access path is local only.
   - rustex suppresses notifications by schedule.
   - State is missing. Priority is P2.
+  - Do not disturb suppresses notifications. A schedule is missing.
 - NOT-06 Missed call notification
   - Access path is JS SDK.
   - A meeting removed without a join.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/plugin-meetings
-  - State is missing. Priority is P2.
+  - State is partial. Priority is P2.
+  - A toast shows for a missed call. No system notification shows.
 
 ### Search
 
@@ -695,18 +778,20 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - rustex searches its SQLite FTS index. Server search needs the internal search plugin and a KMS search key.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/internal-plugin-search/src/search.js
   - State is partial. Priority is P0.
-  - Only cached messages are searchable.
+  - Search covers cached and backfilled messages only. Server search is missing.
   - Spec S06.
 - SRC-02 Search filters for person, space, date and files
   - Access path is local only.
   - FTS query plus SQL filters.
-  - State is missing. Priority is P1.
+  - State is done. Priority is P1.
+  - The panel has chips and the tokens from, in, before, after and has.
   - Spec S06.
 - SRC-03 Search files by name
   - Access paths are local only and public REST API.
   - File names come from HEAD on each file URL.
   - Source https://developer.webex.com/docs/api/v1/messages
-  - State is missing. Priority is P1.
+  - State is done. Priority is P1.
+  - `search_files` matches file names.
   - Spec S06.
 
 ### Accessibility
@@ -716,18 +801,20 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - Webex has Tab navigation and Alt or Command with arrows between spaces.
   - Source https://help.webex.com/en-us/article/7wr87q
   - State is partial. Priority is P0.
-  - rustex has Cmd+K, Cmd+Shift+F, Alt+Up, Alt+Down and T.
+  - Shortcuts cover palette, search, views, spaces, messages and zoom. Back and forward and custom chords are missing.
   - Spec S07.
 - ACC-02 Screen reader support
   - Access path is local only.
   - ARIA roles and live regions.
   - Source https://help.webex.com/en-us/article/gkxwfe
   - State is partial. Priority is P1.
+  - Lists and live regions have roles. No audit with a screen reader exists.
   - Spec S07.
 - ACC-03 Text size and zoom
   - Access path is local only.
   - Webview zoom and the font size token.
-  - State is missing. Priority is P1.
+  - State is done. Priority is P1.
+  - The Appearance tab sets the text size. Cmd+Plus, Cmd+Minus and Cmd+0 zoom.
   - Spec S07.
 - ACC-04 High contrast theme
   - Access path is local only.
@@ -737,6 +824,7 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - Access path is local only.
   - `prefers-reduced-motion` in theme.css.
   - State is done. Priority is P1.
+  - theme.css turns animation off for reduced motion.
 
 ### Account
 
@@ -749,7 +837,8 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - Access path is public REST API.
   - `/v1/authorize` with PKCE and `/v1/access_token` with a refresh token.
   - Source https://developer.webex.com/docs/integrations and https://developer.webex.com/docs/login-with-webex
-  - State is missing. Priority is P0.
+  - State is partial. Priority is P0.
+  - PKCE login, the local callback and the refresh task work. The client id has no settings field and needs an edit of settings.toml.
   - Spec S08.
 - ACT-03 Several accounts
   - Access path is local only.
@@ -759,8 +848,8 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - Access path is local only.
   - The SDK credentials plugin persists its state with `@persist` into the bounded storage. The browser config of the `webex` package sets a localStorage adapter as `boundedAdapter` by default. The token then likely sits in WKWebView storage on disk, outside the keychain. This comes from SDK source and was not observed in the running app.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/webex-core/src/lib/credentials/credentials.js and https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/webex-core/src/lib/storage/decorators.js and https://github.com/webex/webex-js-sdk/blob/next/packages/webex/src/config-storage.shim.js
-  - State is missing. Priority is P0.
-  - calls/sdk.ts passes the same adapter explicitly since 2026-12-17 to keep the SDK device. A storage adapter that keeps only the device entry fixes both.
+  - State is done. Priority is P0.
+  - sdk.ts keeps only the device entry in webview storage.
   - Spec S08.
 
 ### Integrations and bots
@@ -769,8 +858,8 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - Access path is public REST API.
   - Bots post normal messages and cards.
   - Source https://developer.webex.com/docs/api/v1/messages
-  - State is partial. Priority is P1.
-  - Cards are missing. See MSG-20.
+  - State is done. Priority is P1.
+  - Bot messages and cards show.
   - Spec S13.
 - INT-02 Manage my webhooks
   - Access path is public REST API.
@@ -789,8 +878,8 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - Access paths are public REST API and Mercury event.
   - Deleted messages vanish from REST. rustex must delete them from the cache.
   - Source https://developer.webex.com/docs/api/v1/messages
-  - State is partial. Priority is P1.
-  - Live deletes work. Retention deletes during downtime stay in the cache.
+  - State is done. Priority is P1.
+  - Live deletes work. A daily reconcile removes messages that retention deleted.
   - Spec S02.
 - ADM-02 Org policy that disables read receipts
   - Access path is internal or encrypted API only.
@@ -806,18 +895,40 @@ P0 means the next release needs it. P1 means a daily user misses it. P2 means it
   - The macOS share menu and a drop target.
   - Source https://developer.webex.com/docs/api/v1/messages
   - State is missing. Priority is P2.
+  - A file drop on a space exists. The share menu is missing.
 - MOB-02 Read offline
   - Access path is local only.
   - The SQLite cache.
-  - State is partial. Priority is P1.
-  - Cached spaces open offline. Sending fails without a queue.
+  - State is done. Priority is P1.
+  - Cached spaces open offline and an offline banner shows.
   - Spec S02.
 - MOB-03 Send queue while offline
   - Access paths are local only and public REST API.
   - rustex stores outgoing messages and sends them on reconnect.
   - Source https://developer.webex.com/docs/api/v1/messages
-  - State is missing. Priority is P1.
+  - State is done. Priority is P1.
+  - The outbox queues messages and sends them on reconnect.
   - Spec S11.
+
+### Interface and settings
+
+- SET-01 Settings dialog with tabs
+  - Access path is local only.
+  - General, Appearance, Notifications, Audio and video, Meetings, Messaging and Advanced.
+  - State is done. Priority is P1.
+- SET-02 Time format of 12 hours, 24 hours or the system
+  - Access path is local only.
+  - The setting `timeFormat`.
+  - State is done. Priority is P2.
+- SET-03 Color themes
+  - Access path is local only.
+  - Copper, soft, midnight and catppuccin, with light, dark and system modes.
+  - State is done. Priority is P2.
+- SET-04 Sliding pill on tab groups
+  - Access path is local only.
+  - The `slidePill` action moves one indicator under the active tab.
+  - State is done. Priority is P2.
+
 
 ## Features that Webex lacks
 
@@ -2017,3 +2128,43 @@ All M5 tasks run in parallel.
 ### M6 P2 and rustex extras
 
 Tasks in M6 follow the P2 entries of the matrix and the list of features that Webex lacks. The team sizes them when M5 ships.
+
+## Open work by priority
+
+The list holds every open P0 and P1 entry of the matrix. Highest first.
+
+### P0
+
+- ACT-02 Log in with OAuth and refresh the token
+  - State is partial. The flow works. Add a client id field to the settings and to the login view.
+- MTG-02 Join a meeting in rustex
+  - State is partial. Add clear fallbacks for media failures and one video per person.
+- SRC-01 Search messages
+  - State is partial. Search covers cached and backfilled messages only.
+- ACC-01 Keyboard navigation and shortcuts
+  - State is partial. Add back and forward keys and custom chords.
+
+### P1
+
+- MTG-24 Record and transcribe a meeting only on a button press, with a consent box
+  - State is missing. Needs MTG-23, a capture path for call audio and the consent box.
+- MTG-23 Local meeting transcription
+  - State is partial. Write the model, session and markdown modules. Then add Tauri commands and a view.
+- CAL-03 Phone calls with Webex Calling and a dial pad
+  - State is partial. Write the real backend in `calling/sdk.ts`. Then the `calling` rail view can switch on.
+- CAL-04 Call history
+  - State is partial. Needs the same real backend as CAL-03.
+- SPC-11 Teams and team spaces
+  - State is partial. Build the team page and the `teams.rs` files. Then switch on the `team` rail view.
+- MTG-11 Gallery with one video per person
+  - State is partial. Verify the SDK option names. Then switch on `rustex.multistream` by default.
+- FIL-05 Files tab with all files of a space
+  - State is partial. Page back through old files when the tab opens.
+- ACC-02 Screen reader support
+  - State is partial. Test with VoiceOver and fix the gaps.
+- SPC-18 Notification level per space synced with Webex
+  - State is partial. Find the conversation of a space so the level syncs.
+- SPC-16 Favorites synced with Webex
+  - State is partial. Find the write call for favorites.
+- SPC-17 Custom sections synced with Webex
+  - State is partial. No known API syncs sections. Keep local folders.

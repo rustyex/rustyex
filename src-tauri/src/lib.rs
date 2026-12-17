@@ -15,6 +15,21 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
         .manage(state::AppState::default())
+        .manage(commands::transcribe::TranscribeState::default())
+        .setup(|app| {
+            // Deletes preview files older than 7 days in the background.
+            if let Ok(root) = commands::files::preview_cache_root(app.handle()) {
+                std::thread::spawn(move || {
+                    let n = commands::files::prune_cache(
+                        &root,
+                        commands::files::CACHE_MAX_AGE,
+                        std::time::SystemTime::now(),
+                    );
+                    tracing::debug!(removed = n, "preview cache pruned");
+                });
+            }
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             diag::ui_log,
             audio::list_audio_devices,
@@ -94,6 +109,10 @@ pub fn run() {
             commands::files::file_preview,
             commands::files::download_file,
             commands::files::open_external,
+            commands::files::file_read,
+            commands::files::file_open,
+            commands::files::file_quick_look,
+            commands::files::file_copy,
             // end files
             // begin meetings
             commands::meetings::meetings,
@@ -140,6 +159,18 @@ pub fn run() {
             // end recordings
             // begin teams
             // end teams
+            // begin transcribe
+            commands::transcribe::transcribe_model_status,
+            commands::transcribe::transcribe_model_download,
+            commands::transcribe::transcribe_model_cancel,
+            commands::transcribe::transcribe_start,
+            commands::transcribe::transcribe_push,
+            commands::transcribe::transcribe_stop,
+            commands::transcribe::transcripts,
+            commands::transcribe::transcript_read,
+            commands::transcribe::transcript_reveal,
+            commands::transcribe::transcript_share,
+            // end transcribe
         ])
         .run(tauri::generate_context!())
         .expect("error while running rustex");

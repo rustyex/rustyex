@@ -11,6 +11,12 @@
   import { galleryCols, hostHub, pickMain, type CallLayout } from "./model";
   import Avatar from "../Avatar.svelte";
   import Icon from "../Icon.svelte";
+  import BackgroundPicker from "./background/BackgroundPicker.svelte";
+  import ConsentDialog from "../transcribe/ConsentDialog.svelte";
+  import ModelDownloadPrompt from "../transcribe/ModelDownloadPrompt.svelte";
+  import TranscriptPanel from "../transcribe/TranscriptPanel.svelte";
+  import { transcription } from "../transcribe/session.svelte";
+  import { callTx, closeStep, confirmConsent, modelDownloaded, requestTranscription, stopCallTranscription } from "../transcribe/callTranscribe.svelte";
 
   let now = $state(Date.now());
   let host = $state(hostHub.state);
@@ -83,6 +89,9 @@
   const stripTiles = $derived(speakerMode ? tiles.filter((t) => t.id !== mainTile?.id) : []);
   const showLayoutToggle = $derived(host.galleryAvailable || tiles.length > 1);
   const lobbyCount = $derived(host.host ? host.lobby.length : 0);
+  const transcribing = $derived(transcription.status !== "idle");
+  const txLive = $derived(callTx.panelOpen && transcribing);
+  const canTranscribe = $derived(call.status === "connected" || call.status === "waiting");
 </script>
 
 <svelte:window onkeydown={(e) => { if (e.key === "Escape") menu = null; }} />
@@ -100,6 +109,11 @@
       </span>
     </div>
     <div class="hbtns">
+      {#if transcribing}
+        <button class="txbadge" class:live={transcription.status === "running"} onclick={() => (callTx.panelOpen = !callTx.panelOpen)} aria-pressed={callTx.panelOpen} title={callTx.panelOpen ? "Hide the transcript" : "Show the transcript"}>
+          <span class="txdot" aria-hidden="true"></span>{transcription.status === "loading" ? "Starting transcription" : transcription.status === "stopping" ? "Saving transcript" : "Transcribing"}
+        </button>
+      {/if}
       {#if showLayoutToggle && !fatal}
         <div class="seg" role="group" aria-label="Video layout">
           <button aria-pressed={layout === "speaker"} onclick={() => chooseLayout("speaker")} title="Speaker view"><Icon name="video" size={14} /> Speaker</button>
@@ -194,12 +208,26 @@
           </div>
           {#if call.sharing}
             <div class="sharing"><Icon name="screen" size={14} /> You are sharing your screen</div>
+            <div class="sharepreview" aria-label="Preview of what you share">
+              {#if call.localShare}
+                <VideoTile stream={call.localShare} name="" label="What you share" fit="contain" />
+              {:else}
+                <div class="noprev muted">Sharing</div>
+              {/if}
+              <button class="stopshare" onclick={toggleShare}>Stop sharing</button>
+            </div>
           {/if}
         </div>
       {/if}
     </div>
 
-    {#if showPeople && !fatal}
+    {#if txLive && !fatal}
+      <aside class="txpanel">
+        <TranscriptPanel lines={transcription.lines} status={transcription.status} error={transcription.error || callTx.error} onstop={() => void stopCallTranscription()} />
+      </aside>
+    {/if}
+
+    {#if showPeople && !fatal && !txLive}
       <aside class="people" aria-label="Participants">
         <h2>Participants <span class="muted">{call.participants.length}</span></h2>
         <ul>
@@ -232,6 +260,8 @@
           <div class="sec">Camera</div>
           <button role="menuitemradio" aria-checked={savedId("camera") === ""} onclick={() => pick("camera", null)}>System default</button>
           {#each devices.cameras as d (d.deviceId)}<button role="menuitemradio" aria-checked={savedId("camera") === d.deviceId} onclick={() => pick("camera", d.deviceId)}>{d.label}</button>{/each}
+          <div class="sec">Background</div>
+          <div class="bgrow"><BackgroundPicker small /></div>
         {/if}
       </div>
     {/if}
@@ -250,11 +280,20 @@
     <button class="ctl" class:on={call.sharing} onclick={toggleShare} disabled={call.status === "error" || call.status === "connecting" || call.status === "lobby"} aria-pressed={call.sharing} aria-label={call.sharing ? "Stop sharing" : "Share your screen"} title={call.sharing ? "Stop sharing" : "Share your screen"}>
       <Icon name="screen" size={20} />
     </button>
+    <button class="ctl" class:on={transcribing} onclick={() => (transcribing ? (callTx.panelOpen = !callTx.panelOpen) : void requestTranscription())} disabled={!transcribing && !canTranscribe} aria-pressed={transcribing} aria-label={transcribing ? "Show or hide the transcript" : "Transcribe"} title={transcribing ? "Show or hide the transcript" : "Transcribe this meeting on this computer"}>
+      <Icon name="quote" size={20} />
+    </button>
     <button class="ctl leave" onclick={() => (call.status === "error" ? closeError() : leaveCall())} aria-label="Leave the call" title="Leave the call">
       <Icon name="hangup" size={22} />
     </button>
   </footer>
 </section>
+{/if}
+
+{#if callTx.step === "download" && callTx.model}
+  <ModelDownloadPrompt status={callTx.model} onclose={closeStep} ondone={modelDownloaded} />
+{:else if callTx.step === "consent"}
+  <ConsentDialog onconfirm={() => void confirmConsent()} onclose={closeStep} />
 {/if}
 
 <style>
@@ -281,6 +320,11 @@
   .wait .muted { color: #aeb5c2; }
   .self { position: absolute; right: var(--s3); bottom: var(--s3); width: clamp(120px, 18%, 220px); aspect-ratio: 4 / 3; z-index: 2; box-shadow: var(--shadow); border-radius: var(--radius-lg); display: flex; }
   .self :global(.tile) { flex: 1; border-color: rgba(255, 255, 255, 0.25); }
+  .sharepreview { position: absolute; left: var(--s3); bottom: var(--s3); width: clamp(160px, 24%, 300px); aspect-ratio: 16 / 9; z-index: 2; display: flex; border-radius: var(--radius-lg); box-shadow: var(--shadow); outline: 2px solid var(--accent); outline-offset: 2px; overflow: hidden; background: #0e1014; }
+  .sharepreview :global(.tile) { flex: 1; }
+  .noprev { margin: auto; color: #fff; font-size: 12px; }
+  .stopshare { position: absolute; top: var(--s2); right: var(--s2); z-index: 3; padding: 3px 10px; border-radius: 999px; background: var(--danger); color: var(--danger-fg); font-size: 11.5px; font-weight: 650; opacity: 0; transition: opacity 0.15s; }
+  .sharepreview:hover .stopshare, .stopshare:focus-visible { opacity: 1; }
   .sharing { position: absolute; left: 50%; top: var(--s2); transform: translateX(-50%); z-index: 3; display: inline-flex; align-items: center; gap: var(--s2); padding: var(--s1) var(--s3); border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-size: 12px; font-weight: 650; }
   .banner { position: absolute; top: var(--s3); left: var(--s3); right: var(--s3); z-index: 5; display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); border: 1px solid var(--border-strong); border-left: 3px solid var(--warn); border-radius: var(--radius); background: var(--bg-elev); box-shadow: var(--shadow); }
   .banner .msg { flex: 1; min-width: 0; }
@@ -319,6 +363,7 @@
   .devmenu button { text-align: left; padding: var(--s2) var(--s3); border-radius: var(--radius-sm); color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .devmenu button:hover { background: var(--bg-hover); }
   .devmenu button[aria-checked="true"] { font-weight: 650; color: var(--accent); }
+  .devmenu .bgrow { padding: 0 var(--s2) var(--s2); }
   .seg { display: inline-flex; padding: 2px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-sunken); }
   .seg button { display: inline-flex; align-items: center; gap: var(--s1); padding: 3px var(--s2); border-radius: var(--radius-sm); font-size: 12px; font-weight: 600; color: var(--fg-muted); }
   .seg button:hover { color: var(--fg); }
@@ -331,5 +376,13 @@
   .llist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s1); max-height: 160px; overflow-y: auto; }
   .llist li { display: flex; align-items: center; gap: var(--s2); }
   .llist .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  @container (max-width: 700px) { .people { display: none; } }
+  .txpanel { width: 320px; flex: none; display: flex; min-height: 0; }
+  .txbadge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 650; color: var(--fg-muted); background: var(--bg-hover); }
+  .txbadge.live { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+  .txbadge[aria-pressed="true"] { outline: 1px solid currentColor; }
+  .txdot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .txbadge.live .txdot { animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: 0.35; } }
+  @media (prefers-reduced-motion: reduce) { .txbadge.live .txdot { animation: none; } }
+  @container (max-width: 700px) { .people { display: none; } .txpanel { width: 260px; } }
 </style>

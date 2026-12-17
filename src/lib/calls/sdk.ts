@@ -10,6 +10,8 @@ import LocalStorageAdapter from "@webex/storage-adapter-local-storage";
 import { hostHub } from "./model";
 import type { Backend, CallLayout, HostControls, JoinOptions, JoinResult, Participant, RemoteTile, Session, SessionHooks } from "./model";
 import { toCallError } from "./errors";
+import { BACKGROUND_EFFECT_KIND, BackgroundEffect } from "./background/effect";
+import { currentLook, onBackgroundChange, reportBackgroundError, reportBackgroundMissing } from "./background/store.svelte";
 
 type Any = any;
 
@@ -30,6 +32,13 @@ const SMALL_TILE_LIMIT = 4;
 function multistreamWanted(): boolean {
   try { return localStorage.getItem("rustex.multistream") === "1"; } catch { return false; }
 }
+/** A fresh stream with the current output track of a camera stream. A new object makes the video element pick up a changed track. */
+function selfView(cam: Any): MediaStream | null {
+  const out: MediaStream | undefined = cam?.outputStream;
+  const track = out?.getVideoTracks?.()[0];
+  return track ? new MediaStream([track]) : out ?? null;
+}
+
 class WebexSession implements Session, HostControls {
   hooks: SessionHooks | null = null;
   private mic: Any = null;
@@ -47,6 +56,7 @@ class WebexSession implements Session, HostControls {
   private layout: CallLayout = "gallery";
   private paneMedia = new WeakSet<object>();
   private panes: Any[] = [];
+  private bgQueue: Promise<void> = Promise.resolve();
 
   constructor(private webex: Any, readonly meeting: Any) {
     this.listen(meeting, "media:ready", (m: Any) => this.onMediaReady(m));
@@ -70,6 +80,7 @@ class WebexSession implements Session, HostControls {
     });
     this.listen(meeting, "error", (e: unknown) => this.hooks?.onError(toCallError(e, "join")));
     if (meeting.members) this.listen(meeting.members, "members:update", () => this.refresh());
+    this.offs.push(onBackgroundChange(() => { if (this.cam) void this.applyBackground(this.cam); }));
   }
 
   private listen(target: Any, event: string, fn: (...a: any[]) => void) {
@@ -240,6 +251,7 @@ class WebexSession implements Session, HostControls {
     this.multistream = multistreamWanted();
     if (opts.audio) {
       this.mic = await this.createMic(opts.micDeviceId ?? null);
+      this.hooks?.onLocalAudio?.(this.mic?.outputStream ?? null);
     }
     if (opts.video) {
       try {
@@ -248,10 +260,7 @@ class WebexSession implements Session, HostControls {
         result.videoError = toCallError(e, "media");
       }
     }
-    if (this.cam) {
-      this.hooks?.onLocalVideo(this.cam.outputStream ?? null);
-      this.cam.on?.("stream-ended", () => { this.cam = null; this.hooks?.onLocalVideo(null); });
-    }
+    if (this.cam) this.showCam(this.cam);
     try {
       await this.meeting.joinWithMedia({
         joinOptions: this.multistream ? { enableMultistream: true } : {},
@@ -286,8 +295,52 @@ class WebexSession implements Session, HostControls {
     }
   }
 
-  /** Creates a camera stream. A device that is gone falls back to the system default. */
+  /** Creates a camera stream with the chosen background effect. */
   private async createCam(deviceId: string | null): Promise<Any> {
+    const cam = await this.openCam(deviceId);
+    await this.applyBackground(cam);
+    return cam;
+  }
+
+  /**
+   * Adds, changes or removes the background effect on a camera stream.
+   * The stream then sends the effect output. The SDK replaces the sent track itself.
+   */
+  private applyBackground(cam: Any): Promise<void> {
+    // One change at a time. Two effects that load at once make the SDK reject the first.
+    const run = this.bgQueue.then(() => this.applyBackgroundNow(cam));
+    this.bgQueue = run;
+    return run;
+  }
+
+  private async applyBackgroundNow(cam: Any): Promise<void> {
+    const look = currentLook();
+    const effect = cam.getEffectByKind?.(BACKGROUND_EFFECT_KIND) as BackgroundEffect | undefined;
+    try {
+      if (!look) {
+        if (effect) await cam.disposeEffects();
+        return;
+      }
+      if (effect) { effect.setLook(look); return; }
+      const next = new BackgroundEffect(look, reportBackgroundError);
+      await cam.addEffect(next);
+      await next.enable();
+    } catch (e) {
+      reportBackgroundMissing(e);
+    }
+  }
+
+  /** Shows a camera stream in the self view. Follows effect changes and the end of the stream. */
+  private showCam(cam: Any) {
+    this.hooks?.onLocalVideo(selfView(cam));
+    cam.on?.("output-track-change", () => {
+      if (this.cam === cam && !cam.userMuted) this.hooks?.onLocalVideo(selfView(cam));
+    });
+    cam.on?.("stream-ended", () => { if (this.cam === cam) { this.cam = null; this.hooks?.onLocalVideo(null); } });
+  }
+
+  /** Opens a camera stream. A device that is gone falls back to the system default. */
+  private async openCam(deviceId: string | null): Promise<Any> {
     const helpers = this.webex.meetings.mediaHelpers;
     const base = { width: 640, height: 480 };
     if (!deviceId) return helpers.createCameraStream(base);
@@ -308,6 +361,7 @@ class WebexSession implements Session, HostControls {
       if (old.userMuted) next.setUserMuted?.(true);
       await this.meeting.publishStreams({ microphone: next });
       this.mic = next;
+      this.hooks?.onLocalAudio?.(next?.outputStream ?? null);
       try { old.stop?.(); } catch { /* ignore */ }
     } else {
       const old = this.cam;
@@ -317,8 +371,7 @@ class WebexSession implements Session, HostControls {
       await this.meeting.publishStreams({ camera: next });
       this.cam = next;
       try { old.stop?.(); } catch { /* ignore */ }
-      this.hooks?.onLocalVideo(next.outputStream ?? null);
-      next.on?.("stream-ended", () => { if (this.cam === next) { this.cam = null; this.hooks?.onLocalVideo(null); } });
+      this.showCam(next);
     }
   }
 
@@ -392,12 +445,14 @@ class WebexSession implements Session, HostControls {
   async setVideoOn(on: boolean): Promise<void> {
     if (this.cam) {
       this.cam.setUserMuted(!on);
+      // The effect may have changed while the camera was off. Show the current track.
+      if (on) this.hooks?.onLocalVideo(selfView(this.cam));
       return;
     }
     if (!on) return;
     this.cam = await this.createCam(null);
     await this.meeting.publishStreams({ camera: this.cam });
-    this.hooks?.onLocalVideo(this.cam.outputStream ?? null);
+    this.showCam(this.cam);
   }
 
   async startShare(): Promise<void> {
@@ -407,7 +462,7 @@ class WebexSession implements Session, HostControls {
     this.shareAudio = audio ?? null;
     video.on?.("stream-ended", () => void this.stopShare());
     await this.meeting.publishStreams({ screenShare: { video, audio: audio ?? undefined } });
-    this.hooks?.onShareState(true);
+    this.hooks?.onShareState(true, video.outputStream ?? null);
   }
 
   async stopShare(): Promise<void> {
@@ -427,7 +482,9 @@ class WebexSession implements Session, HostControls {
 
   private releaseLocal() {
     for (const s of [this.mic, this.cam, this.shareVideo, this.shareAudio]) { try { s?.stop?.(); } catch { /* ignore */ } }
+    const hadMic = !!this.mic;
     this.mic = this.cam = this.shareVideo = this.shareAudio = null;
+    if (hadMic) this.hooks?.onLocalAudio?.(null);
   }
 
   /** Set by the backend. Runs when the session is done. */

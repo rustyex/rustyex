@@ -17,9 +17,12 @@ export interface PersonRef { id: string | null; name: string; email: string | nu
 export interface PersonMenuState { person: PersonRef; x: number; y: number; /** Direct room row that opened the menu. Adds the room actions. */ roomId?: string | null }
 export interface PersonalState { status: "idle" | "loading" | "ready" | "unavailable" | "error"; data: PersonalRoom | null; error: string }
 export interface ToastAction { label: string; run: () => void }
-export interface Toast { id: number; text: string; action?: ToastAction }
+export interface Toast { id: number; text: string; action?: ToastAction; /** More buttons after action. */ more?: ToastAction[] }
 export interface ConfirmState { title: string; body: string; label: string; danger?: boolean; run: () => void | Promise<void> }
-export interface Lightbox { src: string; name: string; url: string }
+/** One file in the viewer. Missing fields come from a HEAD lookup. */
+export interface ViewerItem { url: string; name?: string; size?: number | null; mimeType?: string | null; sender?: string | null; time?: string | null }
+/** The file viewer. `items` are the files of one message or of the Files tab. */
+export interface ViewerState { items: ViewerItem[]; index: number }
 
 export interface AppState {
   phase: Phase;
@@ -57,7 +60,7 @@ export interface AppState {
   collapsed: Record<string, boolean>;
   dialog: DialogName;
   confirm: ConfirmState | null;
-  lightbox: Lightbox | null;
+  viewer: ViewerState | null;
   /** Request to scroll to and highlight a message. n changes on each request. */
   jump: { id: string; n: number } | null;
   /** Request to focus a composer. n changes on each request. */
@@ -122,7 +125,7 @@ export const app: AppState = $state({
   collapsed: loadJson("rustex.collapsed", {}),
   dialog: null,
   confirm: null,
-  lightbox: null,
+  viewer: null,
   jump: null,
   focusReq: null,
   presence: {},
@@ -161,6 +164,14 @@ export function notify(text: string, action?: ToastAction) {
   app.toasts.push({ id, text, action });
   if (app.toasts.length > 4) app.toasts.shift();
   setTimeout(() => dismissToast(id), action ? 12_000 : 6_000);
+}
+/** A toast with several buttons. It stays longer, so there is time to choose. */
+export function notifyActions(text: string, actions: ToastAction[]) {
+  if (actions.length === 0) { notify(text); return; }
+  const id = toastId++;
+  app.toasts.push({ id, text, action: actions[0], more: actions.slice(1) });
+  if (app.toasts.length > 4) app.toasts.shift();
+  setTimeout(() => dismissToast(id), 20_000);
 }
 export function dismissToast(id: number) {
   app.toasts = app.toasts.filter((t) => t.id !== id);

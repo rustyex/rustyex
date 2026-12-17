@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { slidePill } from "./pill";
   // The Saved view (S10). Three tabs: flags, reminders and read later.
   import { onMount } from "svelte";
   import Icon from "./Icon.svelte";
@@ -33,7 +34,7 @@
 <section class="view" aria-label="Saved">
   <header>
     <h1>Saved</h1>
-    <div class="tabs" role="tablist" aria-label="Saved messages">
+    <div class="tabs" role="tablist" aria-label="Saved messages" use:slidePill>
       {#each TABS as t (t.kind)}
         {@const n = savedOf(t.kind).length}
         <button role="tab" aria-selected={saved.tab === t.kind} class:on={saved.tab === t.kind} onclick={() => (saved.tab = t.kind)}>
@@ -82,7 +83,9 @@
   .tabs { display: flex; gap: var(--s1); }
   .tabs button { display: inline-flex; align-items: center; gap: 6px; padding: 5px var(--s3); border-radius: 14px; color: var(--fg-muted); font-weight: 550; }
   .tabs button:hover { background: var(--bg-hover); }
-  .tabs button.on { background: var(--bg-active, var(--bg-hover)); color: var(--fg); }
+  .tabs button.on { color: var(--fg); }
+  .tabs button.on:hover { background: transparent; }
+  .tabs :global(.pill-ind) { border-radius: 14px; background: var(--bg-active, var(--bg-hover)); }
   .count { display: inline-grid; place-items: center; line-height: 1; text-box: trim-both cap alphabetic; font-variant-numeric: tabular-nums; box-sizing: border-box; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--bg-hover); font-size: 11px; color: var(--fg-muted); }
   .count.due { background: var(--danger); color: var(--danger-fg); }
   .scroll { flex: 1; overflow-y: auto; padding: var(--s4) var(--s6) var(--s8); width: 100%; max-width: 860px; margin: 0 auto; }

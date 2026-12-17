@@ -30,8 +30,9 @@ export function buildSections(rooms: RoomView[], filter: string, chip: Chip = "a
   const foldered = rest.filter((r) => r.folder);
   const afterFolder = rest.filter((r) => !r.folder);
   const teamRooms = afterFolder.filter((r) => r.teamId);
-  const direct = afterFolder.filter((r) => !r.teamId && r.isDirect);
-  const spaces = afterFolder.filter((r) => !r.teamId && !r.isDirect);
+  // Direct chats and spaces share one list, sorted by the last activity.
+  const chats = afterFolder.filter((r) => !r.teamId);
+  const chatsTitle = chip === "direct" ? "Direct" : chip === "spaces" ? "Spaces" : "Chats";
 
   const group = (items: RoomView[], key: (r: RoomView) => string) => {
     const m = new Map<string, RoomView[]>();
@@ -46,8 +47,7 @@ export function buildSections(rooms: RoomView[], filter: string, chip: Chip = "a
     { key: "pinned", title: "Pinned", groups: [{ title: "", rooms: pinned }], count: pinned.length },
     { key: "folders", title: "Folders", groups: group(foldered, (r) => r.folder ?? ""), count: foldered.length },
     { key: "teams", title: "Teams", groups: group(teamRooms, (r) => r.teamName ?? "Team"), count: teamRooms.length },
-    { key: "direct", title: "Direct", groups: [{ title: "", rooms: direct }], count: direct.length },
-    { key: "spaces", title: "Spaces", groups: [{ title: "", rooms: spaces }], count: spaces.length },
+    { key: "chats", title: chatsTitle, groups: [{ title: "", rooms: chats }], count: chats.length },
   ];
   return defs.filter((s) => s.count > 0);
 }

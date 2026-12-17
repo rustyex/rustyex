@@ -17,8 +17,31 @@ pub(super) fn person_view(p: &Person) -> PersonView {
     }
 }
 
+/// The link of a personal room. "user@site.webex.com" gives "https://site.webex.com/meet/user".
+pub(super) fn personal_room_link(sip: &str) -> Option<String> {
+    let (user, site) = sip.trim().split_once('@')?;
+    let site = site.trim_end_matches('/');
+    if user.is_empty() || site.is_empty() || site.contains('/') || user.contains('/') {
+        return None;
+    }
+    Some(format!("https://{site}/meet/{user}"))
+}
+
+/// The SIP address of the personal room. Prefers the primary entry of type `personal-room`.
+fn personal_room_sip(p: &Person) -> Option<String> {
+    p.sip_addresses
+        .iter()
+        .filter(|s| s.kind.as_deref() == Some("personal-room") && !s.value.trim().is_empty())
+        .max_by_key(|s| s.primary)
+        .map(|s| s.value.trim().to_string())
+}
+
 pub(super) fn profile_view(p: Person) -> PersonProfile {
+    let personal_room_sip = personal_room_sip(&p);
+    let personal_room_link = personal_room_sip.as_deref().and_then(personal_room_link);
     PersonProfile {
+        personal_room_sip,
+        personal_room_link,
         id: p.id,
         display_name: p.display_name,
         emails: p.emails,
@@ -339,5 +362,31 @@ mod tests {
             .await;
         assert_eq!(engine.search_people("anna").await.unwrap().len(), 1);
         assert!(engine.search_people("nobody").await.is_err());
+    }
+
+    #[test]
+    fn personal_room_link_from_sip() {
+        assert_eq!(
+            personal_room_link("alex.morgan@example.webex.com").as_deref(),
+            Some("https://example.webex.com/meet/alex.morgan")
+        );
+        assert_eq!(personal_room_link("nobody"), None);
+        assert_eq!(personal_room_link("@example.webex.com"), None);
+    }
+
+    #[test]
+    fn profile_view_takes_personal_room() {
+        let p: Person = serde_json::from_str(
+            r#"{"id":"1","displayName":"A","sipAddresses":[
+                {"type":"enterprise","value":"a@corp.example.com","primary":true},
+                {"type":"personal-room","value":"a.b@site.webex.com","primary":false}]}"#,
+        )
+        .unwrap();
+        let v = profile_view(p);
+        assert_eq!(v.personal_room_sip.as_deref(), Some("a.b@site.webex.com"));
+        assert_eq!(v.personal_room_link.as_deref(), Some("https://site.webex.com/meet/a.b"));
+        let none = profile_view(Person::default());
+        assert_eq!(none.personal_room_sip, None);
+        assert_eq!(none.personal_room_link, None);
     }
 }

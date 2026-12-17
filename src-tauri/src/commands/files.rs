@@ -1,4 +1,4 @@
-//! File commands: list, info, preview, download and open.
+//! File commands: list, info, preview, download, open and the preview cache.
 
 use super::{CmdResult, engine, err};
 use crate::state::AppState;
@@ -56,7 +56,11 @@ pub async fn file_info(state: State<'_, AppState>, url: String) -> CmdResult<Fil
 }
 
 #[tauri::command]
-pub async fn file_preview(state: State<'_, AppState>, url: String) -> CmdResult<String> {
+pub async fn file_preview(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    url: String,
+) -> CmdResult<String> {
     let engine = engine(&state).await?;
     let info = cached_file_info(&state, &engine, &url).await?;
     let mime = info.mime_type.clone().unwrap_or_default();
@@ -66,7 +70,12 @@ pub async fn file_preview(state: State<'_, AppState>, url: String) -> CmdResult<
     if info.size.is_some_and(|s| s > PREVIEW_MAX_BYTES) {
         return Err("the image is larger than 8 MB".into());
     }
-    let (_, bytes) = engine.client.download_file(&url).await.map_err(err)?;
+    // The viewer reads the same cached file later, so the image downloads once.
+    let path = ensure_cached(&app, &engine, &url).await?;
+    let bytes = tokio::task::spawn_blocking(move || std::fs::read(path))
+        .await
+        .map_err(err)?
+        .map_err(err)?;
     if bytes.len() as u64 > PREVIEW_MAX_BYTES {
         return Err("the image is larger than 8 MB".into());
     }
@@ -124,10 +133,25 @@ fn save_unique(dir: &Path, name: &str, bytes: &[u8]) -> std::io::Result<PathBuf>
 }
 
 #[tauri::command]
-pub async fn download_file(state: State<'_, AppState>, url: String) -> CmdResult<String> {
+pub async fn download_file(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    url: String,
+) -> CmdResult<String> {
     let engine = engine(&state).await?;
     let dir = dirs::download_dir().ok_or("no Downloads folder on this system")?;
-    let (name, bytes) = engine.client.download_file(&url).await.map_err(err)?;
+    let cached = preview_cache_root(&app)
+        .ok()
+        .and_then(|root| cached_in(&root.join(cache_key(&url))));
+    let (name, bytes) = match cached.and_then(|p| {
+        Some((
+            p.file_name()?.to_string_lossy().into_owned(),
+            std::fs::read(&p).ok()?,
+        ))
+    }) {
+        Some(hit) => hit,
+        None => engine.client.download_file(&url).await.map_err(err)?,
+    };
     let path = tokio::task::spawn_blocking(move || save_unique(&dir, &name, &bytes))
         .await
         .map_err(err)?
@@ -169,6 +193,205 @@ pub async fn open_external(app: AppHandle, target: String) -> CmdResult<()> {
             .opener()
             .open_path(path.to_string_lossy(), None::<&str>)
             .map_err(err),
+    }
+}
+
+// ---------- preview cache ----------
+
+/// Largest file that file_read sends to the viewer.
+const VIEW_MAX_BYTES: u64 = 200 * 1024 * 1024;
+/// Cached previews older than this are deleted at app start.
+pub const CACHE_MAX_AGE: std::time::Duration = std::time::Duration::from_secs(7 * 24 * 3600);
+
+/// Folder of the preview cache. Each file URL gets one sub folder.
+pub fn preview_cache_root(app: &AppHandle) -> CmdResult<PathBuf> {
+    use tauri::Manager;
+    Ok(app.path().app_cache_dir().map_err(err)?.join("previews"))
+}
+
+/// Folder name of a file URL. The token never goes into it.
+fn cache_key(url: &str) -> String {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(url.as_bytes())
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
+/// The cached file in `dir`, if a download finished there.
+fn cached_in(dir: &Path) -> Option<PathBuf> {
+    std::fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .map(|e| e.path())
+        .find(|p| {
+            p.is_file()
+                && !p
+                    .file_name()
+                    .is_some_and(|n| n.to_string_lossy().starts_with(".part"))
+        })
+}
+
+/// Writes the bytes under the sanitized name. A temp file and a rename keep half files out.
+fn store_cached(dir: &Path, name: &str, bytes: &[u8]) -> std::io::Result<PathBuf> {
+    std::fs::create_dir_all(dir)?;
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let part = dir.join(format!(".part-{}-{nanos}", std::process::id()));
+    std::fs::write(&part, bytes)?;
+    let path = dir.join(sanitize_file_name(name));
+    std::fs::rename(&part, &path)?;
+    Ok(path)
+}
+
+/// Returns the cached copy of a file URL. Downloads it once with the token when it is missing.
+async fn ensure_cached(app: &AppHandle, engine: &Engine, url: &str) -> CmdResult<PathBuf> {
+    let dir = preview_cache_root(app)?.join(cache_key(url));
+    let probe = dir.clone();
+    let hit = tokio::task::spawn_blocking(move || {
+        let hit = cached_in(&probe);
+        if let Some(p) = &hit {
+            // A reused file stays in the cache for another 7 days.
+            if let Ok(f) = std::fs::File::options().write(true).open(p) {
+                let _ = f.set_modified(std::time::SystemTime::now());
+            }
+        }
+        hit
+    })
+    .await
+    .map_err(err)?;
+    if let Some(p) = hit {
+        return Ok(p);
+    }
+    let (name, bytes) = engine.client.download_file(url).await.map_err(err)?;
+    tokio::task::spawn_blocking(move || store_cached(&dir, &name, &bytes))
+        .await
+        .map_err(err)?
+        .map_err(err)
+}
+
+/// Deletes cache folders whose newest file is older than `max_age`. Returns the number of deleted folders.
+pub fn prune_cache(root: &Path, max_age: std::time::Duration, now: std::time::SystemTime) -> usize {
+    let Ok(entries) = std::fs::read_dir(root) else {
+        return 0;
+    };
+    let mut removed = 0;
+    for dir in entries.flatten().map(|e| e.path()).filter(|p| p.is_dir()) {
+        let newest = std::fs::read_dir(&dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|e| e.metadata().ok()?.modified().ok())
+            .max();
+        let old = match newest {
+            Some(t) => now.duration_since(t).is_ok_and(|age| age > max_age),
+            None => true,
+        };
+        if old && std::fs::remove_dir_all(&dir).is_ok() {
+            removed += 1;
+        }
+    }
+    removed
+}
+
+/// Sends the bytes of a file to the viewer. Rejects files over `limit` bytes.
+#[tauri::command]
+pub async fn file_read(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    url: String,
+    limit: Option<u64>,
+) -> CmdResult<tauri::ipc::Response> {
+    let engine = engine(&state).await?;
+    let limit = limit.unwrap_or(VIEW_MAX_BYTES).min(VIEW_MAX_BYTES);
+    if let Ok(info) = cached_file_info(&state, &engine, &url).await
+        && info.size.is_some_and(|s| s > limit)
+    {
+        return Err("the file is too large to preview".into());
+    }
+    let path = ensure_cached(&app, &engine, &url).await?;
+    let bytes = tokio::task::spawn_blocking(move || -> std::io::Result<Vec<u8>> {
+        if std::fs::metadata(&path)?.len() > limit {
+            return Err(std::io::Error::other("the file is too large to preview"));
+        }
+        std::fs::read(&path)
+    })
+    .await
+    .map_err(err)?
+    .map_err(err)?;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
+/// Opens the cached copy of a file in its default app.
+#[tauri::command]
+pub async fn file_open(app: AppHandle, state: State<'_, AppState>, url: String) -> CmdResult<()> {
+    let engine = engine(&state).await?;
+    let path = ensure_cached(&app, &engine, &url).await?;
+    app.opener()
+        .open_path(path.to_string_lossy(), None::<&str>)
+        .map_err(err)
+}
+
+/// The Quick Look process that is open now.
+static QUICK_LOOK: std::sync::Mutex<Option<std::process::Child>> = std::sync::Mutex::new(None);
+
+/// Shows the cached copy of a file in the macOS Quick Look panel.
+#[tauri::command]
+pub async fn file_quick_look(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    url: String,
+) -> CmdResult<()> {
+    if !cfg!(target_os = "macos") {
+        return Err("Quick Look is only on macOS".into());
+    }
+    let engine = engine(&state).await?;
+    let path = ensure_cached(&app, &engine, &url).await?;
+    let mut slot = QUICK_LOOK.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(mut old) = slot.take() {
+        let _ = old.kill();
+        let _ = old.wait();
+    }
+    let child = std::process::Command::new("/usr/bin/qlmanage")
+        .arg("-p")
+        .arg(&path)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .map_err(err)?;
+    *slot = Some(child);
+    Ok(())
+}
+
+/// Puts the cached copy of a file on the clipboard, so Finder and Mail can paste it.
+#[tauri::command]
+pub async fn file_copy(app: AppHandle, state: State<'_, AppState>, url: String) -> CmdResult<()> {
+    if !cfg!(target_os = "macos") {
+        return Err("copying files is only on macOS".into());
+    }
+    let engine = engine(&state).await?;
+    let path = ensure_cached(&app, &engine, &url).await?;
+    // The path goes in as an argument, so no text of it is parsed as AppleScript.
+    let out = tokio::process::Command::new("/usr/bin/osascript")
+        .args([
+            "-e",
+            "on run argv",
+            "-e",
+            "set the clipboard to (POSIX file (item 1 of argv))",
+            "-e",
+            "end run",
+        ])
+        .arg(&path)
+        .output()
+        .await
+        .map_err(err)?;
+    if out.status.success() {
+        Ok(())
+    } else {
+        Err(String::from_utf8_lossy(&out.stderr).trim().to_string())
     }
 }
 
@@ -231,5 +454,55 @@ mod tests {
         assert!(check_external(&sneaky, Some(&dir.join("sub"))).is_err());
         assert!(check_external(inside.to_str().unwrap(), None).is_err());
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn cache_keys_are_stable_hex() {
+        let a = cache_key("https://webexapis.com/v1/contents/abc");
+        assert_eq!(a.len(), 64);
+        assert!(a.chars().all(|c| c.is_ascii_hexdigit()));
+        assert_eq!(a, cache_key("https://webexapis.com/v1/contents/abc"));
+        assert_ne!(a, cache_key("https://webexapis.com/v1/contents/abd"));
+    }
+
+    #[test]
+    fn cached_files_are_found_and_named() {
+        let root = temp_dir("cache");
+        let dir = root.join(cache_key("u"));
+        assert_eq!(cached_in(&dir), None);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(".part-1-2"), b"half").unwrap();
+        assert_eq!(cached_in(&dir), None);
+        let p = store_cached(&dir, "../Report.pdf", b"%PDF").unwrap();
+        assert_eq!(p.file_name().unwrap().to_string_lossy(), "Report.pdf");
+        assert_eq!(cached_in(&dir), Some(p));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn prune_deletes_only_old_folders() {
+        use std::time::{Duration, SystemTime};
+        let root = temp_dir("prune");
+        let old = root.join("old");
+        let fresh = root.join("fresh");
+        let empty = root.join("empty");
+        for d in [&old, &fresh, &empty] {
+            std::fs::create_dir_all(d).unwrap();
+        }
+        std::fs::write(old.join("a.pdf"), b"x").unwrap();
+        std::fs::write(fresh.join("b.pdf"), b"y").unwrap();
+        let now = SystemTime::now();
+        std::fs::File::options()
+            .write(true)
+            .open(old.join("a.pdf"))
+            .unwrap()
+            .set_modified(now - Duration::from_secs(8 * 24 * 3600))
+            .unwrap();
+        assert_eq!(prune_cache(&root, CACHE_MAX_AGE, now), 2);
+        assert!(!old.exists());
+        assert!(!empty.exists());
+        assert!(fresh.join("b.pdf").exists());
+        assert_eq!(prune_cache(&root.join("missing"), CACHE_MAX_AGE, now), 0);
+        let _ = std::fs::remove_dir_all(root);
     }
 }

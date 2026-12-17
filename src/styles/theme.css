@@ -338,3 +338,8 @@ h1, h2, h3 { font-weight: 650; letter-spacing: -0.01em; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* Sliding pill of tab groups, see src/lib/pill.ts. */
+.has-pill { position: relative; isolation: isolate; }
+.has-pill > .pill-ind { position: absolute; top: 0; left: 0; z-index: -1; pointer-events: none; transition: transform 0.26s cubic-bezier(0.32, 0.72, 0, 1), width 0.26s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.15s; }
+@media (prefers-reduced-motion: reduce) { .has-pill > .pill-ind { transition: none; } }

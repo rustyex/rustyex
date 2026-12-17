@@ -13,6 +13,8 @@ export interface PhoneView { kind: string | null; value: string }
 export interface PersonProfile {
   id: string; displayName: string; emails: string[]; phoneNumbers: PhoneView[];
   title: string | null; department: string | null; status: string | null; lastActivity: string | null; avatar: string | null;
+  /** SIP address and link of the personal room. Null when the person has none. */
+  personalRoomSip: string | null; personalRoomLink: string | null;
 }
 
 export interface PersonStatus { id: string; status: string | null }

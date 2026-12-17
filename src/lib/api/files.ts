@@ -11,6 +11,14 @@ export const filesApi = {
   filePreview: (url: string) => invoke<string>("file_preview", { url }),
   /** Downloads into the Downloads folder and returns the saved path. */
   downloadFile: (url: string) => invoke<string>("download_file", { url }),
+  /** Bytes of a file for the viewer. Rust downloads it once into the cache. Rejects files over `limit` bytes. */
+  fileRead: (url: string, limit?: number) => invoke<ArrayBuffer>("file_read", { url, limit }),
+  /** Opens the cached copy of a file in its default app. */
+  fileOpen: (url: string) => invoke<void>("file_open", { url }),
+  /** Shows the cached copy of a file in the macOS Quick Look panel. */
+  fileQuickLook: (url: string) => invoke<void>("file_quick_look", { url }),
+  /** Puts the cached copy of a file on the clipboard. */
+  fileCopy: (url: string) => invoke<void>("file_copy", { url }),
   /** Opens a local path or a https URL with the default app. */
   openExternal: (target: string) => invoke<void>("open_external", { target }),
 };

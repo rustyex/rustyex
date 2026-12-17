@@ -1,6 +1,7 @@
 // Shared fake data and helpers of the mock. The area files in this folder build on it.
 import type { FileInfo, MeetingView, MemberView, MeView, MessageView, PersonProfile, PersonView, ReplyAuthor, RoomView, Settings, ThreadView, CoreEvent } from "../types";
 import { plainText } from "../util";
+import { DEMO_NOTES, DEMO_PDF } from "./demoFiles";
 
 
 export const ME: MeView = { id: "u-me", displayName: "Alex Morgan", email: "alex.morgan@example.com", avatar: null };
@@ -129,10 +130,10 @@ export const threads = new Map<string, MessageView[]>();
 /** Number of new replies per thread parent. A thread without entry is read. */
 export const threadNew = new Map<string, number>();
 export const FILES: Record<string, FileInfo> = {
-  "https://files.example.com/v1/contents/q3-report.pdf": { url: "https://files.example.com/v1/contents/q3-report.pdf", name: "q3-report.pdf", size: 482_133, mimeType: "application/pdf" },
+  "https://files.example.com/v1/contents/q3-report.pdf": { url: "https://files.example.com/v1/contents/q3-report.pdf", name: "q3-report.pdf", size: DEMO_PDF.length, mimeType: "application/pdf" },
   "https://files.example.com/v1/contents/architecture.png": { url: "https://files.example.com/v1/contents/architecture.png", name: "architecture.png", size: 213_980, mimeType: "image/png" },
   "https://files.example.com/v1/contents/latency-p95.png": { url: "https://files.example.com/v1/contents/latency-p95.png", name: "latency-p95.png", size: 98_220, mimeType: "image/png" },
-  "https://files.example.com/v1/contents/notes.txt": { url: "https://files.example.com/v1/contents/notes.txt", name: "meeting-notes.txt", size: 2_410, mimeType: "text/plain" },
+  "https://files.example.com/v1/contents/notes.txt": { url: "https://files.example.com/v1/contents/notes.txt", name: "meeting-notes.txt", size: DEMO_NOTES.length, mimeType: "text/plain" },
 };
 export const FILE_URLS = Object.keys(FILES);
 
@@ -226,6 +227,22 @@ forceThread("r-2", 2, 2, 1);
 forceThread("r-3", 4, 4, 3);
 forceThread("r-5", 5, 2, 0);
 forceThread("r-7", 6, 3, 0);
+
+/** A message with a PDF, a text file and an image, so the file viewer has a demo with several files. */
+function addFileDemo(roomId: string) {
+  const list = store.get(roomId);
+  if (!list || list.length < 2) return;
+  const before = new Date(list[list.length - 2].created).getTime();
+  const after = new Date(list[list.length - 1].created).getTime();
+  const p = PEOPLE[0];
+  list.splice(list.length - 1, 0, {
+    id: "m-" + roomId + "-files", roomId, parentId: null, authorId: p.id, authorName: p.displayName, authorAvatar: null,
+    text: "Here are the Q3 report, the meeting notes and the architecture sketch.", html: null,
+    files: [FILE_URLS[0], FILE_URLS[3], FILE_URLS[1]],
+    created: new Date(Math.round((before + after) / 2)).toISOString(), edited: false, isMine: false, replyCount: 0, mentionsMe: false, ...NO_THREAD,
+  });
+}
+addFileDemo("r-1");
 
 export const plain = plainText;
 

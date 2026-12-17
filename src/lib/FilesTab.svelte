@@ -1,7 +1,8 @@
 <script lang="ts">
+  import { slidePill } from "./pill";
   import { onDestroy } from "svelte";
   import { api } from "./api";
-  import { app, notify } from "./state.svelte";
+  import { app, notify, openViewer } from "./state.svelte";
   import type { FileHit, RoomView } from "./types";
   import { errText, fileLabel, formatBytes, formatDay } from "./util";
   import Icon from "./Icon.svelte";
@@ -120,10 +121,18 @@
     }
   }
 
+  /** Opens the viewer on a file. The arrow keys move through the files that the filter shows. */
   function open(h: FileHit) {
-    const m = meta[h.url];
-    if (m?.preview) app.lightbox = { src: m.preview, name: nameOf(h), url: h.url };
-    else download(h);
+    const list = shown.filter((x) => meta[x.url]?.state !== "blocked");
+    const items = list.map((x) => ({
+      url: x.url,
+      name: nameOf(x),
+      size: sizeOf(x),
+      mimeType: mimeOf(x),
+      time: x.created || null,
+      sender: app.messages[x.roomId]?.find((m) => m.id === x.messageId)?.authorName ?? null,
+    }));
+    openViewer(items, Math.max(0, list.indexOf(h)));
   }
 
   $effect(() => {
@@ -157,12 +166,12 @@
       <Icon name="search" size={14} />
       <input type="search" placeholder="Filter by name" aria-label="Filter files by name" bind:value={filter} />
     </div>
-    <div class="seg" role="group" aria-label="File type">
+    <div class="seg" role="group" aria-label="File type" use:slidePill>
       {#each kinds as k (k.id)}
         <button class:on={kind === k.id} aria-pressed={kind === k.id} onclick={() => (kind = k.id)}>{k.label}</button>
       {/each}
     </div>
-    <div class="seg views" role="group" aria-label="View">
+    <div class="seg views" role="group" aria-label="View" use:slidePill>
       <button class:on={view === "grid"} aria-pressed={view === "grid"} aria-label="Grid view" title="Grid" onclick={() => (view = "grid")}><Icon name="image" size={14} /></button>
       <button class:on={view === "list"} aria-pressed={view === "list"} aria-label="List view" title="List" onclick={() => (view = "list")}><Icon name="list" size={14} /></button>
     </div>
@@ -176,7 +185,7 @@
     <p class="muted empty">No files match.</p>
   {:else}
     <ul class={view}>
-      {#each shown as h (h.url)}
+      {#each shown as h (h.messageId + h.url)}
         {@const m = meta[h.url]}
         <li use:visible={h}>
           <button class="open" onclick={() => open(h)} disabled={m?.state === "blocked"} aria-label={"Open " + nameOf(h)}>
@@ -213,7 +222,8 @@
   .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--fg); font: inherit; }
   .seg { display: flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--bg-elev); }
   .seg button { height: 30px; padding: 0 var(--s3); font-size: 13px; color: var(--fg-muted); }
-  .seg button.on { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+  .seg button.on { color: var(--accent); font-weight: 500; }
+  .seg :global(.pill-ind) { background: var(--accent-soft); }
   .views button { padding: 0 var(--s2); display: grid; place-items: center; }
   .empty { text-align: center; margin-top: var(--s8); }
   ul { list-style: none; margin: 0; padding: 0; }

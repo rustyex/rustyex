@@ -4,6 +4,7 @@
   import { callPersonRef, isMe, messagePerson, openAddToSpace } from "./personActions";
   import type { PersonProfile } from "./types";
   import { errText, formatRelative, statusInfo } from "./util";
+  import { rememberPersonalRoom } from "./personalRoom.svelte";
   import Modal from "./Modal.svelte";
   import Avatar from "./Avatar.svelte";
   import Icon from "./Icon.svelte";
@@ -33,7 +34,7 @@
     const id = r.id;
     loading = true;
     api.personProfile(id)
-      .then((p) => { if (app.profile?.id === id) { profile = p; setPresence([{ id: p.id, status: p.status }]); } })
+      .then((p) => { rememberPersonalRoom(p.id, p.personalRoomSip, p.personalRoomLink); if (app.profile?.id === id) { profile = p; setPresence([{ id: p.id, status: p.status }]); } })
       .catch((e) => { if (app.profile?.id === id) error = errText(e); })
       .finally(() => { if (app.profile?.id === id) loading = false; });
   });
@@ -62,6 +63,11 @@
           <dt>{n.kind ? n.kind[0].toUpperCase() + n.kind.slice(1) + " phone" : "Phone"}</dt>
           <dd>{#if calling.available}<a class="v tel" href={telLink(n.value)} onclick={(e) => dial(e, n.value)} title="Call with Webex Calling">{n.value}</a>{:else}<span class="v">{n.value}</span>{/if}<button class="icon-btn sm" onclick={() => copyText(n.value)} aria-label="Copy phone number" title="Copy phone number"><Icon name="copy" size={14} /></button></dd>
         {/each}
+        {#if profile.personalRoomLink}
+          {@const room = profile.personalRoomLink}
+          <dt>Personal room</dt>
+          <dd><span class="v">{room}</span><button class="icon-btn sm" onclick={() => copyText(room)} aria-label="Copy personal room link" title="Copy personal room link"><Icon name="copy" size={14} /></button></dd>
+        {/if}
         {#if profile.department}<dt>Department</dt><dd><span class="v">{profile.department}</span></dd>{/if}
         {#if profile.lastActivity}<dt>Last activity</dt><dd><span class="v">{formatRelative(profile.lastActivity)}</span></dd>{/if}
       </dl>

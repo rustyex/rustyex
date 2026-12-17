@@ -26,4 +26,8 @@ export interface Settings {
   /** Base text size in px and webview zoom factor. Used by the text size setting. */
   fontSize: number;
   zoom: number;
+  /** Video background in calls. "none", "blur", "image:<id>" for a built-in image, or "custom". */
+  videoBackground?: string;
+  /** GIPHY API key for the GIF tab of the emoji picker. Empty or missing turns the tab off. */
+  giphyApiKey?: string | null;
 }
