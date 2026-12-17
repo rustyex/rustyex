@@ -360,7 +360,7 @@
   .sharepreview { position: absolute; left: var(--s3); bottom: var(--s3); width: clamp(160px, 24%, 300px); aspect-ratio: 16 / 9; z-index: 2; display: flex; border-radius: var(--radius-lg); box-shadow: var(--shadow); outline: 2px solid var(--accent); outline-offset: 2px; overflow: hidden; background: #0e1014; }
   .sharepreview :global(.tile) { flex: 1; }
   .noprev { margin: auto; color: #fff; font-size: 12px; }
-  .stopshare { position: absolute; top: var(--s2); right: var(--s2); z-index: 3; padding: 3px 10px; border-radius: 999px; background: var(--danger); color: var(--danger-fg); font-size: 11.5px; font-weight: 650; opacity: 0; transition: opacity 0.15s; }
+  .stopshare { position: absolute; top: var(--s2); right: var(--s2); z-index: 3; padding: 3px 10px; border-radius: 999px; background: var(--danger); color: var(--danger-fg); font-size: 12px; font-weight: 650; opacity: 0; transition: opacity 0.15s; }
   .sharepreview:hover .stopshare, .stopshare:focus-visible { opacity: 1; }
   .sharing { position: absolute; left: 50%; top: var(--s2); transform: translateX(-50%); z-index: 3; display: inline-flex; align-items: center; gap: var(--s2); padding: var(--s1) var(--s3); border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-size: 12px; font-weight: 650; }
   .banner { position: absolute; top: var(--s3); left: var(--s3); right: var(--s3); z-index: 5; display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); border: 1px solid var(--border-strong); border-left: 3px solid var(--warn); border-radius: var(--radius); background: var(--bg-elev); box-shadow: var(--shadow); }

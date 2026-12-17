@@ -123,7 +123,7 @@
   .body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--s2) var(--pad) var(--s6); width: 100%; max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--s6); }
   .contacts { display: flex; flex-direction: column; gap: var(--s3); }
   h2 { margin: 0; font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-muted); }
-  .note { margin: 0; font-size: 12.5px; }
+  .note { margin: 0; font-size: 12px; }
   .tools { display: flex; gap: var(--s3); flex-wrap: wrap; }
   .filter { flex: 1; min-width: 160px; }
   .newgroup, .rename { display: flex; gap: var(--s2); align-items: center; }

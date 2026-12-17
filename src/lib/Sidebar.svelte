@@ -7,7 +7,8 @@
   import Icon from "./Icon.svelte";
   import Avatar from "./Avatar.svelte";
   import TeamIcon from "./TeamIcon.svelte";
-  import { displayTitle } from "./state/spaceTitle";
+  import { displayTitle, isGeneralSpace } from "./state/spaceTitle";
+  import { isTauri } from "./api";
   import PersonLink from "./PersonLink.svelte";
   import Dropdown from "./Dropdown.svelte";
   import { slidePill } from "./pill";
@@ -171,10 +172,12 @@
     const text = plainText(r.lastMessage);
     return !r.isDirect && r.lastAuthor ? r.lastAuthor.split(" ")[0] + ": " + text : text;
   }
+  // The macOS window buttons cover the left of this row. The first control starts to their right.
+  const trafficInset = !isTauri || /Mac/.test(navigator.userAgent);
 </script>
 
 <aside class="side" aria-label="Rooms">
-  <header data-tauri-drag-region>
+  <header data-tauri-drag-region class:inset={trafficInset}>
     <div class="seg" role="group" aria-label="Room filters" use:slidePill>
       {#each chips as c (c.id)}
         <button class="seg-b" class:on={app.chip === c.id} aria-pressed={app.chip === c.id} onclick={() => (app.chip = c.id)}>
@@ -296,7 +299,7 @@
                 onpointerdown={(e) => dragDown(e, room, g.rooms)}
                 onkeydown={(e) => rowKey(e, room, g.rooms)}
               >
-                <PersonLink person={room.isDirect ? refFromRoom(room) : null} kind="avatar" roomId={room.id}><Avatar name={displayTitle(room)} id={room.id} src={room.avatar} square={!room.isDirect} status={room.isDirect ? statusOf(room.personId) : null} /></PersonLink>
+                <PersonLink person={room.isDirect ? refFromRoom(room) : null} kind="avatar" roomId={room.id}>{#if isGeneralSpace(room)}<TeamIcon name={room.teamName} id={room.teamId} size={null} />{:else}<Avatar name={displayTitle(room)} id={room.id} src={room.avatar} square={!room.isDirect} status={room.isDirect ? statusOf(room.personId) : null} />{/if}</PersonLink>
                 <span class="main">
                   <span class="line1">
                     <span class="title">{displayTitle(room)}</span>
@@ -333,6 +336,7 @@
   .side { flex: 1; display: flex; flex-direction: column; min-width: 0; height: 100%; overflow: hidden; container-type: inline-size; }
   /* The header row has the height of the top bar. It holds the filter control and the tools next to the window buttons. */
   header { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-height: var(--titlebar-h); padding: 0 var(--s2) 0 var(--s1); }
+  header.inset { padding-left: var(--s6); }
   .seg { display: inline-flex; align-items: center; padding: 2px; border-radius: 999px; background: color-mix(in srgb, var(--bg-sunken) 75%, transparent); box-shadow: inset 0 1px 2px light-dark(rgba(60, 32, 12, 0.07), rgba(0, 0, 0, 0.3)); }
   .seg-b { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 var(--s2); border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--fg-muted); white-space: nowrap; transition: color 0.12s; }
   .seg-b:hover { color: var(--fg); }
@@ -368,13 +372,13 @@
   .group.folder:hover .gacts, .group.folder:focus-within .gacts { opacity: 1; }
   .emptyf { margin: 0; padding: 2px var(--s2) var(--s2) var(--s6); font-size: 12px; color: var(--fg-muted); }
   .list { flex: 1; overflow-y: auto; padding: 0 var(--s2) var(--s3); }
-  .head { display: flex; align-items: center; gap: var(--s1); width: 100%; padding: var(--s4) var(--s3) var(--s1); font-size: 11.5px; font-weight: 500; color: var(--fg-muted); }
+  .head { display: flex; align-items: center; gap: var(--s1); width: 100%; padding: var(--s4) var(--s3) var(--s1); font-size: 12px; font-weight: 500; color: var(--fg-muted); }
   .chev { display: inline-flex; opacity: 0; transition: transform 0.12s, opacity 0.12s; }
   .chev.open { transform: rotate(90deg); }
   .head:hover .chev, .head:focus-visible .chev { opacity: 1; }
   .group.team { display: flex; align-items: center; gap: 7px; }
   .group.team .gname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .group { padding: var(--s2) var(--s3) 2px var(--s3); font-size: 11.5px; color: var(--fg-muted); font-weight: 500; }
+  .group { padding: var(--s2) var(--s3) 2px var(--s3); font-size: 12px; color: var(--fg-muted); font-weight: 500; }
   .rowwrap { position: relative; }
   .rowwrap.dragging { opacity: 0.5; }
   .rowwrap.drop-before::before, .rowwrap.drop-after::after { content: ""; position: absolute; left: var(--s2); right: var(--s2); height: 2px; border-radius: 1px; background: var(--accent); z-index: 2; pointer-events: none; }
@@ -399,9 +403,9 @@
   .flag { color: var(--fg-muted); display: inline-flex; }
   .flag.draft { color: var(--accent); }
   .time { font-size: 11px; color: var(--fg-muted); flex: none; }
-  .badge { display: inline-grid; place-items: center; line-height: 1; text-box: trim-both cap alphabetic; font-variant-numeric: tabular-nums; box-sizing: border-box; min-width: 16px; height: 16px; padding: 0 5px; border-radius: 8px; background: var(--accent); color: var(--accent-fg); font-size: 10.5px; font-weight: 700; flex: none; box-shadow: none; }
+  .badge { display: inline-grid; place-items: center; line-height: 1; text-box: trim-both cap alphabetic; font-variant-numeric: tabular-nums; box-sizing: border-box; min-width: 16px; height: 16px; padding: 0 5px; border-radius: 8px; background: var(--accent); color: var(--accent-fg); font-size: 11px; font-weight: 700; flex: none; box-shadow: none; }
   .badge.dot { min-width: 8px; width: 8px; height: 8px; padding: 0; background: var(--fg-muted); line-height: 8px; }
-  .at { display: inline-grid; place-items: center; line-height: 1; width: 16px; height: 16px; border-radius: 50%; background: var(--warn); color: var(--warn-fg); font-size: 10.5px; font-weight: 700; flex: none; }
+  .at { display: inline-grid; place-items: center; line-height: 1; width: 16px; height: 16px; border-radius: 50%; background: var(--warn); color: var(--warn-fg); font-size: 11px; font-weight: 700; flex: none; }
   .tflag { display: inline-flex; color: var(--accent); flex: none; }
   .empty { padding: var(--s3); }
 </style>

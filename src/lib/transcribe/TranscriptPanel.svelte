@@ -73,6 +73,6 @@
   .who.me { color: var(--accent); }
   .text { grid-column: 2; }
   .empty { display: block; color: var(--fg-muted); text-align: center; margin-top: var(--s4); }
-  .err { margin: var(--s2) var(--s4) 0; color: var(--danger); font-size: 12.5px; }
-  .note { margin: 0; padding: var(--s2) var(--s4); font-size: 11.5px; color: var(--fg-muted); border-top: 1px solid var(--border); }
+  .err { margin: var(--s2) var(--s4) 0; color: var(--danger); font-size: 12px; }
+  .note { margin: 0; padding: var(--s2) var(--s4); font-size: 12px; color: var(--fg-muted); border-top: 1px solid var(--border); }
 </style>

@@ -25,8 +25,8 @@
 <style>
   .row { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; align-items: center; gap: var(--s2); padding: 5px 0; border-bottom: 1px solid var(--border); }
   .row:last-child { border-bottom: 0; }
-  .lab { color: var(--fg-muted); font-size: 12.5px; }
+  .lab { color: var(--fg-muted); font-size: 12px; }
   .val { overflow-wrap: anywhere; min-width: 0; }
-  .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12.5px; }
+  .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; }
   .acts { display: inline-flex; gap: 2px; }
 </style>

@@ -66,7 +66,7 @@
 
 <style>
   .body { margin: 0; color: var(--fg-muted); }
-  .small { margin: 0; font-size: 12.5px; }
+  .small { margin: 0; font-size: 12px; }
   .muted { color: var(--fg-muted); }
   .err { margin: 0; color: var(--danger); }
   .bar { height: 6px; border-radius: 999px; background: var(--bg-hover); overflow: hidden; }

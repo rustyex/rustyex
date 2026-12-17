@@ -9,7 +9,7 @@
   import type { IconName } from "./Icon.svelte";
   import Avatar from "./Avatar.svelte";
   import TeamIcon from "./TeamIcon.svelte";
-  import { displayTitle } from "./state/spaceTitle";
+  import { displayTitle, isGeneralSpace } from "./state/spaceTitle";
   import PersonLink from "./PersonLink.svelte";
   import { refFromRoom } from "./personActions";
   import Icon from "./Icon.svelte";
@@ -89,7 +89,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <section class="pane" class:secondary style:--list-top="calc(var(--header-h) + {barH}px)" style:--list-bottom="{dockH}px" aria-label="Conversation" ondragover={dragover} ondragleave={(e) => { if (e.currentTarget === e.target) dragFiles = false; }} ondrop={drop}>
   <header class="glass bar" class:scrolled>
-    <span class="av"><PersonLink person={room.isDirect ? refFromRoom(room) : null} kind="avatar"><Avatar name={displayTitle(room)} id={room.id} src={room.avatar} square={!room.isDirect} size={36} status={room.isDirect ? statusOf(room.personId) : null} /></PersonLink></span>
+    <span class="av"><PersonLink person={room.isDirect ? refFromRoom(room) : null} kind="avatar">{#if isGeneralSpace(room)}<TeamIcon name={room.teamName} id={room.teamId} size={36} />{:else}<Avatar name={displayTitle(room)} id={room.id} src={room.avatar} square={!room.isDirect} size={36} status={room.isDirect ? statusOf(room.personId) : null} />{/if}</PersonLink></span>
     <div class="titles">
       <h1><PersonLink person={room.isDirect ? refFromRoom(room) : null}>{displayTitle(room)}</PersonLink></h1>
       {#if subtitle}<span class="team muted" title={subtitle}>{#if room.teamId}<TeamIcon name={room.teamName} id={room.teamId} size={14} />{/if}<span class="tt">{subtitle}</span></span>{/if}

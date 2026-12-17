@@ -153,17 +153,17 @@
 <style>
   .tr { display: flex; flex-direction: column; gap: var(--s3); }
   .bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
-  .small { margin: 0; font-size: 12.5px; }
+  .small { margin: 0; font-size: 12px; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); }
   li { display: flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elev); transition: border-color 0.12s, background 0.12s; }
   li:hover { border-color: var(--border-strong); background: var(--bg-side); }
   .info { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
   .title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .sub { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sub { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .center { text-align: center; margin-top: var(--s6); }
   .err { color: var(--danger); }
-  .credit { margin: var(--s4) 0 0; font-size: 11.5px; text-align: center; }
-  .head { margin: 0 0 var(--s3); font-size: 12.5px; }
+  .credit { margin: var(--s4) 0 0; font-size: 12px; text-align: center; }
+  .head { margin: 0 0 var(--s3); font-size: 12px; }
   .lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.5; }
   .lines li { display: grid; grid-template-columns: auto auto 1fr; gap: var(--s2); padding: 2px var(--s2); border-radius: var(--radius); }
   .lines li.hit { background: var(--accent-soft); }

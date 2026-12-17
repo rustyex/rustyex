@@ -192,7 +192,7 @@
   .col { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
   .col.grow { flex: 1; }
   .col :global(select), .col :global(input) { width: 100%; }
-  .hint { margin: 0; color: var(--fg-muted); font-size: 12.5px; }
+  .hint { margin: 0; color: var(--fg-muted); font-size: 12px; }
   textarea { resize: vertical; }
   ul { list-style: none; margin: var(--s1) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
   li { display: flex; align-items: center; gap: var(--s2); padding: 2px 2px 2px var(--s3); border: 1px solid var(--border-strong); border-radius: 999px; background: var(--bg-sunken); }

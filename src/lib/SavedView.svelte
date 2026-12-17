@@ -100,7 +100,7 @@
   .who { font-weight: 650; }
   .when { margin-left: auto; font-size: 12px; flex: none; }
   .snip { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
-  .meta { font-size: 11.5px; }
+  .meta { font-size: 12px; }
   .acts { flex: none; display: flex; align-items: center; gap: var(--s1); padding-right: var(--s2); }
   .center { text-align: center; margin-top: var(--s8); }
 </style>

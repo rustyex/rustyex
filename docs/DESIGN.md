@@ -2244,3 +2244,29 @@ The list holds every open P0 and P1 entry of the matrix. Highest first.
   - State is partial. Find the write call for favorites.
 - SPC-17 Custom sections synced with Webex
   - State is partial. No known API syncs sections. Keep local folders.
+
+
+## Design review findings
+
+A review against the Apple design rules, translated to CSS for the web view. Open findings stay here until fixed.
+
+Fixed in this pass:
+
+- The global focus ring set a 4 px radius and reshaped round controls on focus. The ring now follows the element and sits 2 px off.
+- Buttons, icon buttons and rail items had no press feedback. They now scale on press with a short ease-out and a soft release curve. The token is --ease-out.
+- Small targets. The message actions button is 24 px, small buttons have a 24 px minimum height.
+- Fractional font sizes 9, 10.5, 11.5, 12.5 and 13.5 px snapped to the whole sizes 10, 11, 12 and 13 px.
+- Off grid values in the rail tooltip, the menu and the palette rows moved to the 4 px scale.
+- The top bar search field is a soft filled rectangle with an 8 px radius. New message is an icon button.
+- The sidebar header leaves room for the macOS window buttons. The connection dot stays hidden for the first 8 seconds.
+
+Open findings:
+
+1. The reduced motion rule turns off all animation. Apple asks for short cross-fades instead, and color changes that help understanding should stay. The pop keyframe needs an opacity-only version.
+2. Menus, popovers and the pop keyframe use fixed duration animations. They cannot retarget from the current value. Only the sliding pill and the dialog use the soft curve.
+3. The body size is 14 px and the font stack starts with Inter. Apple uses SF Pro at 13 px on the Mac. Inter is not bundled, so the stack falls back by machine.
+4. About 40 places still use 10 or 11 px text. This is the SF Pro floor, and some of it is secondary text with low contrast.
+5. The availability menu has 17 items. Group it into submenus.
+6. Targets such as the Send later part of the split button are 22 px wide. The resizer is 8 px wide. Extend their hit areas with a pseudo-element.
+7. Native select controls keep the platform look in the dark theme and do not match the glass inputs.
+8. Rendering in WKWebView is not verified. The screenshots come from headless Chrome.

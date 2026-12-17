@@ -35,5 +35,5 @@
   .n { font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .e { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .acts { display: flex; align-items: center; gap: 2px; flex: none; }
-  .btn.small { padding: 2px 8px; font-size: 12.5px; }
+  .btn.small { padding: 2px 8px; font-size: 12px; }
 </style>

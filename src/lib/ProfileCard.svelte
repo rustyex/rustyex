@@ -137,12 +137,12 @@
   .top { display: flex; align-items: center; gap: var(--s4); padding-bottom: var(--s2); }
   .names { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   h3 { margin: 0; font-size: 18px; font-weight: 650; overflow-wrap: anywhere; }
-  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--fg-muted); }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--fg-muted); }
   .glyph { width: 14px; height: 14px; display: inline-flex; }
   .d { width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-sizing: border-box; }
   .d.ring { background: transparent; border: 2px solid var(--c); }
   dl { margin: 0; display: grid; grid-template-columns: 110px 1fr; gap: var(--s2) var(--s3); align-items: center; }
-  dt { color: var(--fg-muted); font-size: 12.5px; }
+  dt { color: var(--fg-muted); font-size: 12px; }
   dd { margin: 0; display: flex; align-items: center; gap: var(--s1); min-width: 0; }
   .v { overflow-wrap: anywhere; min-width: 0; }
   .tag { margin-left: var(--s2); padding: 1px 6px; border-radius: 4px; background: var(--bg-sunken); color: var(--fg-muted); font-size: 11px; font-weight: 600; vertical-align: middle; }

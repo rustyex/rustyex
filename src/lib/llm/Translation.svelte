@@ -23,7 +23,7 @@
 {/if}
 
 <style>
-  .tr { margin: var(--s1) 0; padding: var(--s1) var(--s3); border-left: 2px solid var(--accent); background: var(--bg-sunken); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: 13.5px; }
+  .tr { margin: var(--s1) 0; padding: var(--s1) var(--s3); border-left: 2px solid var(--accent); background: var(--bg-sunken); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: 13px; }
   .head { display: flex; align-items: center; gap: var(--s3); font-size: 11px; }
   .hide { margin-left: auto; font-size: 11px; color: var(--fg-muted); text-decoration: underline; }
   .hide:hover { color: var(--accent); }

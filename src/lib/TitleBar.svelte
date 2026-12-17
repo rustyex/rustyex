@@ -62,9 +62,8 @@
         <span>{running ? "Join now" : "Join"}</span>
       </button>
     {/if}
-    <button class="new" onclick={() => openDialog("direct")} title="New message" aria-label="New message">
-      <Icon name="edit" size={14} />
-      <span>New message</span>
+    <button class="icon" onclick={() => openDialog("direct")} title="New message" aria-label="New message">
+      <Icon name="edit" size={16} />
     </button>
   </div>
 </header>
@@ -78,15 +77,13 @@
   .icon:hover:not(:disabled) { background: var(--bg-hover); color: var(--fg); }
   .icon:disabled { opacity: 0.35; cursor: default; }
   .flip { display: grid; transform: scaleX(-1); }
-  .field { box-sizing: border-box; overflow: hidden; display: flex; align-items: center; gap: var(--s2); width: 100%; height: 28px; padding: 0 var(--s3); border: 1px solid var(--glass-border); border-radius: 999px; background: color-mix(in srgb, var(--bg-sunken) 62%, transparent); box-shadow: inset 0 1px 2px light-dark(rgba(60, 32, 12, 0.08), rgba(0, 0, 0, 0.35)), 0 1px 0 var(--glass-rim-hi); color: var(--fg-muted); font-size: 12.5px; text-align: left; transition: border-color 0.15s, background 0.15s; }
+    .field { box-sizing: border-box; overflow: hidden; display: flex; align-items: center; gap: var(--s2); width: 100%; height: 28px; padding: 0 var(--s3); border: 0; border-radius: var(--radius); background: light-dark(rgba(60, 40, 24, 0.06), rgba(255, 255, 255, 0.07)); color: var(--fg-muted); font-size: 13px; text-align: left; transition: background 0.15s; }
+  .field:hover { background: light-dark(rgba(60, 40, 24, 0.09), rgba(255, 255, 255, 0.1)); }
   .field:hover { border-color: var(--accent); }
   .ph { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   kbd { flex: none; font-size: 11px; color: var(--fg-muted); }
-  .join, .new { display: inline-flex; align-items: center; gap: var(--s1); height: 28px; padding: 0 var(--s3); border-radius: 999px; font-size: 12.5px; white-space: nowrap; transition: background 0.15s, filter 0.15s; }
+  .join { display: inline-flex; align-items: center; gap: var(--s1); height: 28px; padding: 0 var(--s3); border-radius: 999px; font-size: 12px; white-space: nowrap; transition: background 0.15s, filter 0.15s; }
   .join { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
   .join.running { background: var(--accent); color: var(--accent-fg); }
   .join:hover { filter: brightness(1.05); }
-  .new { border: 1px solid var(--glass-border); background: color-mix(in srgb, var(--bg-elev) 70%, transparent); box-shadow: inset 0 1px 0 var(--glass-rim-hi), 0 1px 2px light-dark(rgba(60, 32, 12, 0.1), rgba(0, 0, 0, 0.35)); color: var(--fg); }
-  .new:hover { background: var(--bg-hover); }
-  @media (max-width: 900px) { .new span { display: none; } .new { padding: 0 var(--s2); } }
 </style>

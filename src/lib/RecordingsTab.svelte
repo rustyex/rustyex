@@ -117,11 +117,11 @@
 
 <style>
   h2 { margin: var(--s4) 0 0; font-size: 14px; font-weight: 650; }
-  .small { margin: 0; font-size: 12.5px; }
+  .small { margin: 0; font-size: 12px; }
   .rec { display: flex; flex-direction: column; gap: var(--s3); }
   .bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
   .seg { display: flex; gap: var(--s1); }
-  .chip { padding: var(--s1) var(--s3); border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--fg-muted); font: inherit; font-size: 12.5px; cursor: pointer; }
+  .chip { padding: var(--s1) var(--s3); border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--fg-muted); font: inherit; font-size: 12px; cursor: pointer; }
   .chip:hover { background: var(--bg-hover); }
   .chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--fg); }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); }
@@ -129,7 +129,7 @@
   li:hover { border-color: var(--border-strong); background: var(--bg-side); }
   .info { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
   .title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .sub { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sub { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .center { text-align: center; margin-top: var(--s6); }
   .err { color: var(--danger); }
 </style>

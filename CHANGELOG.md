@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Design review. The focus ring follows the element shape. Buttons, icon buttons and rail items scale on press. Fractional font sizes snap to whole sizes. Small targets grow to 24 px. The sidebar header leaves room for the macOS window buttons. The connection dot in the rail stays hidden for the first 8 seconds and shows later only for offline or a connecting state that lasts longer than 8 seconds. The top bar search field is a soft filled rectangle and New message is an icon button. The General space of a team shows the team icon in the room list and the space header. docs/DESIGN.md lists the open findings.
+
 - Team spaces. The default space of a team has the team name as its title in the API. rustyex shows it as General in the room list, the space header, the palette, search, the inbox and notifications, and sorts it first in its team. Team headers in the room list, the space header and the palette show a small rounded team icon with the team initials in a color from the team id. The mock data has the team Design with such a space.
 
 - Layout polish. The rail and the room list are one glass surface that runs the full window height, under the window buttons. The top bar covers only the content column. The hard lines between rail, room list, top bar and content are gone, and the tone of each surface sets them apart. The room list is 30 px wider by default.

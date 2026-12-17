@@ -65,8 +65,8 @@
 <style>
   .body { margin: 0 0 var(--s3); }
   .muted { color: var(--fg-muted); }
-  .small { margin: var(--s3) 0 0; font-size: 12.5px; }
-  .stage { margin: 0 0 var(--s2); font-size: 12.5px; }
+  .small { margin: var(--s3) 0 0; font-size: 12px; }
+  .stage { margin: 0 0 var(--s2); font-size: 12px; }
   .err { margin: var(--s3) 0 0; color: var(--danger); }
   .out { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; max-height: 55vh; overflow-y: auto; padding: var(--s3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elev); }
 </style>

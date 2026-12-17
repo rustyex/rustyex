@@ -35,9 +35,9 @@
 <style>
   .title { margin: 0; font-weight: 600; }
   .lines { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s1) var(--s3); margin: 0; }
-  dt { color: var(--fg-muted); font-size: 12.5px; padding-top: 1px; }
+  dt { color: var(--fg-muted); font-size: 12px; padding-top: 1px; }
   dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-  details { font-size: 12.5px; }
+  details { font-size: 12px; }
   summary { cursor: pointer; color: var(--fg-muted); }
   pre { margin: var(--s2) 0 0; padding: var(--s2); max-height: 160px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .note { margin: 0; font-size: 12px; }

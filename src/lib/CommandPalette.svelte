@@ -120,7 +120,7 @@
   .panel { width: min(640px, 92vw); max-height: 64vh; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-glass-lg); overflow: hidden; }
   input { margin: 10px; }
   ul { list-style: none; margin: 0; padding: 0 4px 4px; overflow-y: auto; }
-  li button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 5px 8px; border-radius: 10px; }
+  li button { display: flex; align-items: center; gap: var(--s2); width: 100%; padding: 6px var(--s2); border-radius: 10px; }
   li button.active { background: var(--bg-active); }
   .kind { width: 44px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
   .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

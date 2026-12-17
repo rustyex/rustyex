@@ -1,11 +1,11 @@
 <script lang="ts">
   import { colorFor } from "./util";
   import { teamInitials } from "./state/spaceTitle";
-  interface Props { name: string | null; id: string | null; size?: number }
+  interface Props { name: string | null; id: string | null; size?: number | null }
   let { name, id, size = 16 }: Props = $props();
 </script>
 
-<span class="team-icon" style:--c={colorFor("team:" + (id ?? name ?? ""))} style:--s="{size}px" aria-hidden="true">{teamInitials(name)}</span>
+<span class="team-icon" style:--c={colorFor("team:" + (id ?? name ?? ""))} style:--s={size ? size + "px" : "var(--avatar)"} aria-hidden="true">{teamInitials(name)}</span>
 
 <style>
   .team-icon {

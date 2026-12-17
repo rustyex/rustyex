@@ -81,7 +81,7 @@
   h3 { margin: var(--s2) 0 0; font-size: 14px; font-weight: 650; display: flex; align-items: center; gap: var(--s2); }
   label { font-weight: 600; }
   .check { font-weight: 400; display: flex; align-items: flex-start; gap: var(--s2); }
-  .note { margin: 0; font-size: 12.5px; }
+  .note { margin: 0; font-size: 12px; }
   .line { display: flex; gap: var(--s2); }
   .line input { flex: 1; min-width: 0; }
   .row, .ooo { display: flex; flex-direction: column; gap: var(--s2); }

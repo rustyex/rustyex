@@ -516,7 +516,7 @@
   .ctx:hover, .ctx:hover b { color: var(--accent); }
   .body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   header { display: flex; align-items: center; gap: var(--s2); }
-  header :global(.dots) { width: 22px; height: 22px; }
+  header :global(.dots) { width: 24px; height: 24px; }
   .msg:hover header :global(.dots.reveal), .msg:focus-within header :global(.dots.reveal) { opacity: 1; }
   .author { font-weight: 650; }
   header time { font-size: 11px; }

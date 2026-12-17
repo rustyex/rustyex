@@ -329,7 +329,7 @@
   .d { font-size: 12px; }
   .info { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
   .title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .sub { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sub { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .live { margin-left: var(--s1); padding: 0 var(--s2); border-radius: 999px; background: var(--danger); color: var(--danger-fg); font-size: 11px; font-weight: 700; }
   .center { text-align: center; margin-top: var(--s8); }
   h2.first { margin-top: var(--s4); }
@@ -352,7 +352,7 @@
   .flip { display: inline-flex; transform: scaleX(-1); }
   .cal { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0 var(--s4) var(--s4); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--bg-elev); }
   .calhead { display: grid; grid-template-columns: 52px repeat(7, 1fr); border-bottom: 1px solid var(--border); flex: none; }
-  .dh { padding: var(--s2); text-align: center; font-size: 12.5px; color: var(--fg-muted); font-weight: 600; border-left: 1px solid var(--border); }
+  .dh { padding: var(--s2); text-align: center; font-size: 12px; color: var(--fg-muted); font-weight: 600; border-left: 1px solid var(--border); }
   .dh.today { color: var(--accent); }
   .grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: 52px repeat(7, 1fr); position: relative; }
   .hours { position: relative; }

@@ -48,7 +48,7 @@
   .count { font-weight: 650; color: var(--accent); }
   .new { display: inline-grid; place-items: center; line-height: 1; text-box: trim-both cap alphabetic; font-variant-numeric: tabular-nums; height: 16px; padding: 0 6px; border-radius: 9px; background: var(--accent); color: var(--accent-fg); font-size: 11px; font-weight: 700; }
   .when { color: var(--fg-muted); }
-  .line2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--fg-muted); }
+  .line2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--fg-muted); }
   .who { font-weight: 600; color: var(--fg); }
   .who::after { content: ":"; }
   .go { flex: none; color: var(--fg-muted); display: inline-flex; }

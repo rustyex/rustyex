@@ -132,7 +132,7 @@ Result
   small { display: block; font-size: 12px; }
   .check { display: flex; align-items: flex-start; gap: var(--s3); cursor: pointer; }
   .check input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--accent); }
-  .status { margin: 0; font-size: 12.5px; color: var(--fg-muted); }
+  .status { margin: 0; font-size: 12px; color: var(--fg-muted); }
   .status.ok { color: var(--ok); }
   .status.bad { color: var(--danger); }
   .row { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); }

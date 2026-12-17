@@ -248,7 +248,7 @@
   .panel { display: flex; flex-direction: column; width: min(1120px, 100%); height: min(880px, 100%); border: 1px solid var(--glass-border); border-radius: 16px; overflow: hidden; outline: none; box-shadow: var(--glass-edge), 0 30px 80px light-dark(rgba(60, 32, 12, 0.28), rgba(0, 0, 0, 0.6)), 0 4px 14px light-dark(rgba(60, 32, 12, 0.1), rgba(0, 0, 0, 0.4)) !important; }
   header { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s3) var(--s3) var(--s4); border-bottom: 1px solid var(--glass-border); }
   .badge { position: relative; display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
-  .badge .ext { position: absolute; bottom: -4px; right: -6px; padding: 0 4px; border-radius: 4px; font-size: 9px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; background: var(--accent-grad); color: var(--accent-fg); }
+  .badge .ext { position: absolute; bottom: -4px; right: -6px; padding: 0 4px; border-radius: 4px; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; background: var(--accent-grad); color: var(--accent-fg); }
   .badge .ext:empty { display: none; }
   .title { flex: 1; min-width: 0; }
   h2 { margin: 0; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -269,7 +269,7 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   .media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
   .center audio { width: min(420px, 100%); }
-  .text { position: absolute; inset: 0; margin: 0; overflow: auto; padding: var(--s5) var(--s6); font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; color: var(--fg); background: var(--bg-elev); outline: none; }
+  .text { position: absolute; inset: 0; margin: 0; overflow: auto; padding: var(--s5) var(--s6); font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; color: var(--fg); background: var(--bg-elev); outline: none; }
   .nav { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--glass-border); border-radius: 999px; color: var(--fg); opacity: 0.85; transition: opacity 0.12s, transform 0.12s; }
   .nav:hover { opacity: 1; transform: translateY(-50%) scale(1.06); }
   .nav.prev { left: var(--s3); }

@@ -67,7 +67,7 @@
   .parent { display: flex; align-items: flex-start; gap: var(--s2); }
   .ptext { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
   .replies { display: flex; flex-direction: column; gap: 3px; margin-left: 12px; padding-left: var(--s3); border-left: 2px solid var(--border); }
-  .reply { display: flex; align-items: center; gap: var(--s2); font-size: 12.5px; color: var(--fg-muted); min-width: 0; }
+  .reply { display: flex; align-items: center; gap: var(--s2); font-size: 12px; color: var(--fg-muted); min-width: 0; }
   .rtext { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rtext b { color: var(--fg); font-weight: 600; }
   .more { font-size: 12px; }
