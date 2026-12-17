@@ -215,7 +215,9 @@ const AUTHORIZE_URL: &str = "https://webexapis.com/v1/authorize";
 const TOKEN_URL: &str = "https://webexapis.com/v1/access_token";
 /// The ports that the user registers as redirect URIs, in the order rustex tries them.
 const PORTS: [u16; 3] = [47821, 47822, 47823];
-const SCOPES: &str = "spark:all spark:kms spark:people_read meeting:schedules_read meeting:schedules_write meeting:preferences_read meeting:recordings_read";
+// spark:all covers reading people. The integration form greys out spark:people_read when spark:all is on,
+// and Webex rejects a login that asks for a scope the integration lacks.
+const SCOPES: &str = "spark:all spark:kms meeting:schedules_read meeting:schedules_write meeting:preferences_read meeting:recordings_read";
 const LOGIN_TIMEOUT: Duration = Duration::from_secs(300);
 /// Refresh when the access token ends within this time.
 const REFRESH_MARGIN_SECS: i64 = 300;
@@ -286,18 +288,19 @@ fn authorize_url(client_id: &str, redirect_uri: &str, challenge: &str, state: &s
 }
 
 /// The client secret, when the user has one. A refresh may need it.
-/// RUSTEX_OAUTH_SECRET wins over the setting oauthClientSecret.
+/// RUSTEX_OAUTH_SECRET wins over the credential store. An old secret in settings.toml moves to
+/// the store first.
 fn client_secret() -> Option<String> {
     let clean = |s: String| Some(s.trim().to_string()).filter(|s| !s.is_empty());
-    std::env::var("RUSTEX_OAUTH_SECRET")
-        .ok()
-        .and_then(clean)
-        .or_else(|| {
-            Settings::load()
-                .ok()
-                .and_then(|s| s.oauth_client_secret)
-                .and_then(clean)
-        })
+    if let Some(s) = std::env::var("RUSTEX_OAUTH_SECRET").ok().and_then(clean) {
+        return Some(s);
+    }
+    if let Ok(mut s) = Settings::load()
+        && super::settings::migrate_secret(&mut s).unwrap_or(false)
+    {
+        let _ = s.save();
+    }
+    rustex_core::auth::load_client_secret().ok().flatten().and_then(clean)
 }
 
 async fn post_token(
@@ -313,8 +316,27 @@ async fn post_token(
     let status = resp.status().as_u16();
     tracing::debug!("token endpoint answered with HTTP {status}");
     if !(200..300).contains(&status) {
-        // The body is not logged. It can hold request values.
-        return Err((status, format!("Webex rejected the login (HTTP {status}).")));
+        // Only the error fields of the body are read. The full body can hold request values.
+        let reason = resp
+            .json::<serde_json::Value>()
+            .await
+            .ok()
+            .and_then(|v| {
+                ["error_description", "message", "error"]
+                    .iter()
+                    .find_map(|k| v.get(*k).and_then(|x| x.as_str()).map(str::to_string))
+            })
+            .map(|r| r.chars().take(200).collect::<String>());
+        if let Some(r) = &reason {
+            tracing::warn!("token endpoint refused, HTTP {status}: {r}");
+        }
+        return Err((
+            status,
+            match reason {
+                Some(r) => format!("Webex rejected the login (HTTP {status}). {r}"),
+                None => format!("Webex rejected the login (HTTP {status})."),
+            },
+        ));
     }
     resp.json::<TokenResponse>().await.map_err(|_| {
         (
@@ -527,7 +549,16 @@ async fn wait_for_code(listener: TcpListener, state: &str) -> CmdResult<String> 
                 return Ok(c);
             }
             Callback::Denied(e) => {
-                respond(&mut stream, "200 OK", PAGE_FAILED).await;
+                tracing::warn!("oauth login refused: {e}");
+                let safe: String = e
+                    .chars()
+                    .filter(|c| c.is_alphanumeric() || " .,:_-'/".contains(*c))
+                    .collect();
+                let page = PAGE_FAILED.replace(
+                    "Return to rustex for details.",
+                    &format!("Webex answered: {safe}"),
+                );
+                respond(&mut stream, "200 OK", &page).await;
                 return Err(format!("Webex login failed: {e}"));
             }
             Callback::Fragment => respond(&mut stream, "200 OK", PAGE_FRAGMENT).await,

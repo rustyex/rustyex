@@ -109,6 +109,23 @@ pub fn save_credentials(creds: &Credentials) -> Result<()> {
     }
 }
 
+/// Key of the OAuth client secret in the store. The token uses the key "token".
+const SECRET_KEY: &str = "oauth-client-secret";
+
+/// The client secret of the user's own Webex integration, from the store of this build type.
+pub fn load_client_secret() -> Result<Option<String>> {
+    store::load_named(SECRET_KEY)
+}
+
+/// Stores the client secret of the user's own Webex integration.
+pub fn save_client_secret(secret: &str) -> Result<()> {
+    store::save_named(SECRET_KEY, secret.trim())
+}
+
+pub fn clear_client_secret() -> Result<()> {
+    store::clear_named(SECRET_KEY)
+}
+
 /// The access token only. Reads RUSTEX_TOKEN first, then the store of this build type.
 pub fn load_token() -> Result<Option<String>> {
     Ok(load_credentials()?.map(|c| c.access_token))
@@ -126,27 +143,38 @@ pub fn clear_token() -> Result<()> {
 mod store {
     use super::*;
 
-    fn entry() -> Result<keyring::Entry> {
-        keyring::Entry::new(KEYRING_SERVICE, KEYRING_USER)
-            .map_err(|e| Error::Keyring(e.to_string()))
+    fn entry(name: &str) -> Result<keyring::Entry> {
+        keyring::Entry::new(KEYRING_SERVICE, name).map_err(|e| Error::Keyring(e.to_string()))
     }
 
     pub fn load() -> Result<Option<String>> {
-        match entry()?.get_password() {
+        load_named(KEYRING_USER)
+    }
+
+    pub fn save(token: &str) -> Result<()> {
+        save_named(KEYRING_USER, token)
+    }
+
+    pub fn clear() -> Result<()> {
+        clear_named(KEYRING_USER)
+    }
+
+    pub fn load_named(name: &str) -> Result<Option<String>> {
+        match entry(name)?.get_password() {
             Ok(t) if !t.trim().is_empty() => Ok(Some(t)),
             Ok(_) | Err(keyring::Error::NoEntry) => Ok(None),
             Err(e) => Err(Error::Keyring(e.to_string())),
         }
     }
 
-    pub fn save(token: &str) -> Result<()> {
-        entry()?
-            .set_password(token)
+    pub fn save_named(name: &str, value: &str) -> Result<()> {
+        entry(name)?
+            .set_password(value)
             .map_err(|e| Error::Keyring(e.to_string()))
     }
 
-    pub fn clear() -> Result<()> {
-        match entry()?.delete_credential() {
+    pub fn clear_named(name: &str) -> Result<()> {
+        match entry(name)?.delete_credential() {
             Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
             Err(e) => Err(Error::Keyring(e.to_string())),
         }
@@ -161,15 +189,27 @@ mod store {
     use keyring as _;
 
     /// ~/Library/Application Support/rustex-dev/token on macOS.
-    fn path() -> Result<PathBuf> {
+    fn path(name: &str) -> Result<PathBuf> {
         let dir = dirs::data_dir()
             .ok_or_else(|| Error::Keyring("no data dir".into()))?
             .join("rustex-dev");
-        Ok(dir.join("token"))
+        Ok(dir.join(name))
     }
 
     pub fn load() -> Result<Option<String>> {
-        match std::fs::read_to_string(path()?) {
+        load_named("token")
+    }
+
+    pub fn save(token: &str) -> Result<()> {
+        save_named("token", token)
+    }
+
+    pub fn clear() -> Result<()> {
+        clear_named("token")
+    }
+
+    pub fn load_named(name: &str) -> Result<Option<String>> {
+        match std::fs::read_to_string(path(name)?) {
             Ok(t) if !t.trim().is_empty() => Ok(Some(t.trim().to_string())),
             Ok(_) => Ok(None),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
@@ -177,8 +217,8 @@ mod store {
         }
     }
 
-    pub fn save(token: &str) -> Result<()> {
-        let p = path()?;
+    pub fn save_named(name: &str, token: &str) -> Result<()> {
+        let p = path(name)?;
         if let Some(dir) = p.parent() {
             std::fs::create_dir_all(dir)?;
             #[cfg(unix)]
@@ -204,8 +244,8 @@ mod store {
         Ok(())
     }
 
-    pub fn clear() -> Result<()> {
-        match std::fs::remove_file(path()?) {
+    pub fn clear_named(name: &str) -> Result<()> {
+        match std::fs::remove_file(path(name)?) {
             Ok(()) => Ok(()),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
             Err(e) => Err(e.into()),

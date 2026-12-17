@@ -16,7 +16,8 @@ pub struct Settings {
     pub send_on_enter: bool,
     /// OAuth integration client id from developer.webex.com. Optional.
     pub oauth_client_id: Option<String>,
-    /// OAuth client secret. Optional. The env var RUSTEX_OAUTH_SECRET wins when it is set.
+    /// OAuth client secret on its way in from the UI. The app moves it to the credential store and
+    /// never writes it to this file. See src-tauri/src/commands/settings.rs.
     pub oauth_client_secret: Option<String>,
     /// Extended Webex features through the read bridge. On by default.
     pub bridge: bool,

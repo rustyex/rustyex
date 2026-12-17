@@ -13,7 +13,7 @@
   let clientSecret = $state("");
   let setupError = $state("");
   const REDIRECTS = ["http://127.0.0.1:47821/callback", "http://127.0.0.1:47822/callback", "http://127.0.0.1:47823/callback"];
-  const SCOPES = "spark:all spark:kms spark:people_read meeting:schedules_read meeting:schedules_write meeting:preferences_read meeting:recordings_read";
+  const SCOPES = "spark:all spark:kms meeting:schedules_read meeting:schedules_write meeting:preferences_read meeting:recordings_read";
 
   onMount(() => {
     api.getSettings().then((s) => { clientId = s.oauthClientId?.trim() ?? ""; hasClientId = !!clientId; }).catch(() => {});
