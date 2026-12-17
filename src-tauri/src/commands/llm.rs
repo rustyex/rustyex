@@ -1,0 +1,438 @@
+//! Local summaries with a language model on this computer.
+//! The model is downloaded only when the user asks for it. Texts never leave the Mac.
+//! Privacy rule: never log prompts or generated text. Log only counts and timings.
+
+use super::transcribe::{info, resolve, transcripts_dir};
+use super::{CmdResult, err};
+use rustyex_llm::{
+    Engine, Error as LlmError, Event, LlamaEngine, Line, ModelManager, ModelSpec, ModelStatus,
+    UnreadMessage, UnreadSpace, render_summary_file, summarize_transcript, summarize_unread,
+};
+use rustyex_transcribe::markdown;
+use serde::{Deserialize, Serialize};
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use tauri::{AppHandle, Emitter, Manager, State};
+
+/// The Tauri event that carries [`LlmEvent`].
+const EVENT: &str = "llm-event";
+
+/// Spaces in one unread summary. Older spaces stay out so the run stays short.
+const MAX_SPACES: usize = 10;
+
+/// State of this area. Registered with `.manage()` in lib.rs.
+#[derive(Default)]
+pub struct LlmState {
+    downloading: AtomicBool,
+    cancel_download: AtomicBool,
+    job: Mutex<Option<(String, Arc<AtomicBool>)>>,
+}
+
+/// Events to the UI. Mirrors `LlmEvent` in src/lib/types/llm.ts.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum LlmEvent {
+    Progress { downloaded: u64, total: u64 },
+    Stage { job_id: String, done: usize, total: usize },
+    Text { job_id: String, text: String },
+    /// `saved` is the name of the summary file for a transcript summary.
+    Done { job_id: String, text: String, saved: Option<String> },
+    Error { job_id: String, message: String },
+    Cancelled { job_id: String },
+}
+
+/// One cached message. Mirrors `UnreadMessageInput` in src/lib/types/llm.ts.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UnreadMessageInput {
+    pub author: String,
+    pub time: String,
+    pub text: String,
+    #[serde(default)]
+    pub mentions_me: bool,
+}
+
+/// The unread messages of one space. Mirrors `UnreadSpaceInput` in src/lib/types/llm.ts.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UnreadSpaceInput {
+    pub title: String,
+    pub messages: Vec<UnreadMessageInput>,
+}
+
+fn manager(app: &AppHandle) -> CmdResult<ModelManager> {
+    Ok(ModelManager::new(
+        app.path().app_data_dir().map_err(err)?.join("models"),
+        ModelSpec::qwen3_4b_q4(),
+    ))
+}
+
+/// Status of the language model on disk, with size and license.
+#[tauri::command]
+pub fn llm_model_status(app: AppHandle) -> CmdResult<ModelStatus> {
+    Ok(manager(&app)?.status())
+}
+
+/// Downloads the language model. Progress comes as "llm-event" of kind "progress".
+#[tauri::command]
+pub async fn llm_model_download(
+    app: AppHandle,
+    state: State<'_, LlmState>,
+) -> CmdResult<ModelStatus> {
+    if state.downloading.swap(true, Ordering::SeqCst) {
+        return Err("the model download is already running".into());
+    }
+    state.cancel_download.store(false, Ordering::SeqCst);
+    let res = async {
+        let m = manager(&app)?;
+        let client = reqwest::Client::builder()
+            .user_agent("rustyex")
+            .build()
+            .map_err(err)?;
+        m.download(&client, &state.cancel_download, |p| {
+            let _ = app.emit(
+                EVENT,
+                LlmEvent::Progress {
+                    downloaded: p.downloaded,
+                    total: p.total,
+                },
+            );
+        })
+        .await
+        .map_err(err)?;
+        Ok(m.status())
+    }
+    .await;
+    state.downloading.store(false, Ordering::SeqCst);
+    res
+}
+
+/// Stops a running model download. The partial file is deleted.
+#[tauri::command]
+pub fn llm_model_cancel(state: State<'_, LlmState>) {
+    state.cancel_download.store(true, Ordering::SeqCst);
+}
+
+/// Deletes the downloaded model.
+#[tauri::command]
+pub fn llm_model_remove(app: AppHandle, state: State<'_, LlmState>) -> CmdResult<ModelStatus> {
+    if state.job.lock().map_err(err)?.is_some() {
+        return Err("a summary is running".into());
+    }
+    let m = manager(&app)?;
+    m.remove().map_err(err)?;
+    Ok(m.status())
+}
+
+/// Stops the running summary. A "cancelled" event follows.
+#[tauri::command]
+pub fn llm_cancel(state: State<'_, LlmState>, job_id: String) -> CmdResult<()> {
+    if let Some((id, flag)) = state.job.lock().map_err(err)?.as_ref()
+        && *id == job_id
+    {
+        flag.store(true, Ordering::SeqCst);
+    }
+    Ok(())
+}
+
+/// Summarizes a saved transcript and saves the result next to it.
+/// Returns the job id. Events follow as "llm-event".
+#[tauri::command]
+pub fn llm_summarize_transcript(
+    app: AppHandle,
+    state: State<'_, LlmState>,
+    name: String,
+) -> CmdResult<String> {
+    let dir = transcripts_dir(&app)?;
+    resolve(&dir, &name)?;
+    if is_summary_name(&name) {
+        return Err("this file is a summary".into());
+    }
+    start_job(&app, &state, move |engine, label, cancel, emit| {
+        summarize_file(engine, &dir, &name, label, cancel, emit).map(|s| (s.text, Some(s.saved)))
+    })
+}
+
+/// Summarizes unread messages that the UI read from the cache. Nothing is saved.
+/// Returns the job id. Events follow as "llm-event".
+#[tauri::command]
+pub fn llm_summarize_unread(
+    app: AppHandle,
+    state: State<'_, LlmState>,
+    spaces: Vec<UnreadSpaceInput>,
+) -> CmdResult<String> {
+    let spaces = unread_spaces(spaces);
+    if spaces.is_empty() {
+        return Err("there are no unread messages to summarize".into());
+    }
+    start_job(&app, &state, move |engine, _label, cancel, emit| {
+        let text = summarize_unread(engine, &spaces, cancel, emit).map_err(JobError::from)?;
+        Ok((text, None))
+    })
+}
+
+/// The saved summary of a transcript, or None.
+#[tauri::command]
+pub fn llm_summary_read(app: AppHandle, name: String) -> CmdResult<Option<String>> {
+    let dir = transcripts_dir(&app)?;
+    resolve(&dir, &name)?;
+    match std::fs::read_to_string(dir.join(summary_name(&name))) {
+        Ok(t) => Ok(Some(t)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(err(e)),
+    }
+}
+
+/// True for the name of a summary file. The transcript list and the search skip these.
+pub(crate) fn is_summary_name(name: &str) -> bool {
+    name.ends_with(".summary.md")
+}
+
+/// The file name of the summary of a transcript. "a.md" gives "a.summary.md".
+fn summary_name(transcript: &str) -> String {
+    format!("{}.summary.md", transcript.trim_end_matches(".md"))
+}
+
+enum JobError {
+    Cancelled,
+    Failed(String),
+}
+
+impl From<LlmError> for JobError {
+    fn from(e: LlmError) -> Self {
+        match e {
+            LlmError::Cancelled => Self::Cancelled,
+            other => Self::Failed(other.to_string()),
+        }
+    }
+}
+
+impl From<String> for JobError {
+    fn from(e: String) -> Self {
+        Self::Failed(e)
+    }
+}
+
+type JobResult = Result<(String, Option<String>), JobError>;
+
+/// Takes the job slot, then loads the model and runs `work` on a thread.
+fn start_job(
+    app: &AppHandle,
+    state: &State<'_, LlmState>,
+    work: impl FnOnce(&mut dyn Engine, &str, &AtomicBool, &mut dyn FnMut(Event)) -> JobResult
+    + Send
+    + 'static,
+) -> CmdResult<String> {
+    let m = manager(app)?;
+    if !m.status().present {
+        return Err("the language model is not downloaded".into());
+    }
+    let id = format!("j{}", chrono::Utc::now().timestamp_millis());
+    let cancel = Arc::new(AtomicBool::new(false));
+    {
+        let mut job = state.job.lock().map_err(err)?;
+        if job.is_some() {
+            return Err("a summary is already running".into());
+        }
+        *job = Some((id.clone(), cancel.clone()));
+    }
+    let app = app.clone();
+    let job_id = id.clone();
+    std::thread::spawn(move || {
+        let emit = |ev: LlmEvent| {
+            let _ = app.emit(EVENT, ev);
+        };
+        let started = std::time::Instant::now();
+        let spec = m.spec().clone();
+        let res = LlamaEngine::load(&m.file(), spec.no_think)
+            .map_err(JobError::from)
+            .and_then(|mut engine| {
+                let jid = job_id.clone();
+                work(&mut engine, &spec.label, &cancel, &mut |ev| match ev {
+                    Event::Stage { done, total } => emit(LlmEvent::Stage {
+                        job_id: jid.clone(),
+                        done,
+                        total,
+                    }),
+                    Event::Text(text) => emit(LlmEvent::Text {
+                        job_id: jid.clone(),
+                        text,
+                    }),
+                })
+            });
+        tracing::info!("llm: job finished after {} ms", started.elapsed().as_millis());
+        if let Ok(mut job) = app.state::<LlmState>().job.lock() {
+            *job = None;
+        }
+        emit(match res {
+            Ok((text, saved)) => LlmEvent::Done {
+                job_id,
+                text,
+                saved,
+            },
+            Err(JobError::Cancelled) => LlmEvent::Cancelled { job_id },
+            Err(JobError::Failed(message)) => LlmEvent::Error { job_id, message },
+        });
+    });
+    Ok(id)
+}
+
+struct Saved {
+    text: String,
+    saved: String,
+}
+
+/// Reads a transcript, summarizes it and writes "<stem>.summary.md" next to it.
+fn summarize_file(
+    engine: &mut dyn Engine,
+    dir: &Path,
+    name: &str,
+    model_label: &str,
+    cancel: &AtomicBool,
+    emit: &mut dyn FnMut(Event),
+) -> Result<Saved, JobError> {
+    let path = resolve(dir, name)?;
+    let md = std::fs::read_to_string(&path).map_err(err)?;
+    let title = info(&path)?.title;
+    let lines: Vec<Line> = markdown::parse_lines(&md)
+        .into_iter()
+        .map(|l| Line {
+            speaker: l.speaker,
+            text: l.text,
+        })
+        .collect();
+    let text = summarize_transcript(engine, &title, &lines, cancel, emit)?;
+    let saved = summary_name(name);
+    let file = render_summary_file(&title, name, model_label, &text);
+    std::fs::write(dir.join(&saved), file).map_err(err)?;
+    Ok(Saved { text, saved })
+}
+
+fn unread_spaces(spaces: Vec<UnreadSpaceInput>) -> Vec<UnreadSpace> {
+    spaces
+        .into_iter()
+        .take(MAX_SPACES)
+        .map(|s| UnreadSpace {
+            title: s.title,
+            messages: s
+                .messages
+                .into_iter()
+                .map(|m| UnreadMessage {
+                    author: m.author,
+                    time: m.time,
+                    text: m.text,
+                    mentions_me: m.mentions_me,
+                })
+                .collect(),
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rustyex_llm::MockEngine;
+    use std::path::PathBuf;
+
+    fn temp() -> PathBuf {
+        let d = std::env::temp_dir().join(format!(
+            "rustyex-llm-cmd-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn summary_names_follow_the_transcript() {
+        assert_eq!(summary_name("2026-12-17 1530 Sync.md"), "2026-12-17 1530 Sync.summary.md");
+        assert!(is_summary_name("a.summary.md"));
+        assert!(!is_summary_name("a.md"));
+    }
+
+    #[test]
+    fn a_transcript_summary_is_saved_next_to_the_transcript() {
+        let dir = temp();
+        std::fs::write(
+            dir.join("2026-12-17 1530 Sync.md"),
+            "# Sync\n\nDate: 2026-12-17 15:30\n\n- 15:30:01 **Ana**: I will ship it.\n- 15:30:09 **Ben**: Fine.\n",
+        )
+        .unwrap();
+        let mut engine = MockEngine::new("## Summary\nOk.");
+        let prompts = engine.prompts();
+        let mut events = Vec::new();
+        let out = summarize_file(
+            &mut engine,
+            &dir,
+            "2026-12-17 1530 Sync.md",
+            "Qwen3 4B",
+            &AtomicBool::new(false),
+            &mut |e| events.push(e),
+        )
+        .ok()
+        .unwrap();
+        assert_eq!(out.saved, "2026-12-17 1530 Sync.summary.md");
+        let file = std::fs::read_to_string(dir.join(&out.saved)).unwrap();
+        assert!(file.contains("## Summary\nOk."));
+        assert!(file.contains("Transcript: 2026-12-17 1530 Sync.md"));
+        assert!(prompts.lock().unwrap()[0].1.contains("Ana: I will ship it."));
+        assert!(!events.is_empty());
+        // The summary file is not a transcript.
+        assert!(resolve(&dir, "../x.md").is_err());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_cancelled_summary_saves_nothing() {
+        let dir = temp();
+        std::fs::write(dir.join("a.md"), "# A\n\n- 15:30:01 **Ana**: Hi.\n").unwrap();
+        let r = summarize_file(
+            &mut MockEngine::new("x"),
+            &dir,
+            "a.md",
+            "m",
+            &AtomicBool::new(true),
+            &mut |_| {},
+        );
+        assert!(matches!(r, Err(JobError::Cancelled)));
+        assert!(!dir.join("a.summary.md").exists());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn unread_input_is_limited_and_parsed() {
+        let v: Vec<UnreadSpaceInput> = serde_json::from_str(
+            r#"[{"title":"Team","messages":[{"author":"Ana","time":"09:00","text":"Hi","mentionsMe":true}]}]"#,
+        )
+        .unwrap();
+        let s = unread_spaces(v);
+        assert_eq!(s.len(), 1);
+        assert!(s[0].messages[0].mentions_me);
+        let many: Vec<UnreadSpaceInput> = (0..30)
+            .map(|i| UnreadSpaceInput { title: format!("S{i}"), messages: vec![] })
+            .collect();
+        assert_eq!(unread_spaces(many).len(), MAX_SPACES);
+    }
+
+    #[test]
+    fn event_shape_matches_the_ui() {
+        let v = serde_json::to_value(LlmEvent::Done {
+            job_id: "j1".into(),
+            text: "x".into(),
+            saved: Some("a.summary.md".into()),
+        })
+        .unwrap();
+        assert_eq!(v["kind"], "done");
+        assert_eq!(v["jobId"], "j1");
+        assert_eq!(v["saved"], "a.summary.md");
+    }
+}

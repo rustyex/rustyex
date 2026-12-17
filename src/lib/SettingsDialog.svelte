@@ -10,6 +10,7 @@
   import BackgroundPicker from "./calls/background/BackgroundPicker.svelte";
   import { SDK_DOCS_URL, inAppCallsAvailable } from "./calls/availability";
   import SdkSettings from "./calls/SdkSettings.svelte";
+  import LlmSettings from "./llm/LlmSettings.svelte";
   import { undoDelay } from "./state/undoSend";
   import HotkeyField from "./HotkeyField.svelte";
   import { DEFAULT_HOTKEY } from "./hotkey";
@@ -243,6 +244,7 @@
         </div>
         {/if}
         {#if settingsNav.tab === "advanced"}
+        <LlmSettings />
         <div class="row stack">
           <label for="set-oauth-id">Webex integration client ID</label>
           <input id="set-oauth-id" autocomplete="off" spellcheck="false" placeholder="From developer.webex.com" value={app.settings.oauthClientId ?? ""} onchange={(e) => updateSettings({ oauthClientId: e.currentTarget.value.trim() || null })} />

@@ -21,6 +21,7 @@ import { settingsMock } from "./settings";
 import { syncMock } from "./sync";
 import { audioMock } from "./audio";
 import { transcribeMock } from "./transcribe";
+import { llmMock } from "./llm";
 import { sdkMock } from "./sdk";
 import { exportMock } from "./export";
 import { shellMock } from "./shell";
@@ -47,6 +48,7 @@ export const mockApi: Api = {
   ...syncMock,
   ...audioMock,
   ...transcribeMock,
+  ...llmMock,
   ...sdkMock,
   ...exportMock,
   ...shellMock,

@@ -66,11 +66,30 @@ fn tooltip(info: &TrayInfo) -> String {
     }
 }
 
+/// The registered global shortcut. None when it is off.
+fn current_hotkey() -> Option<String> {
+    HOTKEY.lock().ok().and_then(|g| g.clone()).filter(|h| !h.is_empty())
+}
+
+/// Builds the menu. A shortcut that the menu cannot parse falls back to a menu without keys.
 fn build_menu(app: &AppHandle, info: &TrayInfo) -> tauri::Result<Menu<tauri::Wry>> {
+    let hotkey = current_hotkey();
+    build_menu_with(app, info, hotkey.as_deref()).or_else(|e| {
+        if hotkey.is_some() {
+            tracing::warn!("menu shortcut text rejected: {e}");
+            build_menu_with(app, info, None)
+        } else {
+            Err(e)
+        }
+    })
+}
+
+fn build_menu_with(app: &AppHandle, info: &TrayInfo, hotkey: Option<&str>) -> tauri::Result<Menu<tauri::Wry>> {
     let open = MenuItem::with_id(app, "open", "Open rustyex", true, None::<&str>)?;
     let next = MenuItem::with_id(app, "next", meeting_label(info), false, None::<&str>)?;
     let join = MenuItem::with_id(app, "join", "Join the meeting", can_join(info), None::<&str>)?;
     let new = MenuItem::with_id(app, "new", "New message", true, None::<&str>)?;
+    let palette = MenuItem::with_id(app, "palette", "Command palette", true, hotkey)?;
     let quiet = CheckMenuItem::with_id(
         app,
         "quiet",
@@ -83,7 +102,7 @@ fn build_menu(app: &AppHandle, info: &TrayInfo) -> tauri::Result<Menu<tauri::Wry
     let sep = || PredefinedMenuItem::separator(app);
     Menu::with_items(
         app,
-        &[&open, &sep()?, &next, &join, &sep()?, &new, &quiet, &sep()?, &quit],
+        &[&open, &sep()?, &next, &join, &sep()?, &new, &palette, &quiet, &sep()?, &quit],
     )
 }
 
@@ -109,6 +128,10 @@ fn on_menu(app: &AppHandle, id: &str) {
         "new" => {
             crate::notify::show_window(app);
             action(app, json!({ "action": "new-message" }));
+        }
+        "palette" => {
+            crate::notify::show_window(app);
+            action(app, json!({ "action": "palette" }));
         }
         "quiet" => action(app, json!({ "action": "toggle-quiet" })),
         "join" => {
@@ -168,6 +191,28 @@ fn register(app: &AppHandle, accelerator: &str) -> Result<(), String> {
 /// Registers the system wide shortcut and drops the old one. An empty text turns it off.
 /// An invalid or taken shortcut returns an error and keeps the old one.
 pub(crate) fn set_hotkey(app: &AppHandle, accelerator: &str) -> Result<(), String> {
+    apply_hotkey(app, accelerator)?;
+    refresh_menu(app);
+    Ok(())
+}
+
+/// Rebuilds the menu so that the shortcut text matches the current shortcut.
+fn refresh_menu(app: &AppHandle) {
+    let Some(tray) = app.tray_by_id(TRAY_ID) else {
+        return;
+    };
+    let info = LAST_INFO.lock().ok().and_then(|g| g.clone()).unwrap_or_default();
+    match build_menu(app, &info) {
+        Ok(menu) => {
+            if let Err(e) = tray.set_menu(Some(menu)) {
+                tracing::warn!("could not update the menu: {e}");
+            }
+        }
+        Err(e) => tracing::warn!("could not build the menu: {e}"),
+    }
+}
+
+fn apply_hotkey(app: &AppHandle, accelerator: &str) -> Result<(), String> {
     let new = accelerator.trim();
     let mut current = HOTKEY.lock().map_err(|e| e.to_string())?;
     if current.as_deref().unwrap_or("") == new {

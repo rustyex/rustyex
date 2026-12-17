@@ -21,6 +21,7 @@ import { settingsApi } from "./settings";
 import { syncApi } from "./sync";
 import { audioApi } from "./audio";
 import { transcribeApi } from "./transcribe";
+import { llmApi } from "./llm";
 import { sdkApi } from "./sdk";
 import { exportApi } from "./export";
 import { shellApi } from "./shell";
@@ -49,6 +50,7 @@ const real = {
   ...syncApi,
   ...audioApi,
   ...transcribeApi,
+  ...llmApi,
   ...sdkApi,
   ...exportApi,
   ...shellApi,
@@ -58,5 +60,6 @@ export type Api = typeof real;
 export { isTauri };
 export { onCoreEvent, onAppAction, type AppAction } from "./events";
 export { onTranscribeEvent } from "./transcribe";
+export { onLlmEvent } from "./llm";
 
 export const api: Api = isTauri ? real : mockApi;

@@ -17,6 +17,7 @@
   import FilesTab from "./FilesTab.svelte";
   import { closeSplit, loadOlderSplit, openSplit, split } from "./state/split.svelte";
   import { visibleRooms } from "./state/sections.svelte";
+  import { summarizeUnreadOfRoom } from "./state/llm.svelte";
 
   /** secondary marks the right pane of the split view. It has its own tab and its own loading state. */
   let { room, secondary = false, onclose }: { room: RoomView; secondary?: boolean; onclose?: () => void } = $props();
@@ -99,6 +100,9 @@
       {#if secondary}
         <Dropdown items={switchItems} label="Change the space of this pane" icon="columns" />
         <button class="icon-btn" onclick={onclose ?? closeSplit} aria-label="Close split view" title="Close split view"><Icon name="close" /></button>
+      {/if}
+      {#if room.unreadCount > 0}
+        <button class="icon-btn" onclick={() => void summarizeUnreadOfRoom(room)} aria-label="Summarize unread" title="Summarize unread messages on this Mac"><Icon name="sparkles" /></button>
       {/if}
       <button class="icon-btn" onclick={openMenu} aria-label="Space actions" title="Space actions" aria-haspopup="menu"><Icon name="more" /></button>
     </div>

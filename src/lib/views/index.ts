@@ -13,6 +13,7 @@ import ForwardDialog from "./ForwardDialog.svelte";
 import AvailabilityMenu from "./AvailabilityMenu.svelte";
 import PreJoinSheet from "./PreJoinSheet.svelte";
 import ScheduleDialog from "./ScheduleDialog.svelte";
+import SummaryDialog from "../llm/SummaryDialog.svelte";
 import { registryRev } from "./registry.svelte";
 
 /** A view in the main area that a button of the nav rail opens. */
@@ -59,6 +60,7 @@ const dialogs: DialogDef[] = [
   { id: "availability", component: AvailabilityMenu, enabled: false },
   { id: "prejoin", component: PreJoinSheet, enabled: false },
   { id: "schedule-room", component: ScheduleDialog, enabled: true },
+  { id: "summary", component: SummaryDialog, enabled: true },
 ];
 
 const byOrder = <T extends { order: number }>(a: T, b: T) => a.order - b.order;

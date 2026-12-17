@@ -10,6 +10,7 @@
   import { transcriptsUi } from "./callTranscribe.svelte";
   import { tick } from "svelte";
   import { parseTranscript } from "./transcriptText";
+  import { showSavedSummary, summarizeTranscript } from "../state/llm.svelte";
 
   let rows = $state<TranscriptInfo[]>([]);
   let loading = $state(true);
@@ -117,6 +118,8 @@
             </span>
           </div>
           <button class="btn" onclick={() => view(t)}><Icon name="file" size={15} /> Open</button>
+          <button class="btn" onclick={() => void summarizeTranscript(t)} title="Write a summary with decisions and action items on this Mac" disabled={!t.lines}><Icon name="sparkles" size={15} /> Summarize</button>
+          <button class="btn ghost" onclick={() => void showSavedSummary(t)} title="Show the saved summary">Summary</button>
           <button class="btn ghost" onclick={() => reveal(t)} title="Show the file in Finder"><Icon name="folder" size={15} /> Reveal in Finder</button>
           <button class="btn ghost" onclick={() => share(t)} disabled={!t.roomId || busy[t.name]} title={t.roomId ? "Send the file to " + spaceName(t.roomId) : "No space is saved with this transcript"}>
             <Icon name="send" size={15} /> {busy[t.name] ? "Sharing..." : "Share in space"}

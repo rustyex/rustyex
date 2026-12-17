@@ -17,4 +17,5 @@ export type * from "./prefs";
 export type * from "./teams";
 export type * from "./recordings";
 export type * from "./transcribe";
+export type * from "./llm";
 export type * from "./settings";

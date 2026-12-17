@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acceleratorFromEvent, hotkeyLabel, keyName } from "./hotkey";
+import { acceleratorFromEvent, hotkeyLabel, hotkeySymbols, keyName } from "./hotkey";
 
 const ev = (code: string, mods: Partial<{ metaKey: boolean; ctrlKey: boolean; altKey: boolean; shiftKey: boolean }> = {}) => ({
   key: "", code, metaKey: false, ctrlKey: false, altKey: false, shiftKey: false, ...mods,
@@ -42,5 +42,17 @@ describe("hotkeyLabel", () => {
   it("says Off for an empty value", () => {
     expect(hotkeyLabel("")).toBe("Off");
     expect(hotkeyLabel(undefined)).toBe("Off");
+  });
+});
+
+describe("hotkeySymbols", () => {
+  it("writes Mac symbols in a fixed order", () => {
+    expect(hotkeySymbols("CommandOrControl+Shift+Space")).toBe("⇧⌘Space");
+    expect(hotkeySymbols("Command+Control+Alt+Shift+K")).toBe("⌃⌥⇧⌘K");
+    expect(hotkeySymbols("Alt+Up")).toBe("⌥↑");
+  });
+  it("is empty when off", () => {
+    expect(hotkeySymbols("")).toBe("");
+    expect(hotkeySymbols(undefined)).toBe("");
   });
 });

@@ -94,6 +94,7 @@ All screenshots show demo mode with fake data.
 - Messages are cached in a local SQLite database.
 - Search covers your saved local transcripts. A result opens the transcript at the line.
 - Call transcripts run on your computer with a Parakeet speech model. The app downloads the model once, on demand.
+- Summaries run on your computer with a Qwen3 4B language model through llama.cpp and Metal. The Summarize button on a saved transcript writes a summary, decisions and action items with owners and saves the Markdown next to the transcript. The Summarize unread button in a space and in the Inbox uses the cached messages only. The model is about 2.5 GB. The app downloads it only after you click Download in Settings, Advanced.
 
 ### Look and feel
 
@@ -152,6 +153,7 @@ Run `pnpm dev` and open http://localhost:1420/?demo in a browser. The app then u
 - `crates/webex-api` has the REST client and the Mercury websocket for live events.
 - `crates/rustyex-core` has the SQLite cache, full text search, sync and settings.
 - `crates/rustyex-transcribe` has the on-device speech to text.
+- `crates/rustyex-llm` has the local language model for summaries.
 - `src-tauri` has the Tauri commands.
 - `src` has the Svelte UI.
 - `docs` has the design document, the licensing review, the benchmark and the brand files.

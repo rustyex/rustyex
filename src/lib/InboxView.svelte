@@ -7,6 +7,7 @@
   import PersonLink from "./PersonLink.svelte";
   import { refFromMessage } from "./personActions";
   import { formatWhen, plainText } from "./util";
+  import { summarizeInbox } from "./state/llm.svelte";
 
   // The list reloads when the unread counts of the spaces change.
   const key = $derived(inboxKey(app.rooms));
@@ -25,6 +26,7 @@
     <h1>Inbox</h1>
     <span class="acts">
       <button class="btn" onclick={() => void loadInbox()} disabled={inbox.loading}>{inbox.loading ? "Refreshing..." : "Refresh"}</button>
+      <button class="btn" onclick={() => void summarizeInbox(inbox.items)} disabled={inbox.items.length === 0} title="Summarize the unread messages on this Mac">Summarize unread</button>
       <button class="btn" onclick={() => void markAllInboxRead()} disabled={inbox.items.length === 0}>Mark all as read</button>
     </span>
   </header>

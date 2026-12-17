@@ -5,6 +5,9 @@
   import { createPeopleSearch, PEOPLE_EMPTY_TEXT, PEOPLE_MIN_CHARS } from "./peopleSearch.svelte";
   import type { PersonView } from "./types";
   import PersonResult from "./PersonResult.svelte";
+  import { DEFAULT_HOTKEY, hotkeySymbols } from "./hotkey";
+
+  const hotkeyKeys = $derived(hotkeySymbols(app.settings.globalHotkey ?? DEFAULT_HOTKEY));
 
   interface Item { id: string; title: string; hint?: string; kind: "Action" | "Room"; run: () => void }
 
@@ -104,6 +107,7 @@
         {:else if dir.busy}<li class="none muted">Searching people...</li>{/if}
         {#if !dir.busy && people.length === 0 && query.trim().length >= PEOPLE_MIN_CHARS}<li class="none muted">{PEOPLE_EMPTY_TEXT}</li>{/if}
       </ul>
+      {#if hotkeyKeys}<p class="foot muted">Open from any app with <kbd>{hotkeyKeys}</kbd></p>{/if}
     </div>
   </div>
 {/if}
@@ -120,4 +124,5 @@
   .hint { font-size: 12px; }
   .sec { padding: 8px 8px 2px; font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-muted); }
   .none { padding: 10px; }
+  .foot { margin: 0; padding: 6px 12px; border-top: 1px solid var(--border); font-size: 11px; }
 </style>

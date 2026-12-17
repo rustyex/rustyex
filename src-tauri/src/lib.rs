@@ -21,6 +21,7 @@ pub fn run() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(state::AppState::default())
         .manage(commands::transcribe::TranscribeState::default())
+        .manage(commands::llm::LlmState::default())
         .setup(|app| {
             // Deletes preview files older than 7 days in the background.
             if let Ok(root) = commands::files::preview_cache_root(app.handle()) {
@@ -201,6 +202,16 @@ pub fn run() {
             commands::webex_notes::webex_summary,
             // end webex notes
             // end transcribe
+            // begin llm
+            commands::llm::llm_model_status,
+            commands::llm::llm_model_download,
+            commands::llm::llm_model_cancel,
+            commands::llm::llm_model_remove,
+            commands::llm::llm_cancel,
+            commands::llm::llm_summarize_transcript,
+            commands::llm::llm_summarize_unread,
+            commands::llm::llm_summary_read,
+            // end llm
         ])
         .run(tauri::generate_context!())
         .expect("error while running rustyex");

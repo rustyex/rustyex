@@ -24,6 +24,7 @@ getrandom = "0.3"
 reqwest.workspace = true
 rustyex-core.workspace = true
 rustyex-transcribe.workspace = true
+rustyex-llm.workspace = true
 webex-api.workspace = true
 serde.workspace = true
 serde_json.workspace = true

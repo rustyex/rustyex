@@ -1,0 +1,118 @@
+// Mock of the language model commands for demo mode. Same shape as ../api/llm.ts.
+// ?demo&llm=ready starts with the model on disk. Without it the model is missing.
+import type { LlmApi } from "../api/llm";
+import type { LlmEvent, LlmModelStatus } from "../types";
+import { clone, delay } from "./core";
+import { transcribeMock } from "./transcribe";
+
+const query = typeof location !== "undefined" ? new URLSearchParams(location.search) : null;
+const ready = query?.get("llm") === "ready";
+
+const SIZE = 2_497_280_256;
+const model: LlmModelStatus = {
+  id: "qwen3-4b-q4_k_m",
+  label: "Qwen3 4B",
+  present: ready,
+  sizeBytes: SIZE,
+  downloadedBytes: ready ? SIZE : 0,
+  path: "~/Library/Application Support/dev.rustyex.app/models/qwen3-4b-q4_k_m",
+  license: "Apache-2.0",
+  licenseUrl: "https://www.apache.org/licenses/LICENSE-2.0",
+  sourceUrl: "https://huggingface.co/Qwen/Qwen3-4B-GGUF",
+};
+
+const listeners = new Set<(e: LlmEvent) => void>();
+const emit = (e: LlmEvent) => listeners.forEach((h) => h(e));
+
+export function mockOnLlmEvent(handler: (e: LlmEvent) => void): Promise<() => void> {
+  listeners.add(handler);
+  return Promise.resolve(() => listeners.delete(handler));
+}
+
+let downloadTimer: ReturnType<typeof setInterval> | null = null;
+let cancelDownload: (() => void) | null = null;
+let job: { id: string; timer: ReturnType<typeof setInterval> } | null = null;
+const summaries = new Map<string, string>();
+
+/** Plays an answer word by word, like the real model. */
+function play(text: string, saved: string | null, afterDone?: () => void): string {
+  if (job) throw "a summary is already running";
+  const id = "j" + Date.now();
+  const words = text.split(/(?<= )/);
+  let i = 0;
+  const timer = setInterval(() => {
+    if (i < words.length) {
+      emit({ kind: "text", jobId: id, text: words[i++] });
+      return;
+    }
+    clearInterval(timer);
+    job = null;
+    afterDone?.();
+    emit({ kind: "done", jobId: id, text, saved });
+  }, 35);
+  job = { id, timer };
+  return id;
+}
+
+const TRANSCRIPT_SUMMARY = (title: string, lines: number) =>
+  "## Summary\nThe team met for " + title + " and went through the release plan. The deploy of version 2.14 starts at eleven. The latency is normal again. The migration moves to next week. The notes had " + lines + " lines.\n\n" +
+  "## Decisions\n- Ship version 2.14 without the migration.\n- Move the migration to next week.\n\n" +
+  "## Action items\n- Priya: update the ticket for the migration.\n- Unknown: send the notes of the call to the customer.";
+
+export const llmMock: LlmApi = {
+  llmModelStatus: async () => delay(clone(model), 80),
+  llmModelDownload: () =>
+    new Promise((resolve, reject) => {
+      if (downloadTimer) return reject("the model download is already running");
+      let done = model.downloadedBytes;
+      emit({ kind: "progress", downloaded: done, total: SIZE });
+      cancelDownload = () => reject("cancelled");
+      downloadTimer = setInterval(() => {
+        done = Math.min(SIZE, done + SIZE / 30);
+        emit({ kind: "progress", downloaded: Math.round(done), total: SIZE });
+        if (done >= SIZE) {
+          clearInterval(downloadTimer!);
+          downloadTimer = null;
+          cancelDownload = null;
+          model.present = true;
+          model.downloadedBytes = SIZE;
+          resolve(clone(model));
+        }
+      }, 100);
+    }),
+  llmModelCancel: async () => {
+    if (downloadTimer) clearInterval(downloadTimer);
+    downloadTimer = null;
+    cancelDownload?.();
+    cancelDownload = null;
+  },
+  llmModelRemove: async () => {
+    if (job) throw "a summary is running";
+    model.present = false;
+    model.downloadedBytes = 0;
+    return delay(clone(model), 100);
+  },
+  llmSummarizeTranscript: async (name) => {
+    if (!model.present) throw "the language model is not downloaded";
+    const all = await transcribeMock.transcripts();
+    const t = all.find((x) => x.name === name);
+    if (!t) throw "the transcript does not exist";
+    const text = TRANSCRIPT_SUMMARY(t.title || "the meeting", t.lines);
+    return play(text, name.replace(/\.md$/, "") + ".summary.md", () => summaries.set(name, "# Summary of " + t.title + "\n\n" + text + "\n"));
+  },
+  llmSummarizeUnread: async (spaces) => {
+    if (!model.present) throw "the language model is not downloaded";
+    if (spaces.length === 0) throw "there are no unread messages to summarize";
+    const text = spaces
+      .map((s) => (spaces.length > 1 ? "### " + s.title + "\n\n" : "") + s.messages.length + " new " + (s.messages.length === 1 ? "message" : "messages") + " in " + s.title + ". " + (s.messages[s.messages.length - 1]?.author ?? "Someone") + " wrote last.\n- " + (s.messages.some((m) => m.mentionsMe) ? "A message mentions you." : "Nothing asks for a reply."))
+      .join("\n\n");
+    return play(text, null);
+  },
+  llmCancel: async (jobId) => {
+    if (!job || job.id !== jobId) return;
+    clearInterval(job.timer);
+    job = null;
+    emit({ kind: "cancelled", jobId });
+  },
+  llmSummaryRead: async (name) => delay(summaries.get(name) ?? null, 80),
+};

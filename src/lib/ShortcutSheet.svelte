@@ -1,6 +1,10 @@
 <script lang="ts">
   import Modal from "./Modal.svelte";
   import { BINDINGS, chordLabel } from "./keymap";
+  import { app } from "./state.svelte";
+  import { DEFAULT_HOTKEY, hotkeySymbols } from "./hotkey";
+
+  const hotkeyKeys = $derived(hotkeySymbols(app.settings.globalHotkey ?? DEFAULT_HOTKEY));
 
   interface Props { open: boolean; onclose: () => void }
   let { open, onclose }: Props = $props();
@@ -23,6 +27,10 @@
             <dt>{b.label}</dt>
             <dd><kbd>{chordLabel(b)}</kbd></dd>
           {/each}
+          {#if g === "General" && hotkeyKeys}
+            <dt>Command palette from any app</dt>
+            <dd><kbd>{hotkeyKeys}</kbd></dd>
+          {/if}
           {#each extra[g] ?? [] as x (x.chord)}
             <dt>{x.label}</dt>
             <dd><kbd>{x.chord}</kbd></dd>

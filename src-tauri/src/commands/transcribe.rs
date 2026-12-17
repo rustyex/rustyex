@@ -89,7 +89,7 @@ fn manager(app: &AppHandle) -> CmdResult<ModelManager> {
     ))
 }
 
-fn transcripts_dir(app: &AppHandle) -> CmdResult<PathBuf> {
+pub(crate) fn transcripts_dir(app: &AppHandle) -> CmdResult<PathBuf> {
     Ok(data_dir(app)?.join("transcripts"))
 }
 
@@ -284,7 +284,7 @@ fn sidecar(md: &Path) -> PathBuf {
     md.with_extension("json")
 }
 
-fn info(path: &Path) -> CmdResult<TranscriptInfo> {
+pub(crate) fn info(path: &Path) -> CmdResult<TranscriptInfo> {
     let size_bytes = std::fs::metadata(path).map_err(err)?.len();
     let name = path
         .file_name()
@@ -332,6 +332,10 @@ fn list(dir: &Path) -> CmdResult<Vec<TranscriptInfo>> {
         .flatten()
         .map(|e| e.path())
         .filter(|p| p.extension().is_some_and(|x| x == "md"))
+        .filter(|p| {
+            !p.file_name()
+                .is_some_and(|n| super::llm::is_summary_name(&n.to_string_lossy()))
+        })
         .filter_map(|p| info(&p).ok())
         .collect();
     out.sort_by(|a, b| b.started.cmp(&a.started));
@@ -339,7 +343,7 @@ fn list(dir: &Path) -> CmdResult<Vec<TranscriptInfo>> {
 }
 
 /// Resolves a bare transcript file name. Rejects paths and other files.
-fn resolve(dir: &Path, name: &str) -> CmdResult<PathBuf> {
+pub(crate) fn resolve(dir: &Path, name: &str) -> CmdResult<PathBuf> {
     let bad = name.is_empty()
         || name.starts_with('.')
         || name.contains(['/', '\\', '\0'])
@@ -517,6 +521,16 @@ mod tests {
         assert!(resolve(&dir, "../x.md").is_err());
         assert!(resolve(&dir, "a.json").is_err());
         assert!(resolve(&dir, "missing.md").is_err());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn summary_files_are_not_transcripts() {
+        let dir = temp();
+        std::fs::write(dir.join("a.md"), "# A\n").unwrap();
+        std::fs::write(dir.join("a.summary.md"), "# Summary of A\n").unwrap();
+        let names: Vec<String> = list(&dir).unwrap().into_iter().map(|t| t.name).collect();
+        assert_eq!(names, vec!["a.md".to_string()]);
         let _ = std::fs::remove_dir_all(dir);
     }
 

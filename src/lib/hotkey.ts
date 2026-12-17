@@ -47,6 +47,26 @@ export function acceleratorFromEvent(e: KeyEventLike): string | null {
   return parts.join("+");
 }
 
+const SYMBOLS: Record<string, string> = {
+  Enter: "↩", Tab: "⇥", Backspace: "⌫", Delete: "⌦", Escape: "⎋",
+  Up: "↑", Down: "↓", Left: "←", Right: "→",
+};
+
+/** Mac key symbols, for example "⇧⌘Space". Modifiers come in the macOS order Ctrl, Alt, Shift, Cmd. An empty accelerator gives "". */
+export function hotkeySymbols(accelerator: string | null | undefined): string {
+  if (!accelerator?.trim()) return "";
+  const mods = { ctrl: false, alt: false, shift: false, cmd: false };
+  let key = "";
+  for (const p of accelerator.split("+")) {
+    if (p === "Command" || p === "CommandOrControl" || p === "CmdOrCtrl" || p === "Cmd" || p === "Super") mods.cmd = true;
+    else if (p === "Control" || p === "Ctrl") mods.ctrl = true;
+    else if (p === "Alt" || p === "Option") mods.alt = true;
+    else if (p === "Shift") mods.shift = true;
+    else key = SYMBOLS[p] ?? p;
+  }
+  return (mods.ctrl ? "⌃" : "") + (mods.alt ? "⌥" : "") + (mods.shift ? "⇧" : "") + (mods.cmd ? "⌘" : "") + key;
+}
+
 /** Text for the settings, for example "Cmd+Shift+Space". An empty accelerator reads "Off". */
 export function hotkeyLabel(accelerator: string | null | undefined): string {
   if (!accelerator?.trim()) return "Off";

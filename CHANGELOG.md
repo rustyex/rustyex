@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Local summaries. The Summarize button on a saved transcript writes a short summary, decisions and action items with owners, and saves them as Markdown next to the transcript. The Summarize unread button in the space header and in the Inbox summarizes the cached unread messages. The text streams in and you can cancel. A local language model does the work. Nothing leaves the Mac.
+- The language model is Qwen3 4B in GGUF Q4_K_M, about 2.5 GB, licensed under Apache-2.0. The app downloads it only after you click Download in Settings, Advanced. The file is pinned to one revision and checked with SHA-256. The runtime is llama.cpp with Metal through the new crate rustyex-llm.
 - Live captions. The Captions button in the call controls shows the last two lines of the local transcript over the video, with the speaker name. Without a running transcription it asks for consent first, then starts one that you can stop later.
 - Search covers saved transcripts. Results list the speaker, the time and the matching line. A result opens the transcript at that line.
 - Webex transcripts and AI summaries for past meetings. The Recordings tab lists them, and the Transcript and summary action of a meeting shows the ones for that meeting. They use the Meeting Transcripts and Meeting Summaries APIs and are untested against the real Webex API.
@@ -11,6 +13,7 @@
 
 - Quiet hours. Settings, Notifications has days and a time range. During quiet hours, notifications, meeting reminders and the call ring tone stay off, like Do not disturb. Your avatar shows a moon. The schedule is local and Webex does not know it.
 - A menu bar item shows the unread count and the next meeting. Its menu has Open, Join, New message, Quiet hours and Quit.
+- The global shortcut is always visible. The sidebar has a small chip with the keys, the tray menu has a Command palette item with the keys, and the palette footer and the shortcut sheet name it.
 - A global shortcut brings the window to the front and opens the command palette. The default is Cmd+Shift+Space. Settings, General changes it. Backspace turns it off. The app uses the official Tauri global shortcut plugin.
 
 ## Unreleased
