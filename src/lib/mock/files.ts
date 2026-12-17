@@ -1,8 +1,9 @@
 // Mock of the files commands for demo mode. Same shape as ../api/files.ts.
 import type { FilesApi } from "../api/files";
 import type { FileHit } from "../types";
-import { svgDataUrl, store, rooms, FILES, delay, clone, previewStore } from "./core";
-import { DEMO_NOTES, DEMO_PDF, architectureSvg, dataUrlBytes, svgToPng } from "./demoFiles";
+import { store, rooms, FILES, delay, clone, previewStore } from "./core";
+import { demoImageSvg, demoImageUrl } from "./images";
+import { DEMO_NOTES, DEMO_PDF, dataUrlBytes, svgToPng } from "./demoFiles";
 
 /** ?demo&scan=1 makes every file answer "still scanning" on its first two lookups. */
 const scanDemo = typeof location !== "undefined" && new URLSearchParams(location.search).has("scan");
@@ -40,7 +41,7 @@ export const filesMock: FilesApi = {
     if (stored) return stored;
     const info = FILES[url];
     if (!info?.mimeType?.startsWith("image/")) throw "Not an image.";
-    return delay(svgDataUrl(info.name, url.length * 37 % 360), 250);
+    return delay(demoImageUrl(info.name), 250);
   },
   downloadFile: async (url) => {
     const name = FILES[url]?.name ?? "download";
@@ -56,7 +57,7 @@ export const filesMock: FilesApi = {
     let bytes: ArrayBuffer;
     if (mime === "application/pdf") bytes = DEMO_PDF.slice().buffer;
     else if (mime.startsWith("text/")) bytes = new TextEncoder().encode(DEMO_NOTES).buffer;
-    else if (mime.startsWith("image/")) bytes = await svgToPng(info?.name === "architecture.png" ? architectureSvg() : decodeURIComponent(svgDataUrl(info?.name ?? "image", url.length * 37 % 360).split(",")[1]), 1280, 800);
+    else if (mime.startsWith("image/")) bytes = await svgToPng(demoImageSvg(info?.name ?? "image"), 1280, 800);
     else throw "The demo has no preview for this file.";
     if (limit !== undefined && bytes.byteLength > limit) throw "the file is too large to preview";
     return bytes;

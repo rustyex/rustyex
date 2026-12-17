@@ -16,8 +16,7 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/messaging-dark.png">
-    <img src="docs/screenshots/messaging-light.png" alt="rustyex showing a space with messages, files and reactions" width="900">
+    <img src="docs/screenshots/messaging-dark.png" alt="rustyex showing a space with messages, files and reactions" width="900">
   </picture>
 </p>
 

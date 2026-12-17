@@ -1,0 +1,206 @@
+---
+import '../styles/global.css';
+const gh = 'https://github.com/rustyex/rustyex';
+const groups = [
+  { title: 'Messaging', intro: 'Daily chat, from a local cache.', items: [
+    ['Spaces and direct messages','Threads, mentions and saved messages.'],
+    ['Full text search','Search runs on a local cache of your history.'],
+    ['Reactions and drafts','Scheduled sending, forwarding and adaptive cards.'],
+    ['Notifications','Levels per space, a dock badge and Do not disturb.'],
+    ['Presence','See your contacts and set your own availability with a duration.'],
+    ['Command palette','Keyboard shortcuts for the common actions.'],
+  ]},
+  { title: 'Meetings and calls', intro: 'Plan in rustyex. Join in the app or in Webex.', items: [
+    ['Week calendar','Schedule, edit and cancel meetings. Open recordings.'],
+    ['Meeting reminder','A reminder one minute before a meeting. Focus the window within 10 seconds to join in rustyex.'],
+    ['In-app calls','Video and audio calls with lobby admit and a live transcript. These need the Webex SDK.'],
+    ['Video backgrounds','Blur and images in the pre-join preview and in calls. These need the Webex SDK.'],
+    ['Open in Webex','Join, Meet and Start meeting open the meeting in the Webex app.'],
+    ['Calling view','A dial pad and call history on mock data for now.'],
+  ]},
+  { title: 'Files', intro: 'Look at a file without leaving the space.', items: [
+    ['Files tab','Every space has its own list of files.'],
+    ['File viewer','Open PDFs, images and text files in the app.'],
+  ]},
+  { title: 'Privacy and local processing', intro: 'Your data stays on your machine.', items: [
+    ['Token handling','Your token goes only to Webex hosts.'],
+    ['Keychain','The client secret and the token live in the macOS Keychain in release builds.'],
+    ['Local database','Messages are cached in a local SQLite database.'],
+    ['Local transcripts','Call transcripts run on your computer with a Parakeet speech model. The app downloads the model once, on demand.'],
+  ]},
+  { title: 'Look and feel', intro: 'Dense, quiet and yours to adjust.', items: [
+    ['Light and dark','Both themes follow the system.'],
+    ['Four color themes','Copper, soft, midnight and catppuccin.'],
+    ['Density and size','Comfortable or compact, with adjustable text size.'],
+  ]},
+];
+const shots = [
+  ['call-transcript.png','A video call with a live transcript panel','A call with a live transcript'],
+  ['file-viewer.png','The file viewer showing a PDF','The file viewer with a PDF'],
+  ['meetings-week.png','The meetings week calendar','The week calendar for meetings'],
+  ['emoji-picker.png','The emoji picker next to the composer','The emoji picker'],
+];
+const faq = [
+  ['Is rustyex official?','No. rustyex is an independent project. It is not affiliated with, endorsed by or sponsored by Cisco. Webex is a trademark of Cisco.'],
+  ['Does it work on Windows or Linux?','The app is built and tested on macOS only.'],
+  ['Why do I need my own integration?','Webex requires a client secret for the login. A shared secret in an open source app would be public. You create an integration at developer.webex.com and paste its client ID and secret into rustyex.'],
+  ['Do calls work out of the box?','Calls open in the Webex app by default. The default build has no Cisco code. In-app calls and video backgrounds need the Webex SDK, which you install yourself. The SDK carries terms that are not open source.'],
+  ['Where is my data stored?','Messages sit in a local SQLite database on your machine. The client secret and the token live in the macOS Keychain in release builds.'],
+  ['Is there a download?','Not yet. rustyex has no release builds. Build it from source. The Download button points to GitHub releases, where builds will appear.'],
+  ['What is the license?','The planned license is MIT OR Apache-2.0. The license files will follow.'],
+];
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>rustyex, a fast desktop client for Webex</title>
+  <meta name="description" content="rustyex is an unofficial open source desktop client for Webex messaging, meetings and calls. Written in Rust, Tauri 2 and Svelte 5." />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" type="image/svg+xml" href="/brand/rustyex_favicon.svg" />
+  <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="#top" aria-label="rustyex home"><img src="/brand/rustyex_icon.svg" alt="" width="30" height="30" />rustyex</a>
+      <nav class="main" aria-label="Main">
+        <a href="#features">Features</a>
+        <a href="#screenshots">Screenshots</a>
+        <a href="#start">Get started</a>
+        <a href="#faq">FAQ</a>
+        <a class="btn sm keep" href={gh}>GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="hero" id="top">
+      <div class="wrap">
+        <h1>A fast, native desktop client for Webex.</h1>
+        <p class="lead">rustyex is an open source desktop client for Webex messaging and meetings. Its core is written in Rust. It keeps a local cache of your messages, so spaces open fast and search covers your whole history.</p>
+        <div class="cta">
+          <a class="btn primary" href={gh + '/releases'}>Download</a>
+          <a class="btn" href="#start">Build from source</a>
+        </div>
+        <p class="meta">macOS. Rust, Tauri 2 and Svelte 5. Unofficial and not affiliated with Cisco.</p>
+        <div class="frame">
+          <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+          <picture>
+            <img src="/shots/messaging-dark.png" alt="rustyex showing a space with messages, files and reactions" width="1440" height="900" fetchpriority="high" />
+          </picture>
+        </div>
+      </div>
+    </div>
+
+    <section id="features">
+      <div class="wrap">
+        <p class="kicker">Features</p>
+        <h2>Built for everyday work</h2>
+        <p class="lead">Messaging, meetings and files in one window, with local processing where it counts.</p>
+        <div class="fgroups">
+          {groups.map(g => (
+            <div class="fgroup">
+              <h3>{g.title}<span>{g.intro}</span></h3>
+              <ul>
+                {g.items.map(([t,d]) => <li><b>{t}</b>{d}</li>)}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="gallery" id="screenshots">
+      <div class="wrap">
+        <h2>Screenshots</h2>
+        <div class="shots">
+          {shots.map(([f,alt,cap]) => (
+            <figure><img src={'/shots/'+f} alt={alt} loading="lazy" /><figcaption>{cap}</figcaption></figure>
+          ))}
+          <figure class="wide"><img src="/shots/settings.png" alt="The settings dialog on the Appearance tab" loading="lazy" /><figcaption>Settings</figcaption></figure>
+        </div>
+        <p class="note">All screenshots show demo mode with fake data.</p>
+      </div>
+    </section>
+
+    <section id="why">
+      <div class="wrap why">
+        <div>
+          <h2>Why rustyex</h2>
+          <p class="lead">A client for people who live in chat and want it to stay out of the way.</p>
+        </div>
+        <dl>
+          <div><dt>Fast from the first click</dt><dd>Spaces open from a local SQLite cache. Search runs on your machine across the whole history.</dd></div>
+          <div><dt>Keyboard first</dt><dd>A command palette and shortcuts reach the common actions.</dd></div>
+          <div><dt>Your data stays local</dt><dd>The token goes only to Webex hosts. Secrets live in the macOS Keychain. Call transcripts run on your computer.</dd></div>
+          <div><dt>Open source</dt><dd>The code is on GitHub. The client is written in Rust and Svelte 5 on Tauri 2. The default build has no Cisco code.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="start" id="start">
+      <div class="wrap">
+        <h2>Get started</h2>
+        <p class="lead">rustyex has no release builds yet. Build it from source and log in with your own Webex integration.</p>
+        <div class="cols">
+          <div>
+            <h3>Build</h3>
+            <ol class="steps">
+              <li>Install Rust, Node and pnpm.</li>
+              <li>Clone the repository and open its folder.</li>
+              <li>Run <code>pnpm install</code>.</li>
+              <li>Run <code>pnpm tauri dev</code> to start the app, or <code>pnpm tauri build</code> to create an app bundle.</li>
+            </ol>
+<pre><span class="p">$ </span>git clone {gh}.git
+<span class="p">$ </span>cd rustyex
+<span class="p">$ </span>pnpm install
+<span class="p">$ </span>pnpm tauri dev</pre>
+            <p class="small">To look around without an account, run <code>pnpm dev</code> and open <code>http://localhost:1420/?demo</code>.</p>
+          </div>
+          <div>
+            <h3>Log in</h3>
+            <ol class="steps">
+              <li>Create an integration at <a href="https://developer.webex.com/my-apps">developer.webex.com/my-apps</a>.</li>
+              <li>Add the redirect URIs <code>http://127.0.0.1:47821/callback</code>, <code>http://127.0.0.1:47822/callback</code> and <code>http://127.0.0.1:47823/callback</code>.</li>
+              <li>Select the scopes <code>spark:all</code>, <code>spark:kms</code>, <code>meeting:schedules_read</code>, <code>meeting:schedules_write</code>, <code>meeting:preferences_read</code> and <code>meeting:recordings_read</code>.</li>
+              <li>Copy the client ID and the client secret.</li>
+              <li>Open the setup on the login screen of rustyex and paste both values.</li>
+              <li>Select Log in with Webex and sign in in your browser.</li>
+            </ol>
+            <p class="small">You can also log in with a personal access token through the link Use an access token.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="wrap">
+        <h2>Questions</h2>
+        <div class="faq">
+          {faq.map(([q,a]) => <details><summary>{q}</summary><p>{a}{q.startsWith('Do calls') && <> See <a href={gh + '/blob/main/docs/SDK.md'}>docs/SDK.md</a> on GitHub.</>}</p></details>)}
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap grid">
+      <div>
+        <a class="brand" href="#top"><img src="/brand/rustyex_icon.svg" alt="" width="30" height="30" />rustyex</a>
+        <p>rustyex is an independent project. It is not affiliated with, endorsed by or sponsored by Cisco. Webex is a trademark of Cisco.</p>
+        <p>In-app calls and video backgrounds need the Webex SDK, which users install themselves. See <a href={gh + '/blob/main/docs/SDK.md'}>docs/SDK.md</a> on GitHub.</p>
+      </div>
+      <ul>
+        <li><a href={gh}>Source on GitHub</a></li>
+        <li><a href={gh + '/releases'}>Releases</a></li>
+        <li><a href={gh + '/issues'}>Issues</a></li>
+        <li><a href={gh + '/blob/main/docs/LICENSING.md'}>Licensing review</a></li>
+        <li>Geist font under the <a href="/fonts/Geist_OFL.txt">SIL Open Font License</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>

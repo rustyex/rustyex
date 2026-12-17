@@ -64,27 +64,6 @@ export const DEMO_NOTES = [
   "",
 ].join("\n");
 
-/** SVG of a small architecture diagram for the demo image. */
-export function architectureSvg(): string {
-  const box = (x: number, y: number, label: string, sub: string, fill: string) =>
-    '<rect x="' + x + '" y="' + y + '" width="250" height="120" rx="18" fill="' + fill + '" stroke="#a04c22" stroke-width="3"/>' +
-    '<text x="' + (x + 125) + '" y="' + (y + 56) + '" font-family="Helvetica, Arial, sans-serif" font-size="26" font-weight="700" fill="#1c1b1a" text-anchor="middle">' + label + "</text>" +
-    '<text x="' + (x + 125) + '" y="' + (y + 88) + '" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#5e5a55" text-anchor="middle">' + sub + "</text>";
-  const arrow = (x1: number, x2: number, y: number) => '<path d="M' + x1 + " " + y + " H" + (x2 - 14) + '" stroke="#a04c22" stroke-width="4"/><path d="M' + (x2 - 16) + " " + (y - 10) + " L" + x2 + " " + y + " L" + (x2 - 16) + " " + (y + 10) + 'z" fill="#a04c22"/>';
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800">' +
-    '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdfcfb"/><stop offset="1" stop-color="#f3e2d5"/></linearGradient></defs>' +
-    '<rect width="1280" height="800" fill="url(#bg)"/>' +
-    '<text x="80" y="120" font-family="Helvetica, Arial, sans-serif" font-size="44" font-weight="700" fill="#1c1b1a">rustyex architecture</text>' +
-    '<text x="80" y="166" font-family="Helvetica, Arial, sans-serif" font-size="22" fill="#5e5a55">How a file preview travels from Webex to the screen</text>' +
-    box(80, 300, "Webex API", "files with a token", "#ffffff") + arrow(330, 500, 360) +
-    box(500, 300, "Rust core", "download and cache", "#f7e4d7") + arrow(750, 920, 360) +
-    box(920, 300, "Svelte UI", "viewer and pdf.js", "#ffffff") +
-    '<rect x="500" y="520" width="250" height="90" rx="18" fill="#fff" stroke="#d4cfc9" stroke-width="2" stroke-dasharray="8 6"/>' +
-    '<text x="625" y="572" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#5e5a55" text-anchor="middle">cache, 7 days</text>' +
-    '<path d="M625 420 V516" stroke="#d4cfc9" stroke-width="3" stroke-dasharray="6 6"/>' +
-    "</svg>";
-}
-
 /** Draws an SVG into a PNG. Runs in the browser only. */
 export async function svgToPng(svg: string, width: number, height: number): Promise<ArrayBuffer> {
   const img = new Image();
