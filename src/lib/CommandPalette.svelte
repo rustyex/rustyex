@@ -6,12 +6,14 @@
   import type { PersonView } from "./types";
   import TeamIcon from "./TeamIcon.svelte";
   import { displayTitle } from "./state/spaceTitle";
+  import { avatars, teamAvatar } from "./state/avatars.svelte";
+  import Avatar from "./Avatar.svelte";
   import PersonResult from "./PersonResult.svelte";
   import { DEFAULT_HOTKEY, hotkeySymbols } from "./hotkey";
 
   const hotkeyKeys = $derived(hotkeySymbols(app.settings.globalHotkey ?? DEFAULT_HOTKEY));
 
-  interface Item { id: string; title: string; hint?: string; team?: { id: string | null; name: string }; kind: "Action" | "Room"; run: () => void }
+  interface Item { id: string; title: string; hint?: string; team?: { id: string | null; name: string }; avatar?: string | null; kind: "Action" | "Room"; run: () => void }
 
   let query = $state("");
   let active = $state(0);
@@ -34,7 +36,7 @@
     const all: Item[] = [
       ...actions().map((a): Item => ({ ...a, kind: "Action" })),
       ...app.rooms.map((r): Item => ({
-        id: "room-" + r.id, title: displayTitle(r), kind: "Room", team: r.teamId ? { id: r.teamId, name: r.teamName ?? "" } : undefined,
+        id: "room-" + r.id, title: displayTitle(r), kind: "Room", avatar: avatars.byRoom[r.id] ?? null, team: r.teamId ? { id: r.teamId, name: r.teamName ?? "" } : undefined,
         hint: r.unreadCount > 0 ? r.unreadCount + " unread" : r.teamName ?? (r.isDirect ? "Direct" : ""),
         run: () => void selectRoom(r.id),
       })),
@@ -93,7 +95,7 @@
           <li id="cmd-{i}" role="option" aria-selected={i === active}>
             <button class:active={i === active} tabindex="-1" onclick={() => run(it)} onpointermove={() => (active = i)}>
               <span class="kind muted">{it.kind}</span>
-              {#if it.team}<TeamIcon name={it.team.name} id={it.team.id} size={16} />{/if}
+              {#if it.avatar}<Avatar name={it.title} id={it.id} src={it.avatar} square size={18} />{:else if it.team}<TeamIcon name={it.team.name} id={it.team.id} size={16} src={teamAvatar(it.team.id)} />{/if}
               <span class="t">{it.title}</span>
               {#if it.hint}<span class="hint muted">{it.hint}</span>{/if}
             </button>

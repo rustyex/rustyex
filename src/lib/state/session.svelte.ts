@@ -11,6 +11,7 @@ import { openDetails, openDraftDirect, openPersonalRoom } from "./spaces.svelte"
 import { applyTheme, updateSettings } from "./settings.svelte";
 import { openPalette, openSearch } from "./overlays.svelte";
 import { startReadBridge, stopReadBridge } from "./read.svelte";
+import { startAvatars, stopAvatars } from "./avatars.svelte";
 import { startOutbox, stopOutbox } from "./outbox.svelte";
 import { startMeetingReminders, stopMeetingReminders } from "./meetings.svelte";
 import { startOutOfOfficeClock, stopOutOfOfficeClock } from "./ownStatus.svelte";
@@ -49,6 +50,7 @@ async function enter() {
   void startCalling();
   if (!unlisten) unlisten = await onCoreEvent(handleEvent);
   if (isTauri) void startReadBridge().catch((e) => console.warn("The read bridge did not start.", errText(e)));
+  void startAvatars();
   const first = visibleRooms()[0];
   if (first && !app.selectedId) await selectRoom(first.id);
   if (!isTauri) await demoHooks();
@@ -111,6 +113,7 @@ export async function login(token: string) {
 export async function logout() {
   try { await api.logout(); } catch (e) { notify(errText(e)); return; }
   stopReadBridge();
+  stopAvatars();
   stopOutbox();
   stopMeetingReminders();
   stopOutOfOfficeClock();

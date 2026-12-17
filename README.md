@@ -85,6 +85,7 @@ All screenshots show demo mode with fake data.
 - Undo send. A new text message waits a few seconds in the outbox. You can change the delay or turn it off in Settings.
 - Copy link in the message menu, jump to a date, and export of a space to Markdown or JSON from the space menu.
 - A profile card on every name and avatar, with personal room, local time, manager and location.
+- Space and team avatars. With the Webex SDK installed, rustyex shows the avatar that people set for a space. A team shows the avatar of its General space. The SDK also marks the General space exactly. Without the SDK you see the initials. This is untested against the real Webex service.
 
 ### Meetings and calls
 

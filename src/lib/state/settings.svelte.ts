@@ -4,6 +4,7 @@ import { errText } from "../util";
 import { app, notify } from "./core.svelte";
 import { selectRoom } from "./rooms.svelte";
 import { startReadBridge, stopReadBridge } from "./read.svelte";
+import { startAvatars } from "./avatars.svelte";
 import { detectSystemClock, timePref, type TimeFormat } from "../timefmt.svelte";
 import { materialWanted, transparencyReduced } from "../glass";
 
@@ -63,7 +64,7 @@ export async function updateSettings(patch: Partial<Settings>) {
   const bridgeChanged = patch.bridge !== undefined && patch.bridge !== app.settings.bridge;
   app.settings = { ...app.settings, ...patch };
   applyTheme();
-  if (bridgeChanged) { if (app.settings.bridge) void startReadBridge(); else stopReadBridge(); }
+  if (bridgeChanged) { if (app.settings.bridge) { void startReadBridge(); void startAvatars(); } else stopReadBridge(); }
   if (repliesChanged) {
     app.messages = {};
     app.noMore = {};

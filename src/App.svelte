@@ -51,7 +51,9 @@
   const saved = (() => {
     try { return JSON.parse(localStorage.getItem("rustyex.layout") ?? "{}"); } catch { return {}; }
   })();
-  let left = $state<number>(saved.left ?? 350);
+  // The demo takes ?left=<px> for screenshots of a narrow room list.
+  const demoLeft = typeof location !== "undefined" ? Number(new URLSearchParams(location.search).get("left")) || null : null;
+  let left = $state<number>(demoLeft ?? saved.left ?? 350);
   let right = $state<number>(saved.right ?? 400);
   const clamp = (v: number, [lo, hi]: readonly [number, number]) => Math.min(hi, Math.max(lo, v));
 

@@ -392,7 +392,9 @@ Some features exist and are switched off. The entry names the flag.
   - Access path is internal or encrypted API only.
   - `conversation.assign` uploads an encrypted avatar. Reading it needs the KMS key of the space.
   - Source https://github.com/webex/webex-js-sdk/blob/next/packages/@webex/internal-plugin-conversation/src/conversation.js
-  - State is missing. Priority is P2.
+  - State is done, untested against the real service. Priority is P2.
+  - `conversation.get` returns the avatar file. The SDK decrypts it and `conversation.download` loads it. The small image is cached in <app data>/avatars/.
+  - The internal team object has `generalConversationUuid`. The SDK marks the General space with it. The title rule is the fallback.
 - SPC-20 Space tabs
   - Access path is public REST API.
   - `GET /room/tabs?roomId=`, `POST /room/tabs`.

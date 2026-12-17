@@ -23,6 +23,7 @@ import { audioMock } from "./audio";
 import { transcribeMock } from "./transcribe";
 import { llmMock } from "./llm";
 import { sdkMock } from "./sdk";
+import { avatarsMock } from "./avatars";
 import { exportMock } from "./export";
 import { shellMock } from "./shell";
 import { windowMock } from "./window";
@@ -55,6 +56,7 @@ export const mockApi: Api = {
   ...transcribeMock,
   ...llmMock,
   ...sdkMock,
+  ...avatarsMock,
   ...exportMock,
   ...shellMock,
   ...windowMock,

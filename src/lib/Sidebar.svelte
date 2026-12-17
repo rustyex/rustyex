@@ -8,6 +8,7 @@
   import Avatar from "./Avatar.svelte";
   import TeamIcon from "./TeamIcon.svelte";
   import { displayTitle, isGeneralSpace } from "./state/spaceTitle";
+  import { roomAvatar, teamAvatar } from "./state/avatars.svelte";
   import { isTauri } from "./api";
   import PersonLink from "./PersonLink.svelte";
   import Dropdown from "./Dropdown.svelte";
@@ -185,8 +186,18 @@
         </button>
       {/each}
     </div>
+    <span class="seg-compact">
+      <Dropdown
+        label="Room filter: {chips.find((c) => c.id === app.chip)?.label}"
+        placement="down-left"
+        triggerClass="seg-trigger"
+        items={chips.map((c) => ({ label: c.label, run: () => (app.chip = c.id) }))}
+      >
+        <span>{chips.find((c) => c.id === app.chip)?.label}</span><Icon name="chevron" size={12} />
+      </Dropdown>
+    </span>
     <div class="tools" data-tauri-drag-region>
-      <button class="icon-btn sm" class:on={filterShown} onclick={toggleFilter} aria-pressed={filterShown} aria-label="Filter rooms by name" title="Filter rooms by name"><Icon name="filter" size={15} /></button>
+      <button class="icon-btn sm" class:on={filterShown} onpointerdown={(e) => e.preventDefault()} onclick={toggleFilter} aria-pressed={filterShown} aria-label="Filter rooms by name" title="Filter rooms by name"><Icon name="filter" size={15} /></button>
       <Dropdown
         label="New"
         icon="plus"
@@ -278,7 +289,7 @@
                 </div>
               {/if}
               {#if g.rooms.length === 0}<p class="emptyf">Empty. Use Move to folder on a space.</p>{/if}
-            {:else if g.title}<div class="group" class:team={!!g.teamId}>{#if g.teamId}<TeamIcon name={g.title} id={g.teamId} size={18} />{/if}<span class="gname">{g.title}</span></div>{/if}
+            {:else if g.title}<div class="group" class:team={!!g.teamId}>{#if g.teamId}<TeamIcon name={g.title} id={g.teamId} size={18} src={teamAvatar(g.teamId)} />{/if}<span class="gname">{g.title}</span></div>{/if}
             {#each g.rooms as room (room.id)}
               <div
                 class="rowwrap"
@@ -299,7 +310,7 @@
                 onpointerdown={(e) => dragDown(e, room, g.rooms)}
                 onkeydown={(e) => rowKey(e, room, g.rooms)}
               >
-                <PersonLink person={room.isDirect ? refFromRoom(room) : null} kind="avatar" roomId={room.id}>{#if isGeneralSpace(room)}<TeamIcon name={room.teamName} id={room.teamId} size={null} />{:else}<Avatar name={displayTitle(room)} id={room.id} src={room.avatar} square={!room.isDirect} status={room.isDirect ? statusOf(room.personId) : null} />{/if}</PersonLink>
+                <PersonLink person={room.isDirect ? refFromRoom(room) : null} kind="avatar" roomId={room.id}>{#if isGeneralSpace(room)}<TeamIcon name={room.teamName} id={room.teamId} size={null} src={roomAvatar(room)} />{:else}<Avatar name={displayTitle(room)} id={room.id} src={roomAvatar(room)} square={!room.isDirect} status={room.isDirect ? statusOf(room.personId) : null} />{/if}</PersonLink>
                 <span class="main">
                   <span class="line1">
                     <span class="title">{displayTitle(room)}</span>
@@ -335,19 +346,24 @@
   /* The room list sits on the shared surface of App.svelte. It has no background and no border. */
   .side { flex: 1; display: flex; flex-direction: column; min-width: 0; height: 100%; overflow: hidden; container-type: inline-size; }
   /* The header row has the height of the top bar. It holds the filter control and the tools next to the window buttons. */
-  header { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-height: var(--titlebar-h); padding: 0 var(--s2) 0 var(--s1); }
+  header { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: var(--s2); min-height: var(--titlebar-h); padding: 0 var(--s2) 0 var(--s1); }
   header.inset { padding-left: var(--s6); }
-  .seg { display: inline-flex; align-items: center; padding: 2px; border-radius: 999px; background: color-mix(in srgb, var(--bg-sunken) 75%, transparent); box-shadow: inset 0 1px 2px light-dark(rgba(60, 32, 12, 0.07), rgba(0, 0, 0, 0.3)); }
+  .seg { flex: 0 1 auto; min-width: 0; overflow: hidden; display: inline-flex; align-items: center; padding: 2px; border-radius: 999px; background: color-mix(in srgb, var(--bg-sunken) 75%, transparent); box-shadow: inset 0 1px 2px light-dark(rgba(60, 32, 12, 0.07), rgba(0, 0, 0, 0.3)); }
   .seg-b { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 var(--s2); border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--fg-muted); white-space: nowrap; transition: color 0.12s; }
   .seg-b:hover { color: var(--fg); }
   .seg-b.on { color: var(--fg); }
   .seg-b .n { font-size: 11px; font-variant-numeric: tabular-nums; color: var(--fg-muted); }
   .seg :global(.pill-ind) { border-radius: 999px; background: var(--glass-solid); box-shadow: var(--glass-edge), 0 1px 2px light-dark(rgba(60, 32, 12, 0.14), rgba(0, 0, 0, 0.45)); }
-  .tools { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+  .tools { flex: none; display: flex; align-items: center; gap: 2px; margin-left: auto; }
   .tools :global(.icon-btn) { width: 28px; height: 28px; border-radius: 50%; }
-  .tools :global(.add) { background: var(--accent-grad); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), var(--accent-glow); color: var(--accent-fg); margin: 0 var(--s1); }
+  .tools :global(.add) { width: 24px; height: 24px; margin: 0 2px; background: var(--accent-grad); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22); color: var(--accent-fg); }
   .tools :global(.add:hover) { background: var(--accent-grad); color: var(--accent-fg); filter: brightness(1.1); }
-  @container (max-width: 300px) { header { flex-wrap: wrap; padding-bottom: var(--s1); } .seg { order: 2; } }
+  /* A narrow sidebar keeps one row. The filter control gets tighter and drops the unread count. */
+  /* A narrow sidebar keeps one row. Below 330 px the filter control turns into a small menu. */
+  .seg-compact { display: none; min-width: 0; }
+  .seg-compact :global(.seg-trigger) { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px 0 10px; border-radius: 999px; background: color-mix(in srgb, var(--bg-sunken) 75%, transparent); font-size: 12px; font-weight: 500; color: var(--fg); white-space: nowrap; }
+  .seg-compact :global(.seg-trigger) :global(svg) { transform: rotate(90deg); color: var(--fg-muted); }
+  @container (max-width: 330px) { .seg { display: none; } .seg-compact { display: inline-flex; } }
   .filter { position: relative; padding: 0 var(--s2) var(--s2); }
   .filter input { width: 100%; padding: 6px var(--s3) 6px 32px; background: color-mix(in srgb, var(--bg-sunken) 75%, transparent); border-color: transparent; border-radius: 999px; }
   .filter input:hover { border-color: var(--border-strong); }

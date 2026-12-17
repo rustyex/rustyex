@@ -23,6 +23,7 @@ import { audioApi } from "./audio";
 import { transcribeApi } from "./transcribe";
 import { llmApi } from "./llm";
 import { sdkApi } from "./sdk";
+import { avatarsApi } from "./avatars";
 import { exportApi } from "./export";
 import { shellApi } from "./shell";
 import { windowApi } from "./window";
@@ -57,6 +58,7 @@ const real = {
   ...transcribeApi,
   ...llmApi,
   ...sdkApi,
+  ...avatarsApi,
   ...exportApi,
   ...shellApi,
   ...windowApi,

@@ -239,6 +239,11 @@ pub fn run() {
             // end recordings
             // begin teams
             // end teams
+            // begin avatars
+            commands::avatars::avatar_cache_list,
+            commands::avatars::avatar_cache_put,
+            commands::avatars::avatar_cache_remove,
+            // end avatars
             // begin transcribe
             commands::sdk::sdk_file_status,
             commands::sdk::sdk_remove,

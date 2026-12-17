@@ -2,6 +2,7 @@
 //! Core events are forwarded to the window as the Tauri event "core-event".
 //! One file per area. Each file owns its commands.
 
+pub mod avatars;
 pub mod calendar;
 pub mod cards;
 pub mod drafts;
