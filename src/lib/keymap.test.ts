@@ -26,6 +26,10 @@ describe("resolveKey", () => {
     expect(resolveKey(ev("ArrowUp"), typing)).toBeNull();
     expect(resolveKey(ev("ArrowUp"), idle)).toBeNull();
   });
+  it("toggles the split view with Cmd+Backslash", () => {
+    expect(resolveKey(ev("\\", { metaKey: true }), typing)).toBe("toggleSplit");
+    expect(resolveKey(ev("\\"), idle)).toBeNull();
+  });
   it("maps zoom keys on any layout", () => {
     expect(resolveKey(ev("+", { metaKey: true, shiftKey: true }), idle)).toBe("zoomIn");
     expect(resolveKey(ev("=", { metaKey: true }), idle)).toBe("zoomIn");

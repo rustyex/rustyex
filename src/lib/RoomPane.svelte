@@ -15,8 +15,13 @@
   import Composer from "./Composer.svelte";
   import PeopleTab from "./PeopleTab.svelte";
   import FilesTab from "./FilesTab.svelte";
+  import { closeSplit, loadOlderSplit, openSplit, split } from "./state/split.svelte";
+  import { visibleRooms } from "./state/sections.svelte";
 
-  let { room }: { room: RoomView } = $props();
+  /** secondary marks the right pane of the split view. It has its own tab and its own loading state. */
+  let { room, secondary = false, onclose }: { room: RoomView; secondary?: boolean; onclose?: () => void } = $props();
+  let localTab = $state<Tab>("messages");
+  const tab = $derived(secondary ? localTab : app.tab);
   let composer = $state<Composer>();
   // Height of the floating composer. The message list pads its end by this much.
   let dockH = $state(0);
@@ -42,19 +47,22 @@
     app.menu = { roomId: room.id, x: r.right - 232, y: r.bottom + 4 };
   }
 
+  const switchItems = $derived<MenuItem[]>(visibleRooms().filter((r) => r.id !== app.selectedId).slice(0, 20).map((r) => ({ label: r.title, icon: "chat", disabled: r.id === room.id, run: () => openSplit(r.id) })));
+
   function setTab(t: Tab) {
+    if (secondary) { localTab = t; return; }
     app.tab = t;
     if (t !== "messages") closeThread();
   }
 
   let dragFiles = $state(false);
   function dragover(e: DragEvent) {
-    if (app.tab !== "messages") return;
+    if (tab !== "messages") return;
     if ([...(e.dataTransfer?.types ?? [])].includes("Files")) { e.preventDefault(); dragFiles = true; }
   }
   function drop(e: DragEvent) {
     dragFiles = false;
-    if (app.tab !== "messages" || !e.dataTransfer?.files.length) return;
+    if (tab !== "messages" || !e.dataTransfer?.files.length) return;
     e.preventDefault();
     composer?.addFiles([...e.dataTransfer.files]);
   }
@@ -64,7 +72,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<section class="pane" style:--list-top="var(--header-h)" style:--list-bottom="{dockH}px" aria-label="Conversation" ondragover={dragover} ondragleave={(e) => { if (e.currentTarget === e.target) dragFiles = false; }} ondrop={drop}>
+<section class="pane" class:secondary style:--list-top="var(--header-h)" style:--list-bottom="{dockH}px" aria-label="Conversation" ondragover={dragover} ondragleave={(e) => { if (e.currentTarget === e.target) dragFiles = false; }} ondrop={drop}>
   <header class="glass bar">
     <span class="av"><PersonLink person={room.isDirect ? refFromRoom(room) : null} kind="avatar"><Avatar name={room.title} id={room.id} src={room.avatar} square={!room.isDirect} size={36} status={room.isDirect ? statusOf(room.personId) : null} /></PersonLink></span>
     <div class="titles">
@@ -73,7 +81,7 @@
     </div>
     <div class="tabs" role="tablist" aria-label="Room sections" use:slidePill>
       {#each tabs as t (t.id)}
-        <button role="tab" class="tab" class:on={app.tab === t.id} aria-selected={app.tab === t.id} onclick={() => setTab(t.id)} title={t.label} aria-label={t.label}><span class="ti"><Icon name={t.icon} size={16} /></span><span class="lbl">{t.label}</span></button>
+        <button role="tab" class="tab" class:on={tab === t.id} aria-selected={tab === t.id} onclick={() => setTab(t.id)} title={t.label} aria-label={t.label}><span class="ti"><Icon name={t.icon} size={16} /></span><span class="lbl">{t.label}</span></button>
       {/each}
     </div>
     <div class="right">
@@ -88,25 +96,29 @@
         {/if}
         <Dropdown items={meetItems} label="More meeting options" triggerClass="btn meet chev"><Icon name="chevron-down" size={14} /></Dropdown>
       </span>
+      {#if secondary}
+        <Dropdown items={switchItems} label="Change the space of this pane" icon="columns" />
+        <button class="icon-btn" onclick={onclose ?? closeSplit} aria-label="Close split view" title="Close split view"><Icon name="close" /></button>
+      {/if}
       <button class="icon-btn" onclick={openMenu} aria-label="Space actions" title="Space actions" aria-haspopup="menu"><Icon name="more" /></button>
     </div>
   </header>
 
-  {#if app.tab === "messages"}
+  {#if tab === "messages"}
     <MessageList
       {messages}
       scopeKey={room.id}
-      loading={app.loadingMessages}
-      loadingOlder={app.loadingOlder}
+      loading={secondary ? split.loading : app.loadingMessages}
+      loadingOlder={secondary ? split.loadingOlder : app.loadingOlder}
       hasMore={!app.noMore[room.id] && messages.length >= 50}
-      onLoadOlder={loadOlder}
+      onLoadOlder={secondary ? loadOlderSplit : loadOlder}
       onOpenThread={openThread}
       showContext={app.settings.showThreadReplies}
       unreadCount={room.unreadCount > room.threadUnread ? room.unreadCount - room.threadUnread : undefined}
     />
     <div class="dock" bind:clientHeight={dockH}><Composer bind:this={composer} roomId={room.id} placeholder="Message {room.title}" /></div>
     {#if dragFiles}<div class="drop" aria-hidden="true">Drop files to attach</div>{/if}
-  {:else if app.tab === "people"}
+  {:else if tab === "people"}
     <PeopleTab {room} />
   {:else}
     <FilesTab {room} />

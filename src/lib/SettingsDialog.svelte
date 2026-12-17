@@ -9,6 +9,7 @@
   import { settingsNav, type SettingsTab } from "./settingsTabs.svelte";
   import BackgroundPicker from "./calls/background/BackgroundPicker.svelte";
   import { SDK_DOCS_URL, inAppCallsAvailable } from "./calls/availability";
+  import SdkSettings from "./calls/SdkSettings.svelte";
 
   // fontSize and zoom are extra settings keys. A null font size follows the density.
   const ext = $derived(app.settings as typeof app.settings & { fontSize?: number | null; zoom?: number; giphyApiKey?: string | null });
@@ -153,10 +154,11 @@
             {#if inAppCallsAvailable()}
               <small class="muted">Calls and meetings open inside the app. When this is off, they open in the Webex app.</small>
             {:else}
-              <small class="muted">Needs the Webex SDK. Calls and meetings open in the Webex app. <a href={SDK_DOCS_URL} onclick={(e) => { e.preventDefault(); void openExternal(SDK_DOCS_URL); }}>How to install the SDK</a></small>
+              <small class="muted">Needs the Webex SDK. Calls and meetings open in the Webex app. Install the SDK below. <a href={SDK_DOCS_URL} onclick={(e) => { e.preventDefault(); void openExternal(SDK_DOCS_URL); }}>How to install the SDK</a></small>
             {/if}
           </span>
         </label>
+        <SdkSettings />
         {/if}
         {#if settingsNav.tab === "messaging"}
         <label class="check">

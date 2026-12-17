@@ -1,7 +1,7 @@
 // State of reactions and read receipts. The addons read it. It loads a space once, on first use.
 import { api, isTauri } from "../api";
 import { getSdk } from "../bridge/sdk";
-import { SDK_BUNDLED } from "../calls/availability";
+import { sdkAvailable } from "../calls/availability";
 import { fetchReactions, fetchSeenBy, restIdToUuid, sendReaction, toggleList, watchActivity } from "../bridge/reactions";
 import type { MessageView, ReactionSummary, ReactionView, SeenView } from "../types";
 import { errText } from "../util";
@@ -16,7 +16,7 @@ const PULL_LIMIT = 40;
 
 /** True in demo mode, and in the app when the setting "Extended Webex features" is on. */
 export function reactionsAvailable(): boolean {
-  return !isTauri || (SDK_BUNDLED && app.settings.bridge !== false && !!app.me);
+  return !isTauri || (sdkAvailable() && app.settings.bridge !== false && !!app.me);
 }
 
 async function sdk() {

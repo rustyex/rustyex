@@ -14,14 +14,15 @@ logger.warn = (msg, options) => {
 };
 
 // The Webex SDK is optional. RUSTYEX_SDK=bundled keeps it in the bundle. A default build maps
-// "virtual:rustyex-sdk" to a stub, so no SDK code reaches dist. See docs/SDK.md.
+// "virtual:rustyex-sdk" to the run time loader, so no SDK code reaches dist. The loader reads
+// the file that the user installed. See docs/SDK.md.
 const sdkBundled = process.env.RUSTYEX_SDK === "bundled";
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
 export default defineConfig({
   define: { __RUSTYEX_SDK__: JSON.stringify(sdkBundled) },
   resolve: {
-    alias: { "virtual:rustyex-sdk": here(sdkBundled ? "./src/lib/calls/sdk.ts" : "./src/lib/calls/sdkAbsent.ts") },
+    alias: { "virtual:rustyex-sdk": here(sdkBundled ? "./src/lib/calls/sdk.ts" : "./src/lib/calls/sdkRuntime.ts") },
   },
   plugins: [
     svelte(),

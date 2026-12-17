@@ -104,7 +104,7 @@ export function selectRelative(delta: 1 | -1) {
 }
 
 /** Loads one older page. Returns the number of new messages. */
-async function loadOlderFor(id: string): Promise<number> {
+export async function loadOlderFor(id: string): Promise<number> {
   const list = app.messages[id];
   if (!list?.length) return 0;
   const older = await api.loadOlder(id, list[0].created, app.settings.showThreadReplies);

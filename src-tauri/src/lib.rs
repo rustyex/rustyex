@@ -164,6 +164,7 @@ pub fn run() {
             // end teams
             // begin transcribe
             commands::sdk::sdk_file_status,
+            commands::sdk::sdk_remove,
             commands::transcribe::transcribe_model_status,
             commands::transcribe::transcribe_model_download,
             commands::transcribe::transcribe_model_cancel,

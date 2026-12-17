@@ -30,4 +30,8 @@ export interface Settings {
   videoBackground?: string;
   /** GIPHY API key for the GIF tab of the emoji picker. Empty or missing turns the tab off. */
   giphyApiKey?: string | null;
+  /** Space in the second pane of the split view. null or missing means the split view is closed. */
+  splitRoomId?: string | null;
+  /** Width share of the first pane in the split view, from 0.25 to 0.75. */
+  splitRatio?: number;
 }

@@ -4,6 +4,7 @@ import { logout } from "./session.svelte";
 import { setView } from "./views.svelte";
 import { closeThread } from "./threads.svelte";
 import { setPrefs, openDetails, openPersonalRoom } from "./spaces.svelte";
+import { split, toggleSplit } from "./split.svelte";
 import { updateSettings, toggleTheme, toggleDensity, toggleSendOnEnter } from "./settings.svelte";
 
 // ---------- overlays ----------
@@ -38,6 +39,7 @@ export function actions(): Action[] {
     { id: "threads", title: "Go to Threads", run: () => setView("threads") },
     { id: "meet", title: "Go to Meetings", run: () => setView("meetings") },
     { id: "ment", title: "Go to Mentions", run: () => setView("mentions") },
+    { id: "split", title: split.roomId ? "Close split view" : "Open split view", hint: "Cmd+\\", run: toggleSplit },
     { id: "personal", title: "My personal room", run: openPersonalRoom },
     { id: "create", title: "Create a space", run: () => openDialog("createSpace") },
     { id: "direct", title: "Message a person", run: () => openDialog("direct") },

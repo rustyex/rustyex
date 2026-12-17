@@ -2,38 +2,83 @@
 
 rustyex calls work in two ways.
 
-1. The default build opens meetings in the official Webex app. It has no Cisco SDK code. The buttons say "Join in Webex".
-2. A build or an install with the Webex JS SDK runs calls inside rustyex. This gives the pre-join preview, video backgrounds and the live transcript.
+1. Without the SDK, rustyex opens meetings in the official Webex app. The buttons say "Join in Webex".
+2. With the Webex JS SDK, calls run inside rustyex. This gives the pre-join preview, video backgrounds, the live transcript and the extended Webex features.
 
 Messaging, files, people and scheduling use the Rust REST client. They work in both ways.
 
-## Why the SDK is optional
+## Why you install the SDK yourself
 
-Parts of the SDK are Cisco proprietary code. The default build leaves them out. See [LICENSING.md](LICENSING.md).
+The Webex SDK is Cisco code under Cisco terms. Parts of it are proprietary. rustyex does not include it and does not download it. You fetch it from npm yourself. By doing so you accept the Cisco terms for it. See [LICENSING.md](LICENSING.md).
+
+The default rustyex build has no Cisco code. At run time it loads the one file that you put into the app data folder.
+
+## Get the SDK
+
+You need the browser bundle of the `webex` npm package. It is the file `umd/webex.min.js`. It sets the global `Webex`. The first line of the file is `/*! Webex JS SDK v3.13.1 */`.
+
+1. Install Node and pnpm.
+2. Make an empty folder and open it in a terminal.
+3. Run `pnpm init`.
+4. Run `pnpm add webex@3.13.1`. This fetches the SDK from npm under the Cisco terms.
+5. Copy the bundle into the SDK folder of rustyex under the name `webex-sdk.js`.
+
+```sh
+mkdir -p "$HOME/Library/Application Support/dev.rustyex.app/sdk"
+cp -L node_modules/webex/umd/webex.min.js "$HOME/Library/Application Support/dev.rustyex.app/sdk/webex-sdk.js"
+```
+
+6. Open rustyex. Go to Settings, then Meetings. Click "Check again". The page shows the version and the size of the file.
+7. Turn on "Join meetings in rustyex".
+
+Use `webex.min.js`. The other files in `umd` are smaller parts of the SDK and miss features. rustyex refuses a file that has no Webex banner or no `exports.Webex` in its first bytes.
+
+## Version
+
+rustyex was tested with 3.13.1. Another version loads too, and Settings says that it is untested. The SDK uses internal Webex APIs, so a new version may break calls.
+
+## What rustyex checks
+
+The command `sdk_file_status` reads the file and returns `exists`, `size`, `sha256`, `version`, `valid`, `problem` and `tested`. A file is valid when it has a size between 0.5 MB and 64 MB, starts with the Webex JS SDK banner and has `exports.Webex` in its first 1024 bytes. The SHA-256 is for your records. rustyex does not compare it with a list.
+
+The check cannot prove that the file is the real SDK. rustyex runs the file with the rights of the app, like any code that you install. Install only a file that you fetched yourself from npm.
+
+## Settings
+
+In Settings, Meetings, the box "Webex SDK" shows
+
+- the state, the version and the size of the file,
+- the path of the file,
+- a button "Check again" that reads the file again,
+- a button "Remove" that stops the calls and deletes the file.
+
+A new file loads at the next start of rustyex when another file is already loaded in this run. Settings tells you when this applies.
+
+## How the file loads
+
+The loader reads the file through the Tauri asset protocol with a script tag. This keeps `unsafe-eval` and blob scripts out of the policy.
+
+- `src-tauri/tauri.conf.json` turns on `assetProtocol` with the scope `$APPDATA/sdk/webex-sdk.js`. The scope is the one file.
+- The `script-src` of the CSP has `asset:` and `http://asset.localhost`.
+- The Cargo feature `protocol-asset` of `tauri` is on.
+
+The SDK loads two helper files from a Cisco CDN when it needs them. These are the end-to-end encryption module and a root certificate list. The CSP allows https and wasm for this. Both are the same in the bundled build.
 
 ## Video backgrounds
 
 Video backgrounds use the Cisco SDK effect. The effect loads its model from models.intelligence.webex.com and sends the user's access token with the request. The official Webex app does the same. The CSP in src-tauri/tauri.conf.json allows that host for script-src and worker-src. The own MediaPipe code in src/lib/calls/background is unused. It stays for the later SIP path.
 
-## Get the SDK
+## Test a real call
 
-Loading the SDK at run time is planned. It does not work yet. These steps prepare the files.
+The automated tests use a small fake bundle that sets the same global. They cannot start a call. To test a real call, do this.
 
-1. Install Node and pnpm.
-2. Make an empty folder and open it in a terminal.
-3. Run `pnpm init`.
-4. Run `pnpm add webex@3.13.1`. This fetches the SDK from npm under the Cisco General Terms.
-5. The planned loader needs the SDK as one file named `webex-sdk.js`. The packing step will be added here when the loader ships.
-6. Put the file into the folder `sdk` inside the rustyex app data folder. On macOS this is `~/Library/Application Support/<app identifier>/sdk/`. The app shows the exact path through the command `sdk_file_status`.
-
-## Checksum
-
-rustyex reads the file and computes its SHA-256. The command `sdk_file_status` returns `exists`, `size` and `sha256`. The planned loader compares the SHA-256 with a list of known good versions. It refuses a file with another checksum.
-
-## Settings
-
-In a build without the SDK, the setting "Join meetings in rustyex" is off and shows "Needs the Webex SDK". Turn it on after the loader ships and the file is in place.
+1. Install the SDK as above and click "Check again". The box must show "Installed".
+2. Log in. Turn on "Join meetings in rustyex".
+3. Open the Settings, Audio and video, and pick a video background.
+4. Start a meeting from the calendar, or call a person. The pre-join page must show your camera with the background.
+5. Join. A second person or the Webex app on a phone joins the same meeting. Check audio, video and screen share.
+6. If the call does not start, run the app from a terminal. Read the line "Call service did not start" in the log, and the box in Settings.
 
 ## Developers
 
-A developer can bundle the SDK into the app. Set `RUSTYEX_SDK=bundled` at build time. See [DEVELOPMENT.md](DEVELOPMENT.md).
+A developer can bundle the SDK into the app. Set `RUSTYEX_SDK=bundled` at build time. See [DEVELOPMENT.md](DEVELOPMENT.md). The bundled build and the run time loader share the same call code in `src/lib/calls/sdkCore.ts`.

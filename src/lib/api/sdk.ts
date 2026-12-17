@@ -9,10 +9,19 @@ export interface SdkFileStatus {
   size: number | null;
   /** Lowercase hex SHA-256 of the file. Null when the file is missing. */
   sha256: string | null;
+  /** Version from the banner of the file, for example "3.13.1". */
+  version: string | null;
+  /** True when the file passed the check and the app may load it. */
+  valid: boolean;
+  /** Why the file failed the check. Null when the file is valid or missing. */
+  problem: string | null;
+  /** True when the version is the one that rustyex was tested with. */
+  tested: boolean;
 }
 
 export const sdkApi = {
   sdkFileStatus: () => invoke<SdkFileStatus>("sdk_file_status"),
+  sdkRemove: () => invoke<SdkFileStatus>("sdk_remove"),
 };
 
 export type SdkApi = typeof sdkApi;

@@ -6,7 +6,9 @@ import { app, notify, openThread, selectRoom, updateSettings } from "../state.sv
 import type { Backend, CallError, CallStatus, JoinOptions, Participant, RemoteTile, Session, SessionHooks } from "./model";
 import type { MockBackend } from "./mock";
 import { toCallError } from "./errors";
-import { inAppCallsAvailable } from "./availability";
+import { SDK_BUNDLED, inAppCallsAvailable } from "./availability";
+import { sdkFile } from "./sdkState.svelte";
+import { refreshSdkFile } from "./sdkFile";
 import { startRing, stopRing } from "./ringtone";
 import { callAudio, callEnded, demoTranscription } from "../transcribe/callTranscribe.svelte";
 
@@ -140,10 +142,15 @@ export async function refreshCallToken() {
 }
 
 /** Starts the call engine in the background so that incoming calls can ring. */
-export function initCalls() {
+export async function initCalls() {
+  // The default build learns about the SDK file from the disk. Wait for the check before the gate.
+  if (isTauri && !SDK_BUNDLED && !sdkFile.status) await refreshSdkFile();
   if (!inAppCallsAvailable()) return;
   if (call.status !== "idle") return;
-  void getBackend().catch((e) => console.warn("Call service did not start.", toCallError(e, "init").detail));
+  void getBackend().catch((e) => {
+    if ((e as { name?: string })?.name === "SdkLoadError") sdkFile.error = String((e as Error).message);
+    console.warn("Call service did not start.", toCallError(e, "init").detail);
+  });
 }
 
 /** Stops the call engine. Runs on logout or when in-app calls are turned off. */

@@ -45,6 +45,10 @@ pub struct Settings {
     pub video_background: String,
     /// GIPHY API key for the GIF tab of the emoji picker. None turns the tab off.
     pub giphy_api_key: Option<String>,
+    /// Space in the second pane of the split view. None means the split view is closed.
+    pub split_room_id: Option<String>,
+    /// Width share of the first pane in the split view, from 0.25 to 0.75.
+    pub split_ratio: f64,
 }
 
 impl Default for Settings {
@@ -69,6 +73,8 @@ impl Default for Settings {
             zoom: 1.0,
             video_background: "none".into(),
             giphy_api_key: None,
+            split_room_id: None,
+            split_ratio: 0.5,
         }
     }
 }
@@ -154,6 +160,8 @@ mod tests {
         assert_eq!(loaded.zoom, 1.0);
         assert_eq!(loaded.video_background, "none");
         assert_eq!(loaded.giphy_api_key, None);
+        assert_eq!(loaded.split_room_id, None);
+        assert_eq!(loaded.split_ratio, 0.5);
         let dev = Settings {
             mic_device_id: Some("mic1".into()),
             camera_device_id: Some("cam1".into()),
@@ -162,6 +170,8 @@ mod tests {
             zoom: 1.25,
             video_background: "image:dusk".into(),
             giphy_api_key: Some("key".into()),
+            split_room_id: Some("room-2".into()),
+            split_ratio: 0.4,
             ..Settings::default()
         };
         dev.save_to(&p).unwrap();

@@ -44,7 +44,19 @@ export async function maybeRunSelftest(): Promise<void> {
 
   // Every microphone
   await testMic(null);
+  await testSdkFile();
   await log("done");
+}
+
+/** Loads the SDK file that the user installed. The bundled build skips this. */
+async function testSdkFile(): Promise<void> {
+  const { SDK_BUNDLED } = await import("./calls/availability");
+  if (SDK_BUNDLED) { await log("sdk bundled"); return; }
+  try {
+    const { loadWebexFromFile } = await import("./calls/sdkLoader");
+    const factory = await loadWebexFromFile();
+    await log("sdk file loaded version=" + (factory.version ?? "unknown"));
+  } catch (e) { await log("sdk file failed " + String(e)); }
 }
 
 async function testMic(deviceId: string | null): Promise<void> {

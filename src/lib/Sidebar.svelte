@@ -7,12 +7,58 @@
   import PersonLink from "./PersonLink.svelte";
   import Dropdown from "./Dropdown.svelte";
   import { hasDraft, loadDrafts } from "./state/drafts.svelte";
-  import { onMount } from "svelte";
+  import { activeFilter, applyFilter, canSaveFilter, clearFilter, currentCriteria, deleteFilter, filters, saveCurrentFilter } from "./state/filters.svelte";
+  import { createFolder, deleteFolder, renameFolder } from "./state/folders.svelte";
+  import { suggestName } from "./state/filters";
+  import { onMount, tick } from "svelte";
 
   onMount(() => { void loadDrafts(); });
   import { formatShort, plainText } from "./util";
 
-  const sections = $derived(buildSections(app.rooms, app.roomFilter, app.chip));
+  const sections = $derived(buildSections(app.rooms, app.roomFilter, app.chip, filters.folder, filters.emptyFolders));
+  const current = $derived(activeFilter());
+  const canSave = $derived(canSaveFilter());
+
+  // The inline form for a new filter, a new folder or a folder rename.
+  let saving = $state(false);
+  let filterName = $state("");
+  let makingFolder = $state(false);
+  let folderName = $state("");
+  let folderError = $state("");
+  let renaming = $state<{ from: string; value: string } | null>(null);
+
+  function startSave() {
+    filterName = suggestName(currentCriteria());
+    saving = true;
+    void tick().then(() => document.getElementById("save-filter-name")?.focus());
+  }
+  function submitSave(e: Event) {
+    e.preventDefault();
+    if (saveCurrentFilter(filterName)) saving = false;
+  }
+  export function startNewFolder() {
+    makingFolder = true;
+    folderName = "";
+    folderError = "";
+    void tick().then(() => document.getElementById("new-folder-name")?.focus());
+  }
+  function submitFolder(e: Event) {
+    e.preventDefault();
+    const err = createFolder(folderName);
+    folderError = err ?? "";
+    if (!err) makingFolder = false;
+  }
+  async function submitRename(e: Event) {
+    e.preventDefault();
+    if (!renaming) return;
+    const err = await renameFolder(renaming.from, renaming.value);
+    if (err) folderError = err; else { renaming = null; folderError = ""; }
+  }
+  function startRename(name: string) {
+    renaming = { from: name, value: name };
+    folderError = "";
+    void tick().then(() => document.getElementById("rename-folder-name")?.focus());
+  }
   let filterEl = $state<HTMLInputElement>();
   export function focusFilter() { filterEl?.focus(); }
 
@@ -73,6 +119,7 @@
         items={[
           { label: "Create a space", icon: "users", run: () => openDialog("createSpace") },
           { label: "Message a person", icon: "chat", run: () => openDialog("direct") },
+          { label: "Create a folder", icon: "folder", run: startNewFolder },
         ]}
       />
     </div>
@@ -96,7 +143,39 @@
         {c.label}{#if c.id !== "all" && chipCount(c.id) > 0 && c.id !== "direct" && c.id !== "spaces"}<span class="n">{chipCount(c.id)}</span>{/if}
       </button>
     {/each}
+    {#if filters.folder}
+      <button class="chip on" onclick={() => (filters.folder = null)} aria-label="Remove the folder filter {filters.folder}" title="Remove the folder filter">
+        <Icon name="folder" size={11} />{filters.folder}<Icon name="close" size={11} />
+      </button>
+    {/if}
   </div>
+
+  {#if filters.saved.length > 0 || canSave}
+    <div class="chips saved" role="group" aria-label="Saved filters">
+      {#each filters.saved as f (f.id)}
+        <span class="chip sv" class:on={current?.id === f.id}>
+          <button class="apply" aria-pressed={current?.id === f.id} onclick={() => (current?.id === f.id ? clearFilter() : applyFilter(f))}>{f.name}</button>
+          <button class="del" aria-label="Delete the filter {f.name}" title="Delete this filter" onclick={() => deleteFilter(f.id)}><Icon name="close" size={11} /></button>
+        </span>
+      {/each}
+      {#if canSave && !saving}
+        <button class="chip add-chip" onclick={startSave} title="Save the current filter">+ Save filter</button>
+      {/if}
+    </div>
+  {/if}
+  {#if saving}
+    <form class="inline" onsubmit={submitSave}>
+      <input id="save-filter-name" aria-label="Filter name" placeholder="Filter name" maxlength="40" bind:value={filterName} onkeydown={(e) => { if (e.key === "Escape") { saving = false; e.stopPropagation(); } }} />
+      <button class="btn sm" type="submit">Save</button>
+    </form>
+  {/if}
+  {#if makingFolder}
+    <form class="inline" onsubmit={submitFolder}>
+      <input id="new-folder-name" aria-label="New folder name" placeholder="New folder name" maxlength="40" bind:value={folderName} onkeydown={(e) => { if (e.key === "Escape") { makingFolder = false; e.stopPropagation(); } }} />
+      <button class="btn sm" type="submit">Create</button>
+    </form>
+    {#if folderError}<p class="err" role="alert">{folderError}</p>{/if}
+  {/if}
 
   <nav class="list" aria-label="Room list">
     {#each sections as section (section.key)}
@@ -108,7 +187,25 @@
         </button>
         {#if !app.collapsed[section.key]}
           {#each section.groups as g (g.title)}
-            {#if g.title}<div class="group">{g.title}</div>{/if}
+            {#if section.key === "folders" && g.title}
+              {#if renaming?.from === g.title}
+                <form class="inline" onsubmit={submitRename}>
+                  <input id="rename-folder-name" aria-label="Folder name" maxlength="40" bind:value={renaming.value} onkeydown={(e) => { if (e.key === "Escape") { renaming = null; e.stopPropagation(); } }} />
+                  <button class="btn sm" type="submit">Rename</button>
+                </form>
+                {#if folderError}<p class="err" role="alert">{folderError}</p>{/if}
+              {:else}
+                <div class="group folder">
+                  <span class="gname">{g.title}</span>
+                  <span class="gacts">
+                    <button class="icon-btn sm" aria-label="Show only the folder {g.title}" title="Show only this folder" onclick={() => (filters.folder = g.title)}><Icon name="search" size={12} /></button>
+                    <button class="icon-btn sm" aria-label="Rename the folder {g.title}" title="Rename" onclick={() => startRename(g.title)}><Icon name="edit" size={12} /></button>
+                    <button class="icon-btn sm" aria-label="Delete the folder {g.title}" title="Delete the folder. The spaces stay." onclick={() => void deleteFolder(g.title)}><Icon name="close" size={12} /></button>
+                  </span>
+                </div>
+              {/if}
+              {#if g.rooms.length === 0}<p class="emptyf">Empty. Use Move to folder on a space.</p>{/if}
+            {:else if g.title}<div class="group">{g.title}</div>{/if}
             {#each g.rooms as room (room.id)}
               <div class="rowwrap">
               <button
@@ -171,6 +268,21 @@
   .chip:hover { background: var(--bg-hover); color: var(--fg); }
   .chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
   .chip .n { font-size: 11px; opacity: 0.85; }
+  .chips.saved { padding-top: 0; }
+  .chip.sv { padding: 0; gap: 0; overflow: hidden; }
+  .chip.sv:hover { background: var(--bg-hover); color: var(--fg); }
+  .chip.sv .apply { padding: 2px 4px 2px 10px; color: inherit; font: inherit; }
+  .chip.sv .del { display: inline-flex; padding: 2px 6px 2px 2px; color: inherit; opacity: 0.55; }
+  .chip.sv .del:hover, .chip.sv .del:focus-visible { opacity: 1; }
+  .chip.add-chip { border-style: dashed; }
+  .inline { display: flex; gap: var(--s1); padding: 0 var(--s3) var(--s2); }
+  .inline input { flex: 1; min-width: 0; padding: 4px var(--s2); }
+  .err { margin: 0; padding: 0 var(--s3) var(--s2); font-size: 12px; color: var(--danger); }
+  .group.folder { display: flex; align-items: center; padding-right: var(--s1); }
+  .gname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gacts { display: inline-flex; opacity: 0; transition: opacity 0.1s; }
+  .group.folder:hover .gacts, .group.folder:focus-within .gacts { opacity: 1; }
+  .emptyf { margin: 0; padding: 2px var(--s2) var(--s2) var(--s6); font-size: 12px; color: var(--fg-muted); }
   .list { flex: 1; overflow-y: auto; padding: 0 var(--s2) var(--s3); }
   .head { display: flex; align-items: center; gap: var(--s1); width: 100%; padding: var(--s3) var(--s2) var(--s1); font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-muted); }
   .chev { display: inline-flex; transition: transform 0.12s; }

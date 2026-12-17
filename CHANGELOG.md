@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- The default build loads the Webex SDK from a file that you install. Settings, Meetings shows the version and size, with the buttons "Check again" and "Remove". Calls, video backgrounds and the extended Webex features then work like in the bundled build. The app reads the file through the Tauri asset protocol with a scope of one file. See docs/SDK.md.
+
+## Unreleased
+
+- Folders in the room list can be created, renamed and deleted. Delete has an undo.
+- Saved filters for the room list. A filter keeps a chip, a folder and a text query.
+- An Inbox view with the unread messages of all spaces. Muted spaces stay out.
+
+## Unreleased
+
+- A split view to read two spaces side by side. Open it from the space menu, the command palette or Cmd+Backslash.
+
 ## 0.1.0 preview, 2026-12-17
 
 First preview for Macs with Apple silicon. The build is not signed.

@@ -60,8 +60,10 @@
     clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
     "code-block": "M3 4h18v16H3zM9 9l-3 3 3 3M15 9l3 3-3 3",
     bookmark: "M6 3h12v18l-6-4-6 4z",
+    inbox: "M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5",
     alert: "M12 9v4M12 16.5v.01M10.3 3.9L2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z",
     forward: "M14 8V4l7 7-7 7v-4c-6 0-9 2-11 6 0-7 4-12 11-12z",
+    columns: "M3 5h18v14H3zM12 5v14",
   } as const;
   export type IconName = keyof typeof paths;
 </script>

@@ -56,9 +56,14 @@ All screenshots show demo mode with fake data.
 - Spaces, direct messages, threads, mentions and saved messages.
 - A local cache with full text search.
 - Reactions, drafts, scheduled sending, forwarding and adaptive cards.
+- Local folders. Create, rename and delete them from the room list, and move spaces into them.
+- Saved filters for the room list, such as unread, mentions, direct, a folder or a text query.
+- An inbox with the unread messages of all spaces, newest first, with jump to message and mark as read.
+- Reminders on messages with presets and a custom time. A desktop notification fires at the time and the Saved view lists them.
 - Notification levels per space, a dock badge and Do not disturb.
 - Presence of your contacts and your own availability with a duration.
 - A command palette and keyboard shortcuts.
+- A split view to read two spaces side by side. Open it from the space menu, the command palette or Cmd+Backslash. Each pane has its own header, messages and composer. You can drag the divider, and the app remembers the split.
 - A profile card on every name and avatar, with personal room, local time, manager and location.
 
 ### Meetings and calls
@@ -66,7 +71,7 @@ All screenshots show demo mode with fake data.
 - A meetings view with a week calendar. You can schedule, edit and cancel meetings and open recordings.
 - A reminder one minute before a meeting. Focus the window within 10 seconds to join in rustyex.
 - Join, Meet and Start meeting open the meeting in the Webex app.
-- Video and audio calls inside the app, with lobby admit and a live transcript. These need the Webex SDK.
+- Video and audio calls inside the app, with lobby admit and a live transcript. These need the Webex SDK, which you can install in Settings, Meetings.
 - Video backgrounds with blur and images, in the pre-join preview and in calls. They use the Cisco SDK effect. The effect loads its model from models.intelligence.webex.com with the user's access token, as the official Webex app does.
 - A Calling view with a dial pad and call history. It runs on mock data for now, because the Webex Calling SDK is not added yet.
 
@@ -125,7 +130,7 @@ rustyex keeps the client secret in the macOS Keychain. You can also log in with 
 
 ### Calls and the Webex JS SDK
 
-Calls open in the Webex app by default. The default build has no Cisco code. In-app calls need the Webex JS SDK, which carries terms that are not open source. See [docs/SDK.md](docs/SDK.md) to add it and [docs/LICENSING.md](docs/LICENSING.md) for the license review. Developers build with the SDK through `RUSTYEX_SDK=bundled`. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+Calls open in the Webex app by default. The default build has no Cisco code. In-app calls need the Webex JS SDK, which carries terms that are not open source. You install the SDK file yourself and rustyex loads it at run time. See [docs/SDK.md](docs/SDK.md) to add it and [docs/LICENSING.md](docs/LICENSING.md) for the license review. Developers build with the SDK through `RUSTYEX_SDK=bundled`. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ### Demo mode
 

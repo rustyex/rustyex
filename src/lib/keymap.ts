@@ -6,7 +6,7 @@ export type ActionId =
   | "newSpace" | "newDirect"
   | "prevRoom" | "nextRoom" | "nextUnread"
   | "editLast" | "focusNext" | "focusPrev" | "editMessage" | "replyThread" | "quoteMessage"
-  | "zoomIn" | "zoomOut" | "zoomReset";
+  | "zoomIn" | "zoomOut" | "zoomReset" | "toggleSplit";
 
 /** The parts of a KeyboardEvent that the resolver reads. */
 export interface KeyLike {
@@ -60,6 +60,7 @@ export const BINDINGS: Binding[] = [
   { id: "editMessage", key: "e", group: "Messages", label: "Edit the focused message" },
   { id: "replyThread", key: "r", group: "Messages", label: "Reply in thread" },
   { id: "quoteMessage", key: "q", group: "Messages", label: "Quote the focused message" },
+  { id: "toggleSplit", key: "\\", mod: true, whileTyping: true, group: "View", label: "Split view" },
   { id: "zoomIn", key: "+", mod: true, whileTyping: true, group: "View", label: "Zoom in" },
   { id: "zoomOut", key: "-", mod: true, whileTyping: true, group: "View", label: "Zoom out" },
   { id: "zoomReset", key: "0", mod: true, whileTyping: true, group: "View", label: "Reset zoom" },

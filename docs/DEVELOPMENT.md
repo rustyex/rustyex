@@ -17,7 +17,7 @@ The default build has no Webex SDK. Calls open in the Webex app. To run in-app c
 - `pnpm tauri build` for a release uses the default and leaves the SDK out, unless the variable is set.
 - A script of `pnpm build` without the variable must leave "@webex" and "plugin-meetings" out of `dist/assets`. Check with `grep -rlE "@webex|plugin-meetings" dist`.
 
-In the code, `virtual:rustyex-sdk` is the import for the SDK adapter. Vite maps it to `src/lib/calls/sdk.ts` with the variable and to `src/lib/calls/sdkAbsent.ts` without it. Use `SDK_BUNDLED` from `src/lib/calls/availability.ts` to test the build in the UI. See [SDK.md](SDK.md).
+In the code, `virtual:rustyex-sdk` is the import for the SDK adapter. Vite maps it to `src/lib/calls/sdk.ts` with the variable and to `src/lib/calls/sdkRuntime.ts` without it. The second entry loads the file that the user installed. Use `sdkAvailable()` from `src/lib/calls/availability.ts` to test in the UI whether the SDK is there. See [SDK.md](SDK.md).
 
 Without the SDK, these features stay off because they need the SDK instance. Read markers synced with Webex, reactions, flags, notification levels pushed to Webex and live presence. Local read markers and the REST features keep working.
 

@@ -9,7 +9,9 @@
   import Login from "./lib/Login.svelte";
   import NavRail from "./lib/NavRail.svelte";
   import Sidebar from "./lib/Sidebar.svelte";
-  import RoomPane from "./lib/RoomPane.svelte";
+  import SplitView from "./lib/SplitView.svelte";
+  import type RoomPane from "./lib/RoomPane.svelte";
+  import { hydrateSplit, onPrimaryChange, toggleSplit } from "./lib/state/split.svelte";
   import DraftChat from "./lib/DraftChat.svelte";
   import { maybeRunSelftest } from "./lib/selftest";
   import ThreadPanel from "./lib/ThreadPanel.svelte";
@@ -56,6 +58,16 @@
   const showThread = $derived(app.view === "messaging" && app.tab === "messages" && !!app.thread);
 
   onMount(() => { void init(); void maybeRunSelftest(); });
+
+  // Restore the split view once the spaces are known. The second pane never shows the selected space.
+  $effect(() => {
+    if (app.phase === "ready" && app.rooms.length > 0 && app.selectedId) untrack(hydrateSplit);
+  });
+  let lastSelected: string | null = null;
+  $effect(() => {
+    const id = app.selectedId;
+    untrack(() => { onPrimaryChange(id, lastSelected); lastSelected = id; });
+  });
 
   let sheetOpen = $state(false);
 
@@ -176,6 +188,7 @@
       case "viewThreads": setView("threads"); return true;
       case "viewMeetings": setView("meetings"); return true;
       case "viewMentions": setView("mentions"); return true;
+      case "toggleSplit": toggleSplit(); return true;
       case "newSpace": openDialog("createSpace"); return true;
       case "newDirect": openDialog("direct"); return true;
       case "prevRoom": selectRelative(-1); return true;
@@ -245,7 +258,7 @@
       <Resizer label="Resize room list" value={left} min={LIMITS.left[0]} max={LIMITS.left[1]} onresize={(d) => { left = clamp(left + d, LIMITS.left); saveLayout(); }} />
       <main class="center">
         {#if room}
-          <RoomPane bind:this={pane} {room} />
+          <SplitView bind:pane {room} />
         {:else if app.draftDirect}
           <DraftChat person={app.draftDirect} />
         {:else}

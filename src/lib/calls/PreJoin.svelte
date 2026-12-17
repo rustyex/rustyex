@@ -9,7 +9,7 @@
   import { stream } from "./media";
   import Icon from "../Icon.svelte";
   import BackgroundPicker from "./background/BackgroundPicker.svelte";
-  import { SDK_BUNDLED } from "./availability";
+  import { sdkAvailable } from "./availability";
 
   const SETTINGS_URL = "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera";
 
@@ -38,7 +38,7 @@
   let rawCam: MediaStream | null = null;
   let stopSdkCam: (() => void) | null = null;
   /** The SDK effect needs the SDK build. Without it the preview has no background. */
-  const effectsAvailable = isTauri && SDK_BUNDLED;
+  const effectsAvailable = $derived(isTauri && sdkAvailable());
 
   const stopTracks = (s: MediaStream | null) => s?.getTracks().forEach((t) => t.stop());
 

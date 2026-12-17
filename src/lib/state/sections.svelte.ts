@@ -1,6 +1,8 @@
 import type { RoomView } from "../types";
 import { app } from "./core.svelte";
 import type { Chip } from "./core.svelte";
+import { allFolders, chipMatches } from "./filters";
+import { filters } from "./filters.svelte";
 
 // ---------- sections ----------
 
@@ -10,19 +12,15 @@ export interface Section { key: string; title: string; groups: RoomGroup[]; coun
 const byActivity = (a: RoomView, b: RoomView) => (b.lastActivity ?? "").localeCompare(a.lastActivity ?? "");
 
 export function matchesChip(r: RoomView, chip: Chip): boolean {
-  switch (chip) {
-    case "unread": return r.unreadCount > 0;
-    case "direct": return r.isDirect;
-    case "spaces": return !r.isDirect;
-    case "mentions": return r.mentionCount > 0;
-    default: return true;
-  }
+  return chipMatches(r, chip);
 }
 
-export function buildSections(rooms: RoomView[], filter: string, chip: Chip = "all"): Section[] {
+/** emptyFolders are shown as empty groups when no filter is on. */
+export function buildSections(rooms: RoomView[], filter: string, chip: Chip = "all", folder: string | null = null, emptyFolders: string[] = []): Section[] {
   const q = filter.trim().toLowerCase();
   const list = rooms
     .filter((r) => matchesChip(r, chip))
+    .filter((r) => !folder || r.folder === folder)
     .filter((r) => !q || r.title.toLowerCase().includes(q) || (r.teamName ?? "").toLowerCase().includes(q) || (r.folder ?? "").toLowerCase().includes(q))
     .sort(byActivity);
   const pinned = list.filter((r) => r.pinned);
@@ -42,25 +40,31 @@ export function buildSections(rooms: RoomView[], filter: string, chip: Chip = "a
     }
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([title, rooms]) => ({ title, rooms }));
   };
+  const showEmpty = chip === "all" && !q && !folder;
+  const folderGroups = group(foldered, (r) => r.folder ?? "");
+  if (showEmpty) {
+    for (const f of emptyFolders) if (!folderGroups.some((g) => g.title === f)) folderGroups.push({ title: f, rooms: [] });
+    folderGroups.sort((a, b) => a.title.localeCompare(b.title));
+  }
 
   const defs: Section[] = [
     { key: "pinned", title: "Pinned", groups: [{ title: "", rooms: pinned }], count: pinned.length },
-    { key: "folders", title: "Folders", groups: group(foldered, (r) => r.folder ?? ""), count: foldered.length },
+    { key: "folders", title: "Folders", groups: folderGroups, count: foldered.length },
     { key: "teams", title: "Teams", groups: group(teamRooms, (r) => r.teamName ?? "Team"), count: teamRooms.length },
     { key: "chats", title: chatsTitle, groups: [{ title: "", rooms: chats }], count: chats.length },
   ];
-  return defs.filter((s) => s.count > 0);
+  return defs.filter((s) => s.count > 0 || (s.key === "folders" && s.groups.length > 0));
 }
 
 /** Rooms in the order that the room list shows them. Collapsed sections are skipped. */
 export function visibleRooms(): RoomView[] {
-  return buildSections(app.rooms, app.roomFilter, app.chip)
+  return buildSections(app.rooms, app.roomFilter, app.chip, filters.folder, filters.emptyFolders)
     .filter((s) => !app.collapsed[s.key])
     .flatMap((s) => s.groups.flatMap((g) => g.rooms));
 }
 
 export function folderNames(): string[] {
-  return [...new Set(app.rooms.map((r) => r.folder).filter((f): f is string => !!f))].sort();
+  return allFolders(app.rooms, filters.emptyFolders);
 }
 
 export function toggleSection(key: string) {

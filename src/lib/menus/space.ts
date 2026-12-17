@@ -4,6 +4,7 @@ import type { RoomView } from "../types";
 import { spaceDeepLink } from "../util";
 import { shareContent } from "../calls/entry";
 import { scheduleForRoom } from "../state/meetings.svelte";
+import { openSplit } from "../state/split.svelte";
 import { personalRoomItems } from "../personalRoom.svelte";
 import type { MenuItem } from "./types";
 
@@ -34,6 +35,7 @@ const coreItems: SpaceItemProvider = (r, { act, showFolders, showNotifications }
     { label: "Move to folder", icon: "folder", sub: true, run: showFolders },
     { label: "Share content", icon: "screen", sep: true, run: () => act(() => void shareContent(r)) },
     { label: "Schedule a meeting", icon: "calendar", run: () => act(() => void scheduleForRoom(r)) },
+    { label: "Open in split view", icon: "columns", disabled: r.id === app.selectedId, run: () => act(() => openSplit(r.id)) },
     { label: "Copy space link", icon: "link", sep: true, run: () => act(() => void copyText(spaceDeepLink(r.id))) },
     { label: "Copy space ID", icon: "copy", run: () => act(() => void copyText(r.id)) },
   ];
