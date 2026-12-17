@@ -1,0 +1,10 @@
+{
+  "items": [
+    {
+      "id": "team1",
+      "name": "Rust team",
+      "description": "All about Rust",
+      "created": "2024-01-01T09:00:00.000Z"
+    }
+  ]
+}

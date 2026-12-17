@@ -1,0 +1,485 @@
+<script lang="ts">
+  import { tick } from "svelte";
+  import type { MessageView } from "./types";
+  import { renderMessage } from "./markdown";
+  import { app, isTauri, copyText, editMessage, notify, openThreadOf, quoteInto, requestDelete } from "./state.svelte";
+  import { isSaved, readLater, remindAt, remindPresets, toggleFlag } from "./state/saved.svelte";
+  import { outboxMessage, pendingFor } from "./state/outbox.svelte";
+  import { reactionsAvailable, toggleReaction } from "./state/reactions.svelte";
+  import { openForward } from "./ForwardDialog.svelte";
+  import Menu from "./Menu.svelte";
+  import QuickReactions from "./addons/QuickReactions.svelte";
+  import type { MenuItem } from "./menus/types";
+  import { refFromMessage } from "./personActions";
+  import PersonDots from "./PersonDots.svelte";
+  import Avatar from "./Avatar.svelte";
+  import Icon from "./Icon.svelte";
+  import FileAttachment from "./FileAttachment.svelte";
+  import ThreadCard from "./ThreadCard.svelte";
+  import { addons } from "./addons";
+  import { formatClock, formatDay, formatTime, formatWhen, openExternal, plainText } from "./util";
+  import { buildRows, firstUnreadId } from "./timeline";
+
+  // Unread counts of the rooms that are not open. selectRoom clears the count of the open room at once,
+  // so the list keeps the last value to place the "New" line.
+  const seenUnread = new Map<string, number>();
+
+  interface Props {
+    messages: MessageView[];
+    scopeKey: string;
+    loading?: boolean;
+    loadingOlder?: boolean;
+    hasMore?: boolean;
+    onLoadOlder?: () => void;
+    onOpenThread?: (m: MessageView) => void;
+    /** Action for "Follow up in thread". Defaults to onOpenThread. */
+    onFollowUp?: (m: MessageView) => void;
+    emptyText?: string;
+    /** The parent message of a thread. It shows on top, followed by a divider. */
+    pinned?: MessageView | null;
+    /** Show a thread card under each message with replies. */
+    threadCards?: boolean;
+    /** Show "replied to NAME" above replies that the timeline contains. */
+    showContext?: boolean;
+    /** Unread messages of other people at the time the space opened. Defaults to the last known room count. */
+    unreadCount?: number;
+  }
+  let {
+    messages, scopeKey, loading = false, loadingOlder = false, hasMore = false, onLoadOlder, onOpenThread, onFollowUp,
+    emptyText = "No messages yet.", pinned = null, threadCards = true, showContext = false, unreadCount,
+  }: Props = $props();
+
+  const { Reactions, SeenBy, Cards, OutboxRow } = addons;
+
+  // Messages that wait in the outbox show at the end of the list, with their send state.
+  const pending = $derived(pendingFor(scopeKey).map(outboxMessage).sort((a, b) => a.created.localeCompare(b.created)));
+  const all = $derived(pending.length > 0 ? [...messages, ...pending] : messages);
+  const isPending = (m: MessageView) => m.id.startsWith("outbox:");
+
+  // 0 minutes means "Always": only another author starts a new group.
+  const groupMs = $derived(app.settings.groupMinutes > 0 ? app.settings.groupMinutes * 60_000 : Infinity);
+
+  // The anchor is fixed when a space opens. The "New" line stays until the user leaves the space.
+  let anchorScope = "";
+  let anchorCount = 0;
+  let anchorId = $state<string | null>(null);
+  let pillDismissed = $state(false);
+  let anchorOff = $state(false);
+
+  $effect(() => {
+    for (const r of app.rooms) if (r.id !== app.selectedId) seenUnread.set(r.id, Math.max(0, r.unreadCount - r.threadUnread));
+  });
+
+  $effect(() => {
+    if (scopeKey === anchorScope) return;
+    anchorScope = scopeKey;
+    anchorCount = unreadCount ?? seenUnread.get(scopeKey) ?? 0;
+    anchorId = null;
+    pillDismissed = false;
+    anchorOff = false;
+  });
+
+  $effect(() => {
+    if (anchorId || anchorCount <= 0 || messages.length === 0 || anchorScope !== scopeKey) return;
+    anchorId = firstUnreadId(messages, anchorCount);
+    anchorCount = 0;
+  });
+
+  const rows = $derived(buildRows(all, groupMs, formatDay, anchorId));
+
+  function updatePill() {
+    if (!el || !anchorId) { anchorOff = false; return; }
+    const node = el.querySelector<HTMLElement>('[data-mid="' + CSS.escape(anchorId) + '"]');
+    if (!node) { anchorOff = false; return; }
+    const a = node.getBoundingClientRect();
+    const b = el.getBoundingClientRect();
+    anchorOff = a.bottom < b.top || a.top > b.bottom;
+  }
+
+  $effect(() => {
+    void rows;
+    tick().then(() => setTimeout(updatePill, 80));
+  });
+
+  function jumpToUnread() {
+    if (!el || !anchorId) return;
+    const node = el.querySelector<HTMLElement>('[data-mid="' + CSS.escape(anchorId) + '"]');
+    if (!node) return;
+    stick = false;
+    node.scrollIntoView({ block: "start" });
+    updatePill();
+  }
+
+  function onwindowkey(e: KeyboardEvent) {
+    if (e.key !== "Escape" || !e.shiftKey || !anchorId || app.selectedId !== scopeKey) return;
+    e.preventDefault();
+    pillDismissed = true;
+  }
+
+  let el = $state<HTMLElement>();
+  let inner = $state<HTMLElement>();
+  let stick = true;
+  let lastScope = "";
+  let prevFirst: string | undefined;
+  let prevLast: string | undefined;
+  let prevHeight = 0;
+  let highlightId = $state<string | null>(null);
+  let lastJump = 0;
+  let hlTimer: ReturnType<typeof setTimeout> | undefined;
+
+  $effect(() => {
+    const first = all[0]?.id;
+    const last = all[all.length - 1]?.id;
+    const scope = scopeKey;
+    tick().then(() => {
+      if (!el) return;
+      if (scope !== lastScope) {
+        lastScope = scope;
+        stick = true;
+        el.scrollTop = el.scrollHeight;
+      } else if (first !== prevFirst && last === prevLast) {
+        el.scrollTop += el.scrollHeight - prevHeight;
+      } else if (last !== prevLast && stick) {
+        el.scrollTop = el.scrollHeight;
+      }
+      prevFirst = first;
+      prevLast = last;
+      prevHeight = el.scrollHeight;
+    });
+  });
+
+  // Images and previews change the height after the first render.
+  // Stay at the bottom unless the user scrolled up.
+  $effect(() => {
+    if (!inner) return;
+    const ro = new ResizeObserver(() => {
+      if (!el) return;
+      if (stick) el.scrollTop = el.scrollHeight;
+      prevHeight = el.scrollHeight;
+    });
+    ro.observe(inner);
+    return () => ro.disconnect();
+  });
+
+  // Scroll to a message and highlight it when a search hit or a mention asks for it.
+  $effect(() => {
+    const j = app.jump;
+    if (!j || j.n === lastJump) return;
+    if (!messages.some((m) => m.id === j.id)) return;
+    lastJump = j.n;
+    tick().then(() => setTimeout(() => {
+      const node = el?.querySelector<HTMLElement>('[data-mid="' + CSS.escape(j.id) + '"]');
+      if (!node) return;
+      stick = false;
+      node.scrollIntoView({ block: "center" });
+      highlightId = j.id;
+      clearTimeout(hlTimer);
+      hlTimer = setTimeout(() => (highlightId = null), 2600);
+    }, 60));
+  });
+
+  function onscroll() {
+    if (!el) return;
+    stick = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+    updatePill();
+    if (el.scrollTop < 80 && hasMore && !loadingOlder && !loading) onLoadOlder?.();
+  }
+
+  function onclick(e: MouseEvent) {
+    const a = (e.target as HTMLElement).closest("a");
+    if (a?.href) {
+      e.preventDefault();
+      void openExternal(a.href);
+    }
+  }
+
+  // ---------- actions ----------
+  let editingId = $state<string | null>(null);
+  let editText = $state("");
+  let editEl = $state<HTMLTextAreaElement>();
+  let saving = false;
+
+  async function startEdit(m: MessageView) {
+    editingId = m.id;
+    editText = m.text;
+    await tick();
+    editEl?.focus();
+    editEl?.setSelectionRange(editText.length, editText.length);
+  }
+
+  async function saveEdit(m: MessageView) {
+    const text = editText.trim();
+    if (saving) return;
+    if (!text) { notify("A message cannot be empty. Delete it instead."); return; }
+    if (text === m.text.trim()) { editingId = null; return; }
+    saving = true;
+    const ok = await editMessage(m, text);
+    saving = false;
+    if (ok) editingId = null;
+  }
+
+  function editKey(e: KeyboardEvent, m: MessageView) {
+    if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); editingId = null; }
+    else if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); void saveEdit(m); }
+  }
+
+  function copy(m: MessageView) { void copyText(m.text); }
+
+  // ---------- toolbar ----------
+  const rxOn = $derived(reactionsAvailable());
+  let pickerFor = $state<string | null>(null);
+  let menu = $state<{ kind: "remind" | "more"; m: MessageView; x: number; y: number } | null>(null);
+  let customOpen = $state(false);
+  let customAt = $state("");
+
+  function openMenu(e: MouseEvent, kind: "remind" | "more", m: MessageView) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    pickerFor = null;
+    customOpen = false;
+    customAt = "";
+    menu = { kind, m, x: r.right, y: r.bottom + 4 };
+  }
+  function closeMenu() { menu = null; customOpen = false; }
+  function act(fn: () => void) { closeMenu(); fn(); }
+
+  const menuItems = $derived.by((): MenuItem[] => {
+    if (!menu) return [];
+    const m = menu.m;
+    if (menu.kind === "remind") {
+      return [
+        ...remindPresets().map((p): MenuItem => ({ label: p.label, icon: "clock", run: () => act(() => void remindAt(m, p.at)) })),
+        { label: "Pick a date and time", icon: "calendar", sep: true, run: () => { customOpen = true; } },
+        { label: "Read later", icon: "bookmark", run: () => act(() => void readLater(m)) },
+      ];
+    }
+    const out: MenuItem[] = [{ label: "Quote", icon: "quote", run: () => act(() => quoteInto(scopeKey, m.text)) }];
+    if (m.isMine) {
+      out.push(
+        { label: "Edit", icon: "edit", run: () => act(() => void startEdit(m)) },
+        { label: "Delete", icon: "trash", danger: true, sep: true, run: () => act(() => requestDelete(m)) },
+      );
+    }
+    return out;
+  });
+
+  function setCustom(e: Event) {
+    e.preventDefault();
+    if (!menu || !customAt) return;
+    const m = menu.m;
+    const at = new Date(customAt);
+    act(() => void remindAt(m, at));
+  }
+
+  // Demo mode. ?demo&hover=1 shows the toolbar of the newest message. ?hover=react opens the reaction list too.
+  const demoTarget = () => [...all].reverse().find((x) => x.isMine && x.files.length === 0 && !isPending(x))?.id ?? null;
+  const demoHover = !isTauri ? new URLSearchParams(location.search).get("hover") : null;
+  $effect(() => {
+    if (demoHover !== "react" || pickerFor || all.length === 0) return;
+    pickerFor = demoTarget();
+  });
+
+  const demoEnd = !isTauri && new URLSearchParams(location.search).get("scroll") === "end";
+  $effect(() => {
+    if (!demoEnd || all.length === 0) return;
+    const t = setTimeout(() => { if (el) el.scrollTop = el.scrollHeight; }, 1200);
+    return () => clearTimeout(t);
+  });
+  $effect(() => {
+    if (!demoHover || all.length === 0) return;
+    const t = setTimeout(() => { stick = false; el?.querySelector(".demobar")?.scrollIntoView({ block: "center" }); }, 900);
+    return () => clearTimeout(t);
+  });
+
+  // The keyboard shortcuts of the app ask the list to edit or quote the focused message.
+  function onaction(e: Event) {
+    const d = (e as CustomEvent<{ action: string; handled: boolean }>).detail;
+    const id = (e.target as HTMLElement).closest<HTMLElement>("[data-mid]")?.dataset.mid;
+    const m = all.find((x) => x.id === id);
+    if (!m || isPending(m)) return;
+    if (d.action === "edit" && m.isMine) { d.handled = true; void startEdit(m); }
+    else if (d.action === "quote") { d.handled = true; quoteInto(scopeKey, m.text); }
+  }
+  $effect(() => {
+    const node = el;
+    node?.addEventListener("message-action", onaction);
+    return () => node?.removeEventListener("message-action", onaction);
+  });
+</script>
+
+<svelte:window onkeydown={onwindowkey} />
+
+<div class="wrap">
+{#if anchorId && anchorOff && !pillDismissed}
+  <button class="pill" onclick={jumpToUnread}>↑ Jump to first unread</button>
+{/if}
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events -->
+<div class="list" bind:this={el} {onscroll} {onclick} role="log" aria-live="polite" aria-label="Messages" tabindex="-1">
+  <div class="inner" bind:this={inner}>
+  {#if hasMore && onLoadOlder}
+    <button class="older" onclick={onLoadOlder} disabled={loadingOlder}>{loadingOlder ? "Loading older messages..." : "Load older messages"}</button>
+  {:else if all.length > 0 && !pinned}
+    <p class="start muted">Start of conversation</p>
+  {/if}
+  {#if loading && all.length === 0}
+    <p class="empty muted">Loading...</p>
+  {:else if all.length === 0}
+    <p class="empty muted">{emptyText}</p>
+  {/if}
+
+  {#if pinned}
+    {@render article(pinned, true, true)}
+    <div class="divider"><span>{messages.length} {messages.length === 1 ? "reply" : "replies"}</span></div>
+  {/if}
+
+  {#each rows as row (row.key)}
+    {#if row.kind === "day"}
+      <div class="day"><span>{row.label}</span></div>
+    {:else if row.kind === "new"}
+      <div class="newline" role="separator" aria-label="New messages"><span>New</span></div>
+    {:else}
+      {@render article(row.msg, row.first, false)}
+    {/if}
+  {/each}
+  </div>
+</div>
+</div>
+
+{#if menu}
+  <Menu items={menuItems} x={menu.x} y={menu.y} align="right" width={menu.kind === "remind" ? 224 : 168} label={menu.kind === "remind" ? "Remind me" : "More actions"} onclose={closeMenu} focusKey={customOpen} rows={customOpen ? 3 : menuItems.length} panel={customOpen ? customPanel : undefined} />
+{/if}
+
+{#snippet customPanel()}
+  <form class="remind-form" onsubmit={setCustom}>
+    <label for="remind-at" class="muted">Remind me at</label>
+    <input id="remind-at" type="datetime-local" bind:value={customAt} min={new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16)} />
+    <div class="row">
+      <button type="button" class="btn sm" onclick={() => (customOpen = false)}>Back</button>
+      <button type="submit" class="btn sm primary" disabled={!customAt}>Set reminder</button>
+    </div>
+  </form>
+{/snippet}
+
+{#snippet article(m: MessageView, first: boolean, isPinned: boolean)}
+  <article class="msg" class:first class:pinned={isPinned} class:mine={m.isMine} class:hl={highlightId === m.id} class:me-mentioned={m.mentionsMe} class:editing={editingId === m.id} class:pending={isPending(m)} class:demobar={!!demoHover && !isPending(m) && m.id === demoTarget()} data-mid={m.id} tabindex="-1">
+    <div class="gutter">
+      {#if first}
+        <Avatar name={m.authorName} id={m.authorId} src={m.authorAvatar} />
+      {:else}
+        <time class="gutter-time" datetime={m.created} title={formatWhen(m.created)}>{formatClock(m.created)}</time>
+      {/if}
+    </div>
+    <div class="body">
+      {#if first}
+        {#if showContext && m.parentId}
+          <button class="ctx" onclick={() => openThreadOf(m)} title="Open the thread">
+            <Icon name="reply" size={11} /><span class="ctx-line">replied to <b>{m.parentAuthor ?? "a message"}</b>{#if m.parentPreview}<span class="ctx-text">{": " + plainText(m.parentPreview)}</span>{/if}</span>
+          </button>
+        {/if}
+        <header>
+          <span class="author">{m.authorName}</span>
+          <time datetime={m.created} class="muted" title={formatWhen(m.created)}>{formatTime(m.created)}</time>
+          <PersonDots person={refFromMessage(m)} reveal />
+        </header>
+      {/if}
+      {#if editingId === m.id}
+        <textarea class="edit" bind:this={editEl} bind:value={editText} onkeydown={(e) => editKey(e, m)} rows={Math.min(8, Math.max(2, editText.split("\n").length))} aria-label="Edit message"></textarea>
+        <p class="edit-hint muted"><kbd>Enter</kbd> saves, <kbd>Esc</kbd> cancels, <kbd>Shift+Enter</kbd> adds a line.</p>
+      {:else}
+        {#if m.text || m.html}
+          <div class="md" class:ed={m.edited}>{@html renderMessage(m, app.me?.id ?? null)}{#if m.edited}<span class="edited" title="This message was edited">edited</span>{/if}</div>
+        {:else if m.edited}
+          <span class="edited">edited</span>
+        {/if}
+      {/if}
+      {#if m.files.length > 0}
+        <div class="files">
+          {#each m.files as f, i (f + i)}
+            <FileAttachment url={f} />
+          {/each}
+        </div>
+      {/if}
+      {#if isPending(m)}
+        <OutboxRow message={m} scopeKey={scopeKey} />
+      {:else}
+        <Cards message={m} scopeKey={scopeKey} />
+        <Reactions message={m} scopeKey={scopeKey} />
+        <SeenBy message={m} scopeKey={m.roomId} />
+      {/if}
+      {#if threadCards && !isPinned && onOpenThread && m.replyCount > 0}
+        <ThreadCard message={m} onopen={() => onOpenThread(m)} />
+      {/if}
+    </div>
+    {#if editingId !== m.id && !isPending(m)}
+      {@const flagged = isSaved(m.id, "flag")}
+      <div class="actions" class:open={pickerFor === m.id || menu?.m.id === m.id} role="toolbar" aria-label="Message actions">
+        {#if rxOn}
+          <span class="anchor">
+            <button class="icon-btn sm" onclick={() => { menu = null; pickerFor = pickerFor === m.id ? null : m.id; }} aria-label="React" title="React" aria-expanded={pickerFor === m.id}><Icon name="smile" size={15} /></button>
+            {#if pickerFor === m.id}
+              <QuickReactions placement="below" onpick={(e) => { pickerFor = null; void toggleReaction(m, e); }} onclose={() => (pickerFor = null)} />
+            {/if}
+          </span>
+        {/if}
+        {#if onFollowUp ?? onOpenThread}
+          <button class="icon-btn sm" onclick={() => (onFollowUp ?? onOpenThread)?.(m)} aria-label="Reply in thread" title="Reply in thread"><Icon name="thread" size={15} /></button>
+        {/if}
+        <button class="icon-btn sm flag" class:on={flagged} onclick={() => void toggleFlag(m)} aria-pressed={flagged} aria-label={flagged ? "Remove flag" : "Flag"} title={flagged ? "Remove flag" : "Flag"}><Icon name="flag" size={15} /></button>
+        <button class="icon-btn sm" onclick={(e) => openMenu(e, "remind", m)} aria-haspopup="menu" aria-label="Remind me" title="Remind me"><Icon name="clock" size={15} /></button>
+        <button class="icon-btn sm" onclick={() => openForward(m)} aria-label="Forward" title="Forward"><Icon name="forward" size={15} /></button>
+        <button class="icon-btn sm" onclick={() => copy(m)} aria-label="Copy text" title="Copy text"><Icon name="copy" size={15} /></button>
+        <button class="icon-btn sm" onclick={(e) => openMenu(e, "more", m)} aria-haspopup="menu" aria-label="More" title="More"><Icon name="more" size={15} /></button>
+      </div>
+    {/if}
+  </article>
+{/snippet}
+
+<style>
+  .inner { display: flow-root; }
+  .wrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .pill { position: absolute; z-index: 2; top: var(--s2); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 4px var(--s3); border-radius: 14px; background: var(--accent); color: var(--accent-fg, #fff); font-size: 12px; font-weight: 600; box-shadow: var(--shadow); }
+  .pill:hover { filter: brightness(1.08); }
+  .newline { display: flex; align-items: center; gap: var(--s3); margin: var(--s3) var(--pad) var(--s1); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); }
+  .newline::before, .newline::after { content: ""; flex: 1; height: 1px; background: var(--accent); opacity: 0.5; }
+  .list { flex: 1; overflow-y: auto; padding: var(--s2) 0 var(--s4); min-height: 0; }
+  .older { display: block; margin: var(--s1) auto var(--s2); padding: 3px var(--s3); border-radius: 12px; color: var(--fg-muted); border: 1px solid var(--border-strong); font-size: 12px; }
+  .older:hover:not(:disabled) { background: var(--bg-hover); }
+  .start, .empty { text-align: center; font-size: 12px; margin: var(--s2) 0; }
+  .day { display: flex; align-items: center; gap: var(--s3); margin: var(--s4) var(--pad) var(--s1); font-size: 12px; font-weight: 500; color: var(--fg-muted); }
+  .day::before, .day::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .msg { position: relative; display: flex; gap: var(--s3); padding: 2px var(--pad); transition: background 0.1s; border-left: 3px solid transparent; padding-left: calc(var(--pad) - 3px); }
+  .msg.first { margin-top: var(--msg-gap); }
+  .msg:hover, .msg:focus-within { background: var(--bg-side); }
+  .msg.me-mentioned { background: color-mix(in srgb, var(--mention-me-bg) 45%, transparent); border-left-color: var(--warn); }
+  .msg.hl { background: var(--hl); animation: flash 2.6s ease-out; }
+  @keyframes flash { 0%, 60% { background: var(--hl); } 100% { background: transparent; } }
+  .msg { outline: none; }
+  .gutter { flex: none; width: 44px; margin-right: calc(var(--avatar) - 44px); display: flex; justify-content: flex-start; align-items: flex-start; padding-top: 2px; }
+  .gutter-time { width: 100%; font-size: 10px; color: var(--fg-muted); line-height: 20px; white-space: nowrap; font-variant-numeric: tabular-nums; opacity: 0.8; }
+  .msg:hover .gutter-time { opacity: 1; }
+  .divider { display: flex; align-items: center; gap: var(--s3); margin: var(--s3) var(--pad) var(--s1); font-size: 12px; font-weight: 600; color: var(--fg-muted); }
+  .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .msg.pinned { padding-top: var(--s2); }
+  .ctx { display: flex; align-items: center; gap: 5px; max-width: 100%; margin-bottom: 1px; font-size: 12px; color: var(--fg-muted); text-align: left; overflow: hidden; white-space: nowrap; }
+  .ctx b { font-weight: 600; color: var(--fg); flex: none; }
+  .ctx-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .ctx:hover, .ctx:hover b { color: var(--accent); }
+  .body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  header { display: flex; align-items: center; gap: var(--s2); }
+  header :global(.dots) { width: 22px; height: 22px; }
+  .msg:hover header :global(.dots.reveal), .msg:focus-within header :global(.dots.reveal) { opacity: 1; }
+  .author { font-weight: 650; }
+  header time { font-size: 11px; }
+  .body :global(.md.ed > :last-child) { display: inline; }
+  .edited { margin-left: var(--s1); font-size: 11px; color: var(--fg-muted); font-style: italic; }
+  .files { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); }
+  .actions { position: absolute; z-index: 3; right: var(--pad); top: -15px; display: flex; align-items: center; gap: 1px; padding: 2px; background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity 0.1s; }
+  .msg:hover .actions, .msg:focus-within .actions, .msg.demobar .actions, .actions.open { opacity: 1; pointer-events: auto; }
+  .actions .anchor { position: relative; display: inline-flex; }
+  .actions .flag.on { color: var(--warn); }
+  .msg.pending { opacity: 0.78; }
+  .remind-form { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s2); }
+  .remind-form input { width: 100%; }
+  .remind-form .row { display: flex; gap: var(--s2); justify-content: flex-end; }
+  .edit { width: 100%; resize: vertical; line-height: 1.45; border-color: var(--accent); }
+  .edit-hint { margin: var(--s1) 0 0; font-size: 11px; }
+</style>

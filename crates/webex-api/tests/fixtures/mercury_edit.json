@@ -1,0 +1,19 @@
+{
+  "id": "env-edit",
+  "data": {
+    "eventType": "conversation.activity",
+    "activity": {
+      "id": "33333333-0000-4000-8000-0123456789ab",
+      "verb": "update",
+      "object": {
+        "objectType": "comment",
+        "id": "11111111-0000-4000-8000-0123456789ab",
+        "displayName": "edited text"
+      },
+      "target": {
+        "id": "22222222-0000-4000-8000-0123456789ab",
+        "objectType": "conversation"
+      }
+    }
+  }
+}

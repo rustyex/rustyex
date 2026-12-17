@@ -1,0 +1,9 @@
+{
+  "message": "The request could not be understood by the server due to malformed syntax.",
+  "errors": [
+    {
+      "description": "The request could not be understood by the server due to malformed syntax."
+    }
+  ],
+  "trackingId": "ROUTER_5A1B2C3D"
+}

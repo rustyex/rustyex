@@ -1,0 +1,51 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import { call, leaveCall, setMinimized, toggleAudio, toggleVideo } from "./service.svelte";
+  import { formatDuration } from "./media";
+  import Icon from "../Icon.svelte";
+
+  let now = $state(Date.now());
+  onMount(() => {
+    const t = setInterval(() => (now = Date.now()), 1000);
+    return () => clearInterval(t);
+  });
+  const duration = $derived(call.startedAt ? formatDuration((now - call.startedAt) / 1000) : "");
+  const label = $derived(
+    call.status === "error" ? "The call could not start"
+    : call.prejoin ? "Choose your devices"
+    : call.status === "connecting" ? "Connecting..."
+    : call.status === "lobby" ? "In the lobby"
+    : call.status === "waiting" ? (call.direct ? "Ringing..." : "Waiting")
+    : duration,
+  );
+</script>
+
+<div class="bar" role="region" aria-label="Call in progress">
+  <span class="dot" class:live={call.status === "connected"} aria-hidden="true"></span>
+  <button class="info" onclick={() => setMinimized(false)} title="Return to the call">
+    <span class="t">{call.title}</span>
+    <span class="s">{label}</span>
+  </button>
+  <button class="b" class:off={call.audioMuted} onclick={toggleAudio} aria-pressed={call.audioMuted} aria-label={call.audioMuted ? "Unmute" : "Mute"} title={call.audioMuted ? "Unmute" : "Mute"}>
+    <Icon name={call.audioMuted ? "mic-off" : "mic"} size={16} />
+  </button>
+  <button class="b" class:off={!call.videoOn} onclick={toggleVideo} aria-pressed={!call.videoOn} aria-label={call.videoOn ? "Stop video" : "Start video"} title={call.videoOn ? "Stop video" : "Start video"}>
+    <Icon name={call.videoOn ? "video" : "video-off"} size={16} />
+  </button>
+  <button class="b" onclick={() => setMinimized(false)} aria-label="Return to the call" title="Return to the call"><Icon name="maximize" size={16} /></button>
+  <button class="b leave" onclick={leaveCall} aria-label="Leave the call" title="Leave the call"><Icon name="hangup" size={16} /></button>
+</div>
+
+<style>
+  .bar { display: flex; align-items: center; gap: var(--s2); height: 40px; padding: 0 var(--s3); background: var(--ok); color: #fff; flex: none; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.55); flex: none; }
+  .dot.live { background: #fff; animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: 0.35; } }
+  .info { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: var(--s3); text-align: left; color: inherit; }
+  .t { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .s { font-size: 12px; opacity: 0.9; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .b { width: 30px; height: 30px; border-radius: var(--radius-sm); display: grid; place-items: center; color: #fff; background: rgba(255, 255, 255, 0.16); }
+  .b:hover { background: rgba(255, 255, 255, 0.3); }
+  .b.off { background: rgba(0, 0, 0, 0.35); }
+  .b.leave { background: var(--danger); color: var(--danger-fg); }
+</style>

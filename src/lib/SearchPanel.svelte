@@ -1,0 +1,266 @@
+<script lang="ts">
+  import { tick, untrack } from "svelte";
+  import { api } from "./api";
+  import { app, jumpToMessage, notify } from "./state.svelte";
+  import { messagePerson, refFromPerson } from "./personActions";
+  import { createPeopleSearch, PEOPLE_MIN_CHARS } from "./peopleSearch.svelte";
+  import type { FileHit, IndexStatus, PersonView, SearchFilters, SearchHit } from "./types";
+  import { errText, formatBytes, formatDay, formatTime, plainText } from "./util";
+  import PersonResult from "./PersonResult.svelte";
+
+  type Editing = "from" | "in" | "date" | null;
+  const emptyFilters = (): SearchFilters => ({ from: null, roomId: null, room: null, after: null, before: null, hasFile: false, mentionsMe: false });
+  /** Matches the filter tokens that the backend reads from the query text. */
+  const TOKEN = /(^|\s)(from|in|before|after|has):/i;
+
+  let query = $state("");
+  let filters = $state<SearchFilters>(emptyFilters());
+  let editing = $state<Editing>(null);
+  let hits = $state<SearchHit[]>([]);
+  let files = $state<FileHit[]>([]);
+  let status = $state<IndexStatus | null>(null);
+  let busy = $state(false);
+  let searched = $state(false);
+  let active = $state(0);
+  let input = $state<HTMLInputElement>();
+  let seq = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const dir = createPeopleSearch();
+
+  type Entry = { kind: "person"; person: PersonView } | { kind: "hit"; hit: SearchHit } | { kind: "file"; file: FileHit };
+  const filtersActive = $derived(!!(filters.from || filters.roomId || filters.after || filters.before || filters.hasFile || filters.mentionsMe));
+  const people = $derived(filtersActive || TOKEN.test(query) ? [] : dir.results);
+  const entries = $derived<Entry[]>([
+    ...people.map((person): Entry => ({ kind: "person", person })),
+    ...hits.map((hit): Entry => ({ kind: "hit", hit })),
+    ...files.map((file): Entry => ({ kind: "file", file })),
+  ]);
+  const roomList = $derived([...app.rooms].sort((a, b) => a.title.localeCompare(b.title)));
+  const roomName = $derived(filters.roomId ? (app.rooms.find((r) => r.id === filters.roomId)?.title ?? "Space") : "");
+  const monthFmt = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
+
+  function current(): SearchFilters {
+    return {
+      ...filters,
+      from: filters.from?.trim() || null,
+      after: filters.after || null,
+      before: filters.before || null,
+    };
+  }
+
+  $effect(() => {
+    if (app.phase === "ready") untrack(() => { void refreshStatus(); });
+  });
+
+  $effect(() => {
+    if (!app.searchOpen) { editing = null; return; }
+    untrack(() => {
+      void refreshStatus();
+      if (app.searchSeed) { query = app.searchSeed; app.searchSeed = ""; run(); }
+      tick().then(() => { input?.focus(); input?.select(); });
+    });
+    const poll = setInterval(() => { void refreshStatus(); }, 5000);
+    return () => clearInterval(poll);
+  });
+
+  async function refreshStatus() {
+    try { status = await api.indexStatus(); } catch { /* The status line stays as it is. */ }
+  }
+
+  async function toggleBackfill() {
+    if (!status) return;
+    try {
+      await api.setBackfill(!status.enabled);
+      await refreshStatus();
+    } catch (e) {
+      notify(errText(e));
+    }
+  }
+
+  function run() {
+    clearTimeout(timer);
+    const q = query.trim();
+    const f = current();
+    const filtered = !!(f.from || f.roomId || f.after || f.before || f.hasFile || f.mentionsMe) || TOKEN.test(q);
+    if (!filtered) dir.set(q); else dir.clear();
+    if (!q && !filtered) { hits = []; files = []; searched = false; busy = false; return; }
+    busy = true;
+    const mine = ++seq;
+    timer = setTimeout(async () => {
+      try {
+        // Files only match by name, so author and date filters leave them out.
+        const withFiles = !TOKEN.test(q) && !f.from && !f.after && !f.before && !f.mentionsMe && (!!q || f.hasFile);
+        const [messages, found] = await Promise.all([
+          api.search(q, f),
+          withFiles ? api.searchFiles(q, f.roomId) : Promise.resolve([] as FileHit[]),
+        ]);
+        if (mine !== seq) return;
+        hits = messages;
+        files = found;
+        active = 0;
+        searched = true;
+      } catch (e) {
+        if (mine === seq) notify("Search failed. " + errText(e));
+      } finally {
+        if (mine === seq) busy = false;
+      }
+    }, 250);
+  }
+
+  function toggleEdit(which: Exclude<Editing, null>) {
+    editing = editing === which ? null : which;
+    if (editing) tick().then(() => document.getElementById("filter-" + which)?.focus());
+    else input?.focus();
+  }
+
+  function clearFilter(which: Exclude<Editing, null>) {
+    if (which === "from") filters.from = null;
+    else if (which === "in") filters.roomId = null;
+    else { filters.after = null; filters.before = null; }
+    editing = null;
+    run();
+    input?.focus();
+  }
+
+  function toggleFlag(flag: "hasFile" | "mentionsMe") {
+    filters[flag] = !filters[flag];
+    run();
+  }
+
+  function clearAll() {
+    filters = emptyFilters();
+    editing = null;
+    run();
+  }
+
+  function open(hit: SearchHit) {
+    void jumpToMessage(hit.message.roomId, hit.message.id, hit.message.parentId);
+  }
+
+  function choose(e: Entry) {
+    if (e.kind === "person") void messagePerson(refFromPerson(e.person));
+    else if (e.kind === "hit") open(e.hit);
+    else void jumpToMessage(e.file.roomId, e.file.messageId);
+  }
+
+  function keydown(e: KeyboardEvent) {
+    if (e.key === "Escape" && editing) { editing = null; e.stopPropagation(); input?.focus(); return; }
+    const inEditor = (e.target as HTMLElement | null)?.closest(".editor");
+    if (e.key === "Enter" && inEditor) { e.preventDefault(); editing = null; input?.focus(); return; }
+    if (inEditor) return;
+    if (e.key === "ArrowDown") { active = Math.min(active + 1, entries.length - 1); e.preventDefault(); scrollActive(); }
+    else if (e.key === "ArrowUp") { active = Math.max(active - 1, 0); e.preventDefault(); scrollActive(); }
+    else if (e.key === "Enter" && entries[active]) { e.preventDefault(); choose(entries[active]); }
+  }
+  function scrollActive() { tick().then(() => document.getElementById("hit-" + active)?.scrollIntoView({ block: "nearest" })); }
+  const nothing = $derived(searched && !busy && !dir.busy && entries.length === 0);
+  const dateLabel = $derived(filters.after || filters.before ? (filters.after || "...") + " to " + (filters.before || "...") : "");
+
+  const indexLine = $derived.by(() => {
+    if (!status) return "";
+    const since = status.oldest ? " back to " + monthFmt.format(new Date(status.oldest)) : "";
+    let line = "Indexed " + status.messages.toLocaleString() + " messages" + since + ".";
+    if (!status.enabled) line += " Indexing older history is paused.";
+    else if (status.roomsDone < status.roomsTotal) line += " Indexing older history, " + status.roomsDone + " of " + status.roomsTotal + " spaces done.";
+    return line;
+  });
+</script>
+
+{#if app.searchOpen}
+  <div class="backdrop" role="presentation" onpointerdown={() => (app.searchOpen = false)}>
+    <div class="panel" role="dialog" aria-modal="true" aria-label="Search messages, files and people" tabindex="-1" onpointerdown={(e) => e.stopPropagation()} onkeydown={keydown}>
+      <div class="bar">
+        <input bind:this={input} bind:value={query} oninput={run} placeholder="Search. Try from:anna in:planning has:file" aria-label="Search query" role="combobox" aria-expanded={entries.length > 0} aria-controls="hits" aria-activedescendant={entries.length ? "hit-" + active : undefined} />
+      </div>
+      <div class="chips" role="group" aria-label="Filters">
+        <button class="chip" class:on={!!filters.from} aria-expanded={editing === "from"} onclick={() => toggleEdit("from")}>From{filters.from ? ": " + filters.from : ""}</button>
+        <button class="chip" class:on={!!filters.roomId} aria-expanded={editing === "in"} onclick={() => toggleEdit("in")}>In{roomName ? ": " + roomName : ""}</button>
+        <button class="chip" class:on={!!dateLabel} aria-expanded={editing === "date"} onclick={() => toggleEdit("date")}>Date{dateLabel ? ": " + dateLabel : ""}</button>
+        <button class="chip" class:on={filters.hasFile} aria-pressed={filters.hasFile} onclick={() => toggleFlag("hasFile")}>Has file</button>
+        <button class="chip" class:on={filters.mentionsMe} aria-pressed={filters.mentionsMe} onclick={() => toggleFlag("mentionsMe")}>Mentions me</button>
+        {#if filtersActive}<button class="chip clear" onclick={clearAll}>Clear filters</button>{/if}
+      </div>
+      {#if editing}
+        <div class="editor">
+          {#if editing === "from"}
+            <input id="filter-from" bind:value={filters.from} oninput={run} placeholder="Name or email. Use me for your own messages" aria-label="From" />
+            <button onclick={() => clearFilter("from")}>Clear</button>
+          {:else if editing === "in"}
+            <select id="filter-in" bind:value={filters.roomId} onchange={run} aria-label="In space">
+              <option value={null}>Any space</option>
+              {#if app.selectedId}<option value={app.selectedId}>This space</option>{/if}
+              {#each roomList as r (r.id)}<option value={r.id}>{r.title}</option>{/each}
+            </select>
+            <button onclick={() => clearFilter("in")}>Clear</button>
+          {:else}
+            <label>After <input id="filter-date" type="date" bind:value={filters.after} onchange={run} /></label>
+            <label>Before <input type="date" bind:value={filters.before} onchange={run} /></label>
+            <button onclick={() => clearFilter("date")}>Clear</button>
+          {/if}
+        </div>
+      {/if}
+      <ul id="hits" role="listbox" aria-label="Results">
+        {#if people.length > 0}<li class="sec" role="presentation">People</li>{/if}
+        {#each people as person, i (person.id)}
+          <li role="option" aria-selected={i === active}>
+            <PersonResult {person} id="hit-{i}" active={i === active} onhover={() => (active = i)} />
+          </li>
+        {/each}
+        {#if hits.length > 0}<li class="sec" role="presentation">Messages</li>{/if}
+        {#each hits as hit, j (hit.message.id)}
+          {@const i = people.length + j}
+          <li id="hit-{i}" role="option" aria-selected={i === active}>
+            <button class:active={i === active} onclick={() => open(hit)} onpointermove={() => (active = i)} tabindex="-1">
+              <span class="meta"><strong>{hit.roomTitle}</strong> <span class="muted">{hit.message.authorName}, {formatDay(hit.message.created)} {formatTime(hit.message.created)}</span></span>
+              <span class="snip">{plainText(hit.snippet)}</span>
+            </button>
+          </li>
+        {/each}
+        {#if files.length > 0}<li class="sec" role="presentation">Files</li>{/if}
+        {#each files as file, k (file.url)}
+          {@const i = people.length + hits.length + k}
+          <li id="hit-{i}" role="option" aria-selected={i === active}>
+            <button class:active={i === active} onclick={() => choose({ kind: "file", file })} onpointermove={() => (active = i)} tabindex="-1">
+              <span class="meta"><strong>{file.name || "File"}</strong> <span class="muted">{formatBytes(file.size)}</span></span>
+              <span class="snip muted">{file.roomTitle}, {formatDay(file.created)} {formatTime(file.created)}</span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+      {#if busy || dir.busy}<p class="note muted">Searching...</p>
+      {:else if nothing}<p class="note muted">No results.</p>
+      {:else if !searched && people.length === 0}<p class="note muted">Type to search. People need {PEOPLE_MIN_CHARS} characters. Dates use YYYY-MM-DD. Press <kbd>Esc</kbd> to close.</p>{/if}
+      {#if status}
+        <div class="status">
+          <span class="muted">{indexLine}</span>
+          <button class="link" onclick={toggleBackfill}>{status.enabled ? "Pause indexing" : "Resume indexing"}</button>
+        </div>
+      {/if}
+    </div>
+  </div>
+{/if}
+
+<style>
+  .backdrop { position: fixed; inset: 0; z-index: 40; background: var(--overlay); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; }
+  .panel { width: min(680px, 92vw); max-height: 70vh; display: flex; flex-direction: column; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow); overflow: hidden; }
+  .bar { display: flex; align-items: center; gap: 10px; padding: 10px 10px 6px; }
+  .bar > input { flex: 1; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 10px 8px; border-bottom: 1px solid var(--border); }
+  .chip { padding: 2px 10px; border: 1px solid var(--border); border-radius: 999px; font-size: 12px; color: var(--fg-muted); background: transparent; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chip:hover { background: var(--bg-hover, var(--bg-active)); }
+  .chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--fg); }
+  .chip.clear { border-style: dashed; }
+  .editor { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 12px; }
+  .editor input, .editor select { flex: 1; min-width: 0; }
+  .editor label { display: inline-flex; align-items: center; gap: 6px; color: var(--fg-muted); }
+  ul { list-style: none; margin: 0; padding: 4px; overflow-y: auto; }
+  .sec { padding: 8px 8px 2px; font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-muted); }
+  li button { display: flex; flex-direction: column; gap: 1px; width: 100%; padding: 6px 8px; border-radius: var(--radius); text-align: left; }
+  li button.active { background: var(--bg-active); }
+  .meta { font-size: 12px; }
+  .snip { overflow-wrap: anywhere; }
+  .note { margin: 0; padding: 10px 14px; font-size: 12px; }
+  .status { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 14px; border-top: 1px solid var(--border); font-size: 11px; }
+  .link { background: none; border: 0; padding: 0; color: var(--accent); font-size: 11px; white-space: nowrap; }
+  .link:hover { text-decoration: underline; }
+</style>

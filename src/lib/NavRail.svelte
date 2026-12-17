@@ -1,0 +1,74 @@
+<script lang="ts">
+  import { app, logout, openDialog, openPersonalRoom, setView, totalMentions, totalThreadUnread, type View } from "./state.svelte";
+  import type { IconName } from "./Icon.svelte";
+  import Icon from "./Icon.svelte";
+  import AvailabilityMenu from "./AvailabilityMenu.svelte";
+  import { railViews } from "./views";
+
+  const builtIn: { view: View; label: string; icon: IconName }[] = [
+    { view: "messaging", label: "Messaging", icon: "chat" },
+    { view: "threads", label: "Threads", icon: "thread" },
+    { view: "meetings", label: "Meetings", icon: "video" },
+    { view: "mentions", label: "Mentions", icon: "at" },
+  ];
+  // Views that the registry enables come after the built-in ones, in registry order.
+  const items = $derived([...builtIn, ...railViews().map((v) => ({ view: v.id, label: v.label, icon: v.icon }))]);
+
+  const unread = $derived(app.rooms.reduce((n, r) => n + (r.unreadCount > 0 && !r.muted ? 1 : 0), 0));
+  const mentions = $derived(totalMentions());
+  const connLabel = $derived({ online: "Connected", connecting: "Connecting", offline: "Offline" }[app.conn]);
+  const threadUnread = $derived(totalThreadUnread());
+  const badgeFor = (v: View) => (v === "messaging" ? unread : v === "mentions" ? mentions : v === "threads" ? threadUnread : (railViews().find((d) => d.id === v)?.badge?.() ?? 0));
+</script>
+
+<nav class="rail" aria-label="Main">
+  <div class="me">
+    <AvailabilityMenu
+      extra={[
+        { label: "Personal room", icon: "video", run: openPersonalRoom },
+        { label: "Settings", icon: "settings", run: () => openDialog("settings") },
+        { label: "Log out", icon: "logout", run: () => void logout() },
+      ]}
+    />
+  </div>
+
+  <div class="items">
+    {#each items as it (it.view)}
+      {@const n = badgeFor(it.view)}
+      <button class="item" class:active={app.view === it.view} aria-current={app.view === it.view ? "page" : undefined} onclick={() => setView(it.view)} title={it.label}>
+        <span class="ico">
+          <Icon name={it.icon} size={20} />
+          {#if n > 0}<span class="badge" aria-label="{n} new">{n > 99 ? "99+" : n}</span>{/if}
+        </span>
+        <span class="lbl">{it.label}</span>
+      </button>
+    {/each}
+  </div>
+
+  <div class="bottom">
+    <button class="item" onclick={() => openDialog("settings")} title="Settings">
+      <span class="ico"><Icon name="settings" size={20} /></span>
+      <span class="lbl">Settings</span>
+    </button>
+    <span class="conn" title={connLabel}><span class="dot {app.conn}" role="img" aria-label={connLabel}></span></span>
+  </div>
+</nav>
+
+<style>
+  .rail { width: var(--rail-w); display: flex; flex-direction: column; align-items: center; gap: var(--s4); padding: var(--s3) 0; background: var(--bg-rail); border-right: 1px solid var(--border); height: 100%; }
+  .me :global(.me-btn) { display: grid; border-radius: 50%; padding: 0; }
+  .me :global(.me-btn:hover) { filter: brightness(1.08); }
+  .items { display: flex; flex-direction: column; gap: var(--s1); flex: 1; width: 100%; padding: 0 var(--s1); }
+  .bottom { display: flex; flex-direction: column; align-items: center; gap: var(--s2); width: 100%; padding: 0 var(--s1); }
+  .item { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border-radius: var(--radius); color: var(--fg-muted); transition: background 0.12s, color 0.12s; }
+  .item:hover { background: var(--bg-hover); color: var(--fg); }
+  .item.active { background: var(--accent-soft); color: var(--accent); }
+  .ico { position: relative; display: grid; place-items: center; width: 32px; height: 28px; }
+  .lbl { font-size: 10.5px; font-weight: 500; line-height: 1; }
+  .badge { position: absolute; top: -2px; right: -6px; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--danger); color: var(--danger-fg); font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; }
+  .conn { display: inline-flex; padding: var(--s1); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fg-muted); }
+  .dot.online { background: var(--ok); }
+  .dot.connecting { background: var(--warn); }
+  .dot.offline { background: var(--danger); }
+</style>

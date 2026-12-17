@@ -1,0 +1,72 @@
+<script lang="ts" module>
+  import type { IconName } from "./Icon.svelte";
+  export interface MenuItem { label: string; icon?: IconName; run: () => void; danger?: boolean; disabled?: boolean; separatorBefore?: boolean }
+</script>
+
+<script lang="ts">
+  import { tick, type Snippet } from "svelte";
+  import Icon from "./Icon.svelte";
+
+  interface Props {
+    items: MenuItem[];
+    label: string;
+    icon?: IconName;
+    placement?: "down-left" | "down-right" | "right";
+    children?: Snippet;
+    triggerClass?: string;
+  }
+  let { items, label, icon = "more", placement = "down-right", children, triggerClass = "icon-btn" }: Props = $props();
+  let open = $state(false);
+  let menuEl = $state<HTMLElement>();
+
+  async function toggle() {
+    open = !open;
+    if (open) { await tick(); menuEl?.querySelector<HTMLElement>("button:not(:disabled)")?.focus(); }
+  }
+  function close() { open = false; }
+  function pick(it: MenuItem) { if (it.disabled) return; close(); it.run(); }
+  function keydown(e: KeyboardEvent) {
+    if (e.key === "Escape") { e.stopPropagation(); close(); return; }
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const els = [...(menuEl?.querySelectorAll<HTMLElement>("button:not(:disabled)") ?? [])];
+    const i = els.indexOf(document.activeElement as HTMLElement);
+    els[(i + (e.key === "ArrowDown" ? 1 : -1) + els.length) % els.length]?.focus();
+    e.preventDefault();
+  }
+</script>
+
+<span class="dd">
+  <button class={triggerClass} onclick={toggle} aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open}>
+    {#if children}{@render children()}{:else}<Icon name={icon} />{/if}
+  </button>
+  {#if open}
+    <div class="backdrop" role="presentation" onpointerdown={close}></div>
+    <div class="menu {placement}" role="menu" aria-label={label} tabindex="-1" bind:this={menuEl} onkeydown={keydown}>
+      {#each items as it (it.label)}
+        {#if it.separatorBefore}<hr />{/if}
+        <button role="menuitem" class:danger={it.danger} disabled={it.disabled} onclick={() => pick(it)}>
+          {#if it.icon}<Icon name={it.icon} size={15} />{/if}
+          <span>{it.label}</span>
+        </button>
+      {/each}
+    </div>
+  {/if}
+</span>
+
+<style>
+  .dd { position: relative; display: inline-flex; }
+  .backdrop { position: fixed; inset: 0; z-index: 50; }
+  .menu {
+    position: absolute; z-index: 51; min-width: 200px; padding: var(--s1);
+    background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 1px; animation: pop 0.1s ease-out;
+  }
+  .down-right { top: calc(100% + 4px); right: 0; }
+  .down-left { top: calc(100% + 4px); left: 0; }
+  .right { left: calc(100% + 8px); top: 0; }
+  button[role="menuitem"] { display: flex; align-items: center; gap: var(--s2); padding: 6px var(--s2); border-radius: var(--radius-sm); white-space: nowrap; }
+  button[role="menuitem"]:hover:not(:disabled), button[role="menuitem"]:focus-visible { background: var(--bg-hover); }
+  button[role="menuitem"]:disabled { opacity: 0.45; cursor: default; }
+  button.danger { color: var(--danger); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: var(--s1) 0; width: 100%; }
+</style>

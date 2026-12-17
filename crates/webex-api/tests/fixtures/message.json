@@ -1,0 +1,13 @@
+{
+  "id": "msg1",
+  "roomId": "room1",
+  "roomType": "group",
+  "text": "Hello",
+  "markdown": "**Hello**",
+  "files": [
+    "https://webexapis.com/v1/contents/abc"
+  ],
+  "personId": "p1",
+  "personEmail": "john.andersen@example.com",
+  "created": "2024-05-01T10:00:00.000Z"
+}

@@ -1,0 +1,200 @@
+<script lang="ts">
+  import { app, buildSections, matchesChip, openDialog, openSearch, openPalette, selectRoom, statusOf, toggleSection, type Chip } from "./state.svelte";
+  import { openPersonMenu, refFromRoom } from "./personActions";
+  import type { RoomView } from "./types";
+  import Icon from "./Icon.svelte";
+  import Avatar from "./Avatar.svelte";
+  import Dropdown from "./Dropdown.svelte";
+  import { hasDraft, loadDrafts } from "./state/drafts.svelte";
+  import { onMount } from "svelte";
+
+  onMount(() => { void loadDrafts(); });
+  import { formatShort, plainText } from "./util";
+
+  const sections = $derived(buildSections(app.rooms, app.roomFilter, app.chip));
+  let filterEl = $state<HTMLInputElement>();
+  export function focusFilter() { filterEl?.focus(); }
+
+  const chips: { id: Chip; label: string }[] = [
+    { id: "all", label: "All" },
+    { id: "unread", label: "Unread" },
+    { id: "direct", label: "Direct" },
+    { id: "spaces", label: "Spaces" },
+    { id: "mentions", label: "Mentions" },
+  ];
+  const chipCount = (c: Chip) => (c === "all" ? 0 : app.rooms.filter((r) => matchesChip(r, c)).length);
+
+  function menu(e: MouseEvent, room: RoomView) {
+    e.preventDefault();
+    let x = e.clientX, y = e.clientY;
+    if (x === 0 && y === 0) {
+      const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+      x = r.left + 20; y = r.bottom;
+    }
+    app.personMenu = null;
+    app.menu = { roomId: room.id, x, y };
+  }
+
+  /** Shift+F10 or the Menu key opens the room menu below the row. */
+  function rowKey(e: KeyboardEvent, room: RoomView) {
+    if (!((e.key === "F10" && e.shiftKey) || e.key === "ContextMenu")) return;
+    e.preventDefault();
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    app.personMenu = null;
+    app.menu = { roomId: room.id, x: r.left + 20, y: r.bottom };
+  }
+
+  /** The three-dot button. Direct rooms open the person menu and spaces open the space menu. */
+  function dots(e: MouseEvent, room: RoomView) {
+    if (room.isDirect) { openPersonMenu(e, refFromRoom(room), room.id); return; }
+    e.stopPropagation();
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    app.personMenu = null;
+    app.menu = { roomId: room.id, x: r.left - 140, y: r.bottom + 4 };
+  }
+
+  function preview(r: RoomView): string {
+    if (!r.lastMessage) return "";
+    const text = plainText(r.lastMessage);
+    return !r.isDirect && r.lastAuthor ? r.lastAuthor.split(" ")[0] + ": " + text : text;
+  }
+</script>
+
+<aside class="side" aria-label="Rooms">
+  <header>
+    <h1>Messaging</h1>
+    <div class="tools">
+      <button class="icon-btn" onclick={openSearch} aria-label="Search messages" title="Search messages (Cmd+Shift+F)"><Icon name="search" /></button>
+      <button class="icon-btn" onclick={openPalette} aria-label="Command palette" title="Command palette (Cmd+K)"><Icon name="command" /></button>
+      <Dropdown
+        label="New"
+        icon="plus"
+        triggerClass="icon-btn add"
+        items={[
+          { label: "Create a space", icon: "users", run: () => openDialog("createSpace") },
+          { label: "Message a person", icon: "chat", run: () => openDialog("direct") },
+        ]}
+      />
+    </div>
+  </header>
+
+  <div class="filter">
+    <span class="mag"><Icon name="search" size={14} /></span>
+    <input
+      bind:this={filterEl}
+      type="search"
+      placeholder="Filter rooms"
+      aria-label="Filter rooms"
+      bind:value={app.roomFilter}
+      onkeydown={(e) => { if (e.key === "Escape" && app.roomFilter) { app.roomFilter = ""; e.stopPropagation(); } }}
+    />
+  </div>
+
+  <div class="chips" role="group" aria-label="Room filters">
+    {#each chips as c (c.id)}
+      <button class="chip" class:on={app.chip === c.id} aria-pressed={app.chip === c.id} onclick={() => (app.chip = c.id)}>
+        {c.label}{#if c.id !== "all" && chipCount(c.id) > 0 && c.id !== "direct" && c.id !== "spaces"}<span class="n">{chipCount(c.id)}</span>{/if}
+      </button>
+    {/each}
+  </div>
+
+  <nav class="list" aria-label="Room list">
+    {#each sections as section (section.key)}
+      <section>
+        <button class="head" aria-expanded={!app.collapsed[section.key]} onclick={() => toggleSection(section.key)}>
+          <span class="chev" class:open={!app.collapsed[section.key]}><Icon name="chevron" size={12} /></span>
+          {section.title}
+          <span class="count">{section.count}</span>
+        </button>
+        {#if !app.collapsed[section.key]}
+          {#each section.groups as g (g.title)}
+            {#if g.title}<div class="group">{g.title}</div>{/if}
+            {#each g.rooms as room (room.id)}
+              <div class="rowwrap">
+              <button
+                class="room"
+                class:selected={room.id === app.selectedId && app.view === "messaging"}
+                class:muted={room.muted}
+                class:unread={room.unreadCount > 0}
+                aria-current={room.id === app.selectedId ? "true" : undefined}
+                onclick={() => selectRoom(room.id)}
+                oncontextmenu={(e) => menu(e, room)}
+                onkeydown={(e) => rowKey(e, room)}
+              >
+                <Avatar name={room.title} id={room.id} src={room.avatar} square={!room.isDirect} status={room.isDirect ? statusOf(room.personId) : null} />
+                <span class="main">
+                  <span class="line1">
+                    <span class="title">{room.title}</span>
+                    {#if room.isLocked}<span class="flag" title="Moderated"><Icon name="lock" size={11} /></span>{/if}
+                    {#if room.pinned && section.key !== "pinned"}<span class="flag" title="Pinned"><Icon name="pin" size={11} /></span>{/if}
+                    {#if room.muted}<span class="flag" title="Muted"><Icon name="bell-off" size={11} /></span>{/if}
+                    {#if hasDraft(room.id)}<span class="flag draft" title="Draft" aria-label="Has a draft"><Icon name="edit" size={11} /></span>{/if}
+                    <span class="time">{formatShort(room.lastActivity)}</span>
+                  </span>
+                  <span class="line2">
+                    <span class="prev">{preview(room)}</span>
+                    {#if room.mentionCount > 0}<span class="at" title="{room.mentionCount} mention{room.mentionCount === 1 ? '' : 's'}" aria-label="{room.mentionCount} mentions">@</span>{/if}
+                    {#if room.unreadCount > 0}
+                      {#if room.threadUnread === room.unreadCount}<span class="tflag" title="Unread thread replies"><Icon name="thread" size={13} /></span>{/if}
+                      <span class="badge" class:dot={room.muted} aria-label="{room.unreadCount} unread">{room.muted ? "" : room.unreadCount > 99 ? "99+" : room.unreadCount}</span>
+                    {/if}
+                  </span>
+                </span>
+              </button>
+              <button class="icon-btn sm rowdots" type="button" aria-label="Actions for {room.title}" title="Actions" aria-haspopup="menu" onclick={(e) => dots(e, room)}><Icon name="more" size={15} /></button>
+              </div>
+            {/each}
+          {/each}
+        {/if}
+      </section>
+    {:else}
+      <p class="empty muted">No rooms match.</p>
+    {/each}
+  </nav>
+</aside>
+
+<style>
+  .side { display: flex; flex-direction: column; background: var(--bg-side); min-width: 0; height: 100%; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: var(--s3) var(--s3) var(--s2) var(--s4); height: var(--header-h); }
+  h1 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -0.02em; }
+  .tools { display: flex; align-items: center; gap: 2px; }
+  .tools :global(.add) { background: var(--accent); color: var(--accent-fg); margin-left: var(--s1); }
+  .tools :global(.add:hover) { background: var(--accent); color: var(--accent-fg); filter: brightness(1.1); }
+  .filter { position: relative; padding: 0 var(--s3); }
+  .filter input { width: 100%; padding: 6px var(--s3) 6px 32px; background: var(--bg-sunken); border-color: transparent; border-radius: var(--radius); }
+  .filter input:hover { border-color: var(--border-strong); }
+  .mag { position: absolute; left: var(--s5); top: 50%; transform: translateY(-50%); color: var(--fg-muted); display: inline-flex; pointer-events: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: var(--s1); padding: var(--s2) var(--s3) var(--s2); }
+  .chip { display: inline-flex; align-items: center; gap: var(--s1); padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border-strong); font-size: 12px; font-weight: 500; color: var(--fg-muted); transition: background 0.12s, color 0.12s; }
+  .chip:hover { background: var(--bg-hover); color: var(--fg); }
+  .chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .chip .n { font-size: 11px; opacity: 0.85; }
+  .list { flex: 1; overflow-y: auto; padding: 0 var(--s2) var(--s3); }
+  .head { display: flex; align-items: center; gap: var(--s1); width: 100%; padding: var(--s3) var(--s2) var(--s1); font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-muted); }
+  .chev { display: inline-flex; transition: transform 0.12s; }
+  .chev.open { transform: rotate(90deg); }
+  .count { margin-left: auto; font-weight: 400; }
+  .group { padding: var(--s2) var(--s2) 2px var(--s6); font-size: 11px; color: var(--fg-muted); font-weight: 600; }
+  .rowwrap { position: relative; }
+  .rowdots { position: absolute; right: 6px; top: 6px; opacity: 0; background: var(--bg-side); transition: opacity 0.1s; }
+  .rowwrap:hover .rowdots, .rowdots:focus-visible { opacity: 1; }
+  .rowwrap:hover .time { visibility: hidden; }
+  .rowwrap:hover .rowdots { background: var(--bg-hover); }
+  .room { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: var(--row-h); padding: var(--s1) var(--s2); border-radius: var(--radius); transition: background 0.1s; }
+  .room:hover { background: var(--bg-hover); }
+  .room.selected { background: var(--bg-active); }
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .line1, .line2 { display: flex; align-items: center; gap: var(--s1); min-width: 0; }
+  .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .room.unread .title { font-weight: 700; }
+  .prev { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--fg-muted); }
+  .room.muted .title { color: var(--fg-muted); }
+  .flag { color: var(--fg-muted); display: inline-flex; }
+  .flag.draft { color: var(--accent); }
+  .time { font-size: 11px; color: var(--fg-muted); flex: none; }
+  .badge { min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--accent-fg); font-size: 11px; font-weight: 700; text-align: center; line-height: 18px; flex: none; }
+  .badge.dot { min-width: 8px; width: 8px; height: 8px; padding: 0; background: var(--fg-muted); line-height: 8px; }
+  .at { width: 18px; height: 18px; border-radius: 50%; background: var(--warn); color: var(--warn-fg); font-size: 11px; font-weight: 700; text-align: center; line-height: 18px; flex: none; }
+  .tflag { display: inline-flex; color: var(--accent); flex: none; }
+  .empty { padding: var(--s3); }
+</style>

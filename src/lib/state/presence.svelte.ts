@@ -1,0 +1,144 @@
+import { api, isTauri } from "../api";
+import { getSdk } from "../bridge/sdk";
+import { availabilityOf, createLivePresence, createMockPresenceSdk, LONG_TTL_S, setMyStatus, type Availability, type LivePresence } from "../bridge/presence";
+import { errText } from "../util";
+import { app, notify } from "./core.svelte";
+import { visibleRooms } from "./sections.svelte";
+
+// ---------- presence ----------
+
+let presenceTimer: ReturnType<typeof setInterval> | undefined;
+let live: LivePresence | null = null;
+let mock: ReturnType<typeof createMockPresenceSdk> | null = null;
+let mockTimer: ReturnType<typeof setInterval> | undefined;
+let expiryTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Presence of a person, or null when unknown. */
+export function statusOf(id: string | null | undefined): string | null {
+  return (id && app.presence[id]) || null;
+}
+
+export function setPresence(list: { id: string; status: string | null }[]) {
+  for (const p of list) {
+    if (app.presence[p.id] !== p.status) app.presence[p.id] = p.status;
+    if (p.id === app.me?.id && !pending) adoptOwn(p.status);
+  }
+}
+
+// ---------- my availability ----------
+
+/** My availability. `until` is a time in ms, or null when it has no end. */
+export const mine = $state<{ mode: Availability; until: number | null }>({ mode: "active", until: null });
+let pending = false;
+
+/** True while I am on Do not disturb. Notification code asks this before it shows a notification. */
+export function dndActive(): boolean {
+  return mine.mode === "dnd";
+}
+
+function adoptOwn(status: string | null) {
+  // A change from another Webex client. Its end time is unknown here.
+  const mode = availabilityOf(status);
+  if (mode === mine.mode) return;
+  mine.mode = mode;
+  mine.until = null;
+  clearTimeout(expiryTimer);
+}
+
+function endOfToday(): number {
+  const d = new Date();
+  d.setHours(23, 59, 0, 0);
+  return d.getTime();
+}
+
+export type Duration = { minutes: number } | "today" | "forever";
+
+function ttlSeconds(d: Duration): number {
+  if (d === "forever") return LONG_TTL_S;
+  const ms = d === "today" ? Math.max(60_000, endOfToday() - Date.now()) : d.minutes * 60_000;
+  return Math.max(60, Math.round(ms / 1000));
+}
+
+/** Sets my availability. Available has no duration. Without the bridge the choice stays in rustex. */
+export async function setAvailability(mode: Availability, duration: Duration = "forever") {
+  const me = app.me;
+  if (!me) return;
+  const before = { mode: mine.mode, until: mine.until };
+  const ttl = mode === "active" ? undefined : ttlSeconds(duration);
+  pending = true;
+  applyOwn(mode, ttl ? Date.now() + ttl * 1000 : null);
+  try {
+    if (app.settings.bridge !== false) {
+      const sdk = isTauri ? await getSdk(await api.accessToken()) : demoSdk();
+      if (!(await setMyStatus(sdk, mode, ttl))) throw new Error("Webex did not accept the status.");
+    }
+  } catch (e) {
+    applyOwn(before.mode, before.until);
+    notify("Could not change your status. " + errText(e));
+  } finally {
+    pending = false;
+  }
+}
+
+function applyOwn(mode: Availability, until: number | null) {
+  mine.mode = mode;
+  mine.until = until;
+  const me = app.me;
+  if (me) app.presence[me.id] = mode === "dnd" ? "DoNotDisturb" : mode === "away" ? "inactive" : "active";
+  clearTimeout(expiryTimer);
+  // Webex ends the status on its own. rustex follows at the same time.
+  if (until) expiryTimer = setTimeout(() => applyOwn("active", null), Math.min(Math.max(0, until - Date.now()), 2_000_000_000));
+}
+
+// ---------- live updates ----------
+
+function demoSdk() {
+  mock ??= createMockPresenceSdk();
+  return mock;
+}
+
+/** One batched call for the people of the direct rooms that the room list shows. */
+export async function refreshPresence() {
+  const ids = [...new Set(visibleRooms().filter((r) => r.isDirect && r.personId).map((r) => r.personId!))];
+  if (ids.length === 0) return;
+  try { setPresence(await api.peopleStatus(ids)); } catch { /* presence is optional */ }
+  if (live && app.me) await live.track([app.me.id, ...ids]);
+}
+
+const DEMO_STATES = ["active", "inactive", "dnd", "meeting", "call", "ooo"];
+
+function startLive() {
+  if (app.settings.bridge === false) return;
+  live = createLivePresence({
+    getSdk: async () => (isTauri ? getSdk(await api.accessToken()) : demoSdk()),
+    onUpdate: (list) => setPresence(list),
+  });
+  if (!isTauri) {
+    // Demo mode. A change of one contact every few seconds shows live updates.
+    mockTimer = setInterval(() => {
+      const ids = Object.keys(app.presence).filter((id) => id !== app.me?.id && app.presence[id]);
+      if (!mock || ids.length === 0) return;
+      mock.emit(ids[Math.floor(Math.random() * ids.length)], DEMO_STATES[Math.floor(Math.random() * DEMO_STATES.length)]);
+    }, 8_000);
+  }
+}
+
+export function startPresence() {
+  stopPresence();
+  startLive();
+  void refreshPresence();
+  presenceTimer = setInterval(() => { if (app.phase === "ready" && !document.hidden) void refreshPresence(); }, 60_000);
+}
+
+export function stopPresence() {
+  clearInterval(presenceTimer);
+  presenceTimer = undefined;
+  clearInterval(mockTimer);
+  mockTimer = undefined;
+  clearTimeout(expiryTimer);
+  live?.stop();
+  live = null;
+  mock = null;
+  mine.mode = "active";
+  mine.until = null;
+}

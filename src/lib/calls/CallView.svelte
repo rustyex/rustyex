@@ -1,0 +1,335 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import { call, closeError, leaveCall, retryCall, retryCamera, setMinimized, switchDevice, toggleAudio, toggleShare, toggleVideo } from "./service.svelte";
+  import { isTauri } from "../api";
+  import { app } from "../state.svelte";
+  import { splitDevices, type DeviceLists } from "./devices";
+  import PreJoin from "./PreJoin.svelte";
+  import { openInBrowser } from "./entry";
+  import { formatDuration } from "./media";
+  import VideoTile from "./VideoTile.svelte";
+  import { galleryCols, hostHub, pickMain, type CallLayout } from "./model";
+  import Avatar from "../Avatar.svelte";
+  import Icon from "../Icon.svelte";
+
+  let now = $state(Date.now());
+  let host = $state(hostHub.state);
+  let layout = $state<CallLayout>("gallery");
+  let lobbyOpen = $state(false);
+  let admitting = $state(false);
+  onMount(() => {
+    const t = setInterval(() => (now = Date.now()), 1000);
+    host = hostHub.state;
+    const off = hostHub.subscribe(() => { host = hostHub.state; });
+    return () => { clearInterval(t); off(); };
+  });
+
+  async function admit(ids: string[]) {
+    admitting = true;
+    try { await hostHub.controls?.admit(ids); }
+    catch { call.error = { code: "other", message: "Could not let the people in. Try again or use the participants list of the meeting window in the browser." }; call.errorFatal = false; }
+    finally { admitting = false; }
+  }
+
+  async function chooseLayout(next: CallLayout) {
+    layout = next;
+    try { await hostHub.controls?.setLayout(next); } catch { /* the picture stays as it is */ }
+  }
+
+  // Device menu next to the mute and camera buttons.
+  let menu: "mic" | "camera" | null = $state(null);
+  let devices: DeviceLists = $state({ mics: [], cameras: [], speakers: [] });
+
+  async function openMenu(kind: "mic" | "camera") {
+    if (menu === kind) { menu = null; return; }
+    menu = kind;
+    try {
+      if (!isTauri) devices = splitDevices((await import("./mock")).fakeDevices());
+      else devices = splitDevices(await navigator.mediaDevices.enumerateDevices());
+    } catch { devices = { mics: [], cameras: [], speakers: [] }; }
+  }
+
+  async function pick(kind: "mic" | "camera" | "speaker", id: string | null) {
+    menu = null;
+    await switchDevice(kind, id);
+  }
+
+  const savedId = (kind: "mic" | "camera" | "speaker") =>
+    (kind === "mic" ? app.settings.micDeviceId : kind === "camera" ? app.settings.cameraDeviceId : app.settings.speakerDeviceId) ?? "";
+
+  const cameraNotSent = $derived(call.cameraFailed && !call.videoOn && call.status !== "error");
+
+  let showPeople = $state(typeof window !== "undefined" && window.innerWidth >= 1000);
+
+  const duration = $derived(call.startedAt ? formatDuration((now - call.startedAt) / 1000) : null);
+  const statusText = $derived(
+    call.status === "connecting" ? "Connecting..."
+    : call.status === "waiting" ? (call.direct ? "Ringing..." : "Waiting for others to join")
+    : call.status === "lobby" ? "Waiting in the lobby. The host lets you in."
+    : call.status === "ending" ? "Leaving..."
+    : "",
+  );
+  const tiles = $derived(call.remoteTiles.filter((t) => t.stream || t.name));
+  const hasShare = $derived(!!call.remoteShare);
+  const selfName = $derived(call.participants.find((p) => p.self)?.name ?? "You");
+  const fatal = $derived(call.status === "error" && call.error);
+  const retryable = $derived(!!call.error && ["no-device", "device-busy", "denied", "init", "join", "other"].includes(call.error.code));
+  const MAX_GALLERY = 9;
+  const shown = $derived(tiles.slice(0, MAX_GALLERY));
+  const cols = $derived(galleryCols(shown.length));
+  // The speaker layout shows the speaker large and the others in a strip. One tile needs no strip.
+  const speakerMode = $derived(layout === "speaker" && tiles.length > 1 && !hasShare);
+  const mainTile = $derived(speakerMode ? pickMain(tiles) : null);
+  const stripTiles = $derived(speakerMode ? tiles.filter((t) => t.id !== mainTile?.id) : []);
+  const showLayoutToggle = $derived(host.galleryAvailable || tiles.length > 1);
+  const lobbyCount = $derived(host.host ? host.lobby.length : 0);
+</script>
+
+<svelte:window onkeydown={(e) => { if (e.key === "Escape") menu = null; }} />
+
+{#if call.prejoin}
+  <PreJoin />
+{:else}
+<section class="call" aria-label="Call">
+  <header>
+    <div class="ttl">
+      <h1>{call.title}</h1>
+      <span class="sub muted">
+        {#if duration && call.status !== "error"}<span class="time" aria-label="Call duration">{duration}</span>{/if}
+        {#if statusText}{duration ? " · " : ""}{statusText}{/if}
+      </span>
+    </div>
+    <div class="hbtns">
+      {#if showLayoutToggle && !fatal}
+        <div class="seg" role="group" aria-label="Video layout">
+          <button aria-pressed={layout === "speaker"} onclick={() => chooseLayout("speaker")} title="Speaker view"><Icon name="video" size={14} /> Speaker</button>
+          <button aria-pressed={layout === "gallery"} onclick={() => chooseLayout("gallery")} title="Gallery view"><Icon name="users" size={14} /> Gallery</button>
+        </div>
+      {/if}
+      <button class="icon-btn" aria-pressed={showPeople} onclick={() => (showPeople = !showPeople)} aria-label="Participants" title="Participants">
+        <Icon name="users" size={18} />
+        {#if call.participants.length}<span class="count">{call.participants.length}</span>{/if}
+      </button>
+      <button class="icon-btn" onclick={() => setMinimized(true)} aria-label="Minimize the call" title="Minimize the call"><Icon name="minimize" size={18} /></button>
+    </div>
+  </header>
+
+  <div class="body">
+    <div class="stage">
+      {#if cameraNotSent}
+        <div class="banner" role="alert">
+          <span class="msg"><strong>Your camera is not sent.</strong> {call.error?.message ?? "The other people cannot see you."}</span>
+          <button class="btn small" onclick={retryCamera}>Retry</button>
+          {#if call.fallbackUrl}
+            <button class="btn small" onclick={() => openInBrowser(call.fallbackUrl)}><Icon name="external" size={13} /> Open in browser</button>
+          {/if}
+          <button class="icon-btn sm" onclick={() => { call.cameraFailed = false; closeError(); }} aria-label="Dismiss"><Icon name="close" size={14} /></button>
+        </div>
+      {:else if call.error && !fatal}
+        <div class="banner" role="alert">
+          <span class="msg">{call.error.message}</span>
+          {#if call.fallbackUrl && ["share-unavailable", "unsupported", "no-media-api"].includes(call.error.code)}
+            <button class="btn small" onclick={() => openInBrowser(call.fallbackUrl)}><Icon name="external" size={13} /> Open in browser</button>
+          {/if}
+          <button class="icon-btn sm" onclick={closeError} aria-label="Dismiss"><Icon name="close" size={14} /></button>
+        </div>
+      {/if}
+
+      {#if lobbyCount && !fatal}
+        <div class="lobby" role="status" aria-live="polite">
+          <div class="lrow">
+            <Icon name="users" size={16} />
+            <span class="lmsg"><strong>{lobbyCount === 1 ? "1 person is" : lobbyCount + " people are"} waiting</strong>{lobbyCount === 1 ? " " + host.lobby[0].name : ""}</span>
+            {#if lobbyCount > 1}
+              <button class="btn small ghost" aria-expanded={lobbyOpen} onclick={() => (lobbyOpen = !lobbyOpen)}>{lobbyOpen ? "Hide" : "Show"}</button>
+            {/if}
+            <button class="btn small primary" disabled={admitting} onclick={() => admit(host.lobby.map((l) => l.id))}>{lobbyCount === 1 ? "Admit" : "Admit all"}</button>
+          </div>
+          {#if lobbyOpen && lobbyCount > 1}
+            <ul class="llist">
+              {#each host.lobby as l (l.id)}
+                <li><Avatar name={l.name} id={l.id} size={24} /><span class="n">{l.name}</span><button class="btn small" disabled={admitting} onclick={() => admit([l.id])}>Admit</button></li>
+              {/each}
+            </ul>
+          {/if}
+        </div>
+      {/if}
+
+      {#if fatal && call.error}
+        <div class="fatal" role="alert">
+          <div class="card">
+            <h2>The call could not start</h2>
+            <p>{call.error.message}</p>
+            {#if call.error.detail}
+              <details><summary class="muted">Details</summary><pre>{call.error.detail}</pre></details>
+            {/if}
+            <div class="row">
+              {#if retryable}<button class="btn primary" onclick={retryCall}>Try again</button>{/if}
+              {#if call.fallbackUrl}<button class="btn" onclick={() => openInBrowser(call.fallbackUrl)}><Icon name="external" size={14} /> Open in browser</button>{/if}
+              <button class="btn ghost" onclick={closeError}>Close</button>
+            </div>
+          </div>
+        </div>
+      {:else}
+        <div class="media" class:share={hasShare || speakerMode}>
+          {#if hasShare}
+            <div class="main"><VideoTile stream={call.remoteShare} name="" label={(call.sharerName ?? "Someone") + " is sharing"} fit="contain" /></div>
+          {/if}
+          {#if mainTile}
+            <div class="main"><VideoTile stream={mainTile.stream} name={mainTile.name} speaking={mainTile.speaking} videoOff={mainTile.videoMuted} /></div>
+          {/if}
+          <div class="grid" class:strip={speakerMode} style:--cols={hasShare || speakerMode ? 1 : cols}>
+            {#each speakerMode ? stripTiles : hasShare ? tiles : shown as t (t.id)}
+              <VideoTile stream={t.stream} name={t.name} speaking={t.speaking} videoOff={t.videoMuted} />
+            {:else}
+              <div class="wait">
+                <Avatar name={call.title} size={88} />
+                <p class="who">{call.title}</p>
+                <p class="muted">{statusText || "In the call"}</p>
+              </div>
+            {/each}
+          </div>
+          <div class="self" aria-label="Your video">
+            <VideoTile stream={call.localStream} name={selfName} muted={call.audioMuted} videoOff={!call.videoOn} mirror id="me" label="You" />
+          </div>
+          {#if call.sharing}
+            <div class="sharing"><Icon name="screen" size={14} /> You are sharing your screen</div>
+          {/if}
+        </div>
+      {/if}
+    </div>
+
+    {#if showPeople && !fatal}
+      <aside class="people" aria-label="Participants">
+        <h2>Participants <span class="muted">{call.participants.length}</span></h2>
+        <ul>
+          {#each call.participants as p (p.id)}
+            <li class:speaking={p.speaking}>
+              <Avatar name={p.name} id={p.id} size={28} />
+              <span class="n">{p.name}{#if p.host}<small class="host muted">Host</small>{/if}</span>
+              <span class="st" class:off={p.audioMuted} title={p.audioMuted ? "Muted" : "Unmuted"}><Icon name={p.audioMuted ? "mic-off" : "mic"} size={15} /></span>
+              <span class="st" class:off={p.videoMuted} title={p.videoMuted ? "Video off" : "Video on"}><Icon name={p.videoMuted ? "video-off" : "video"} size={15} /></span>
+            </li>
+          {:else}
+            <li class="muted none">Nobody has joined yet.</li>
+          {/each}
+        </ul>
+      </aside>
+    {/if}
+  </div>
+
+  <footer>
+    {#if menu}
+      <div class="devmenu" role="menu" aria-label="Devices">
+        {#if menu === "mic"}
+          <div class="sec">Microphone</div>
+          <button role="menuitemradio" aria-checked={savedId("mic") === ""} onclick={() => pick("mic", null)}>System default</button>
+          {#each devices.mics as d (d.deviceId)}<button role="menuitemradio" aria-checked={savedId("mic") === d.deviceId} onclick={() => pick("mic", d.deviceId)}>{d.label}</button>{/each}
+          <div class="sec">Speaker</div>
+          <button role="menuitemradio" aria-checked={savedId("speaker") === ""} onclick={() => pick("speaker", null)}>System default</button>
+          {#each devices.speakers as d (d.deviceId)}<button role="menuitemradio" aria-checked={savedId("speaker") === d.deviceId} onclick={() => pick("speaker", d.deviceId)}>{d.label}</button>{/each}
+        {:else}
+          <div class="sec">Camera</div>
+          <button role="menuitemradio" aria-checked={savedId("camera") === ""} onclick={() => pick("camera", null)}>System default</button>
+          {#each devices.cameras as d (d.deviceId)}<button role="menuitemradio" aria-checked={savedId("camera") === d.deviceId} onclick={() => pick("camera", d.deviceId)}>{d.label}</button>{/each}
+        {/if}
+      </div>
+    {/if}
+    <div class="grp">
+      <button class="ctl" class:off={call.audioMuted} onclick={toggleAudio} disabled={call.status === "error" || call.status === "connecting"} aria-pressed={call.audioMuted} aria-label={call.audioMuted ? "Unmute" : "Mute"} title={call.audioMuted ? "Unmute" : "Mute"}>
+        <Icon name={call.audioMuted ? "mic-off" : "mic"} size={20} />
+      </button>
+      <button class="chev" onclick={() => openMenu("mic")} aria-haspopup="menu" aria-expanded={menu === "mic"} aria-label="Microphone and speaker" title="Microphone and speaker"><Icon name="chevron-down" size={12} /></button>
+    </div>
+    <div class="grp">
+      <button class="ctl" class:off={!call.videoOn} onclick={toggleVideo} disabled={call.status === "error" || call.status === "connecting"} aria-pressed={!call.videoOn} aria-label={call.videoOn ? "Stop video" : "Start video"} title={call.videoOn ? "Stop video" : "Start video"}>
+        <Icon name={call.videoOn ? "video" : "video-off"} size={20} />
+      </button>
+      <button class="chev" onclick={() => openMenu("camera")} aria-haspopup="menu" aria-expanded={menu === "camera"} aria-label="Camera" title="Camera"><Icon name="chevron-down" size={12} /></button>
+    </div>
+    <button class="ctl" class:on={call.sharing} onclick={toggleShare} disabled={call.status === "error" || call.status === "connecting" || call.status === "lobby"} aria-pressed={call.sharing} aria-label={call.sharing ? "Stop sharing" : "Share your screen"} title={call.sharing ? "Stop sharing" : "Share your screen"}>
+      <Icon name="screen" size={20} />
+    </button>
+    <button class="ctl leave" onclick={() => (call.status === "error" ? closeError() : leaveCall())} aria-label="Leave the call" title="Leave the call">
+      <Icon name="hangup" size={22} />
+    </button>
+  </footer>
+</section>
+{/if}
+
+<style>
+  .call { container-type: inline-size; position: relative; display: flex; flex-direction: column; min-width: 0; height: 100%; background: var(--bg-sunken); color: var(--fg); }
+  header { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); height: var(--header-h); padding: 0 var(--s3) 0 var(--s5); border-bottom: 1px solid var(--border); background: var(--bg); flex: none; }
+  .ttl { min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+  h1 { margin: 0; font-size: 15px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sub { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .time { font-variant-numeric: tabular-nums; color: var(--fg); font-weight: 600; }
+  .hbtns { display: flex; gap: var(--s1); flex: none; }
+  .hbtns .icon-btn { position: relative; }
+  .count { position: absolute; top: 0; right: 0; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; background: var(--accent); color: var(--accent-fg); font-size: 10px; font-weight: 700; display: grid; place-items: center; }
+  .body { flex: 1; min-height: 0; display: flex; }
+  .stage { position: relative; flex: 1; min-width: 0; padding: var(--s3); display: flex; }
+  .media { position: relative; flex: 1; min-height: 0; display: flex; gap: var(--s2); }
+  .media.share { flex-direction: row; }
+  .main { flex: 1 1 70%; min-width: 0; display: flex; }
+  .main :global(.tile) { flex: 1; }
+  .grid { flex: 1 1 100%; min-width: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: var(--s2); }
+  .media.share .grid, .grid.strip { flex: 0 0 200px; grid-template-columns: 1fr; grid-auto-rows: 120px; align-content: start; overflow-y: auto; }
+  .wait { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s2); border-radius: var(--radius-lg); background: linear-gradient(160deg, #20242c, #12151a); color: #fff; }
+  .wait .who { margin: var(--s2) 0 0; font-size: 18px; font-weight: 650; }
+  .wait p { margin: 0; }
+  .wait .muted { color: #aeb5c2; }
+  .self { position: absolute; right: var(--s3); bottom: var(--s3); width: clamp(120px, 18%, 220px); aspect-ratio: 4 / 3; z-index: 2; box-shadow: var(--shadow); border-radius: var(--radius-lg); display: flex; }
+  .self :global(.tile) { flex: 1; border-color: rgba(255, 255, 255, 0.25); }
+  .sharing { position: absolute; left: 50%; top: var(--s2); transform: translateX(-50%); z-index: 3; display: inline-flex; align-items: center; gap: var(--s2); padding: var(--s1) var(--s3); border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-size: 12px; font-weight: 650; }
+  .banner { position: absolute; top: var(--s3); left: var(--s3); right: var(--s3); z-index: 5; display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); border: 1px solid var(--border-strong); border-left: 3px solid var(--warn); border-radius: var(--radius); background: var(--bg-elev); box-shadow: var(--shadow); }
+  .banner .msg { flex: 1; min-width: 0; }
+  .fatal { flex: 1; display: grid; place-items: center; }
+  .card { max-width: 460px; padding: var(--s6); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-elev); box-shadow: var(--shadow); }
+  .card h2 { margin: 0 0 var(--s2); font-size: 16px; }
+  .card p { margin: 0 0 var(--s3); }
+  .card pre { margin: var(--s2) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; color: var(--fg-muted); }
+  .card details { margin-bottom: var(--s3); }
+  .row { display: flex; flex-wrap: wrap; gap: var(--s2); }
+  .people { width: 280px; flex: none; display: flex; flex-direction: column; border-left: 1px solid var(--border); background: var(--bg); }
+  .people h2 { margin: 0; padding: var(--s3) var(--s4); font-size: 13px; font-weight: 650; border-bottom: 1px solid var(--border); }
+  .people ul { list-style: none; margin: 0; padding: var(--s2); overflow-y: auto; }
+  .people li { display: flex; align-items: center; gap: var(--s2); padding: var(--s2); border-radius: var(--radius); }
+  .people li.speaking { background: var(--accent-soft); }
+  .people .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .host { margin-left: var(--s2); font-size: 11px; }
+  .people .none { padding: var(--s3); }
+  .st { color: var(--fg-muted); display: inline-flex; }
+  .st.off { color: var(--danger); }
+  footer { display: flex; justify-content: center; align-items: center; gap: var(--s3); padding: var(--s3); background: var(--bg); border-top: 1px solid var(--border); flex: none; }
+  .ctl { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--border-strong); background: var(--bg-elev); color: var(--fg); transition: background 0.12s, transform 0.08s; }
+  .ctl:hover:not(:disabled) { background: var(--bg-hover); }
+  .ctl:active:not(:disabled) { transform: scale(0.95); }
+  .ctl:disabled { opacity: 0.45; cursor: default; }
+  .ctl.off { background: var(--danger); border-color: var(--danger); color: var(--danger-fg); }
+  .ctl.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .ctl.leave { width: 64px; border-radius: 24px; background: var(--danger); border-color: var(--danger); color: var(--danger-fg); }
+  .ctl.leave:hover { filter: brightness(1.1); background: var(--danger); }
+  footer { position: relative; }
+  .grp { position: relative; display: inline-flex; align-items: center; }
+  .chev { position: absolute; right: -6px; bottom: -2px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--border-strong); background: var(--bg-elev); color: var(--fg); }
+  .chev:hover { background: var(--bg-hover); }
+  .devmenu { position: absolute; bottom: calc(100% + var(--s2)); left: 50%; transform: translateX(-50%); z-index: 20; min-width: 260px; max-width: min(380px, 90%); padding: var(--s1); display: flex; flex-direction: column; background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+  .devmenu .sec { padding: var(--s2) var(--s3) var(--s1); font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.04em; color: var(--fg-muted); }
+  .devmenu button { text-align: left; padding: var(--s2) var(--s3); border-radius: var(--radius-sm); color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .devmenu button:hover { background: var(--bg-hover); }
+  .devmenu button[aria-checked="true"] { font-weight: 650; color: var(--accent); }
+  .seg { display: inline-flex; padding: 2px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-sunken); }
+  .seg button { display: inline-flex; align-items: center; gap: var(--s1); padding: 3px var(--s2); border-radius: var(--radius-sm); font-size: 12px; font-weight: 600; color: var(--fg-muted); }
+  .seg button:hover { color: var(--fg); }
+  .seg button[aria-pressed="true"] { background: var(--bg-elev); color: var(--fg); box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.12)); }
+  .hbtns { align-items: center; }
+  .stage { flex-direction: column; gap: var(--s2); }
+  .lobby { flex: none; z-index: 4; display: flex; flex-direction: column; gap: var(--s2); padding: var(--s2) var(--s3); border: 1px solid var(--border-strong); border-left: 3px solid var(--accent); border-radius: var(--radius); background: var(--bg-elev); box-shadow: var(--shadow); }
+  .lrow { display: flex; align-items: center; gap: var(--s2); }
+  .lmsg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .llist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s1); max-height: 160px; overflow-y: auto; }
+  .llist li { display: flex; align-items: center; gap: var(--s2); }
+  .llist .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @container (max-width: 700px) { .people { display: none; } }
+</style>

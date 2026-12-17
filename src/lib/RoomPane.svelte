@@ -1,0 +1,142 @@
+<script lang="ts">
+  import { app, closeThread, loadOlder, openThread, loadMembers, statusOf, type Tab } from "./state.svelte";
+  import { callPerson, joinSpaceMeeting, shareContent } from "./calls/entry";
+  import { scheduleForRoom } from "./state/meetings.svelte";
+  import Dropdown, { type MenuItem } from "./Dropdown.svelte";
+  import { call } from "./calls/service.svelte";
+  import type { RoomView } from "./types";
+  import type { IconName } from "./Icon.svelte";
+  import Avatar from "./Avatar.svelte";
+  import Icon from "./Icon.svelte";
+  import MessageList from "./MessageList.svelte";
+  import Composer from "./Composer.svelte";
+  import PeopleTab from "./PeopleTab.svelte";
+  import FilesTab from "./FilesTab.svelte";
+
+  let { room }: { room: RoomView } = $props();
+  let composer = $state<Composer>();
+  export function focusComposer() { composer?.focus(); }
+
+  const messages = $derived(app.messages[room.id] ?? []);
+  const tabs: { id: Tab; label: string; icon: IconName }[] = [
+    { id: "messages", label: "Messages", icon: "chat" },
+    { id: "people", label: "People", icon: "users" },
+    { id: "files", label: "Files", icon: "file" },
+  ];
+  const inCall = $derived(call.status !== "idle");
+  const meetItems = $derived<MenuItem[]>([
+    { label: "Share content", icon: "screen", disabled: inCall, run: () => void shareContent(room) },
+    { label: "Schedule a meeting", icon: "calendar", run: () => void scheduleForRoom(room) },
+  ]);
+  const subtitle = $derived([room.teamName, room.description].filter(Boolean).join(" · "));
+
+  /** Opens the space menu below the three-dot button. */
+  function openMenu(e: MouseEvent) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    app.personMenu = null;
+    app.menu = { roomId: room.id, x: r.right - 232, y: r.bottom + 4 };
+  }
+
+  function setTab(t: Tab) {
+    app.tab = t;
+    if (t !== "messages") closeThread();
+  }
+
+  let dragFiles = $state(false);
+  function dragover(e: DragEvent) {
+    if (app.tab !== "messages") return;
+    if ([...(e.dataTransfer?.types ?? [])].includes("Files")) { e.preventDefault(); dragFiles = true; }
+  }
+  function drop(e: DragEvent) {
+    dragFiles = false;
+    if (app.tab !== "messages" || !e.dataTransfer?.files.length) return;
+    e.preventDefault();
+    composer?.addFiles([...e.dataTransfer.files]);
+  }
+
+  // Load members once so that the mention popup and People tab show names quickly.
+  $effect(() => { void loadMembers(room.id); });
+</script>
+
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<section class="pane" aria-label="Conversation" ondragover={dragover} ondragleave={(e) => { if (e.currentTarget === e.target) dragFiles = false; }} ondrop={drop}>
+  <header>
+    <span class="av"><Avatar name={room.title} id={room.id} src={room.avatar} square={!room.isDirect} size={36} status={room.isDirect ? statusOf(room.personId) : null} /></span>
+    <div class="titles">
+      <h1>{room.title}</h1>
+      {#if subtitle}<span class="team muted" title={subtitle}>{subtitle}</span>{/if}
+    </div>
+    <div class="tabs" role="tablist" aria-label="Room sections">
+      {#each tabs as t (t.id)}
+        <button role="tab" class="tab" class:on={app.tab === t.id} aria-selected={app.tab === t.id} onclick={() => setTab(t.id)} title={t.label} aria-label={t.label}><span class="ti"><Icon name={t.icon} size={16} /></span><span class="lbl">{t.label}</span></button>
+      {/each}
+    </div>
+    <div class="right">
+      {#if room.isDirect}
+        <button class="btn" onclick={() => callPerson(room, false)} disabled={inCall} title="Audio call" aria-label="Audio call"><Icon name="phone" size={16} /><span class="ml">Audio call</span></button>
+      {/if}
+      <span class="split">
+        {#if room.isDirect}
+          <button class="btn meet" onclick={() => callPerson(room, true)} disabled={inCall} title="Video call" aria-label="Video call"><Icon name="video" size={16} /><span class="ml">Video call</span></button>
+        {:else}
+          <button class="btn meet" onclick={() => joinSpaceMeeting(room)} disabled={inCall} title="Join the meeting of this space in rustex" aria-label="Meet"><Icon name="video" size={16} /><span class="ml">Meet</span></button>
+        {/if}
+        <Dropdown items={meetItems} label="More meeting options" triggerClass="btn meet chev"><Icon name="chevron-down" size={14} /></Dropdown>
+      </span>
+      <button class="icon-btn" onclick={openMenu} aria-label="Space actions" title="Space actions" aria-haspopup="menu"><Icon name="more" /></button>
+    </div>
+  </header>
+
+  {#if app.tab === "messages"}
+    <MessageList
+      {messages}
+      scopeKey={room.id}
+      loading={app.loadingMessages}
+      loadingOlder={app.loadingOlder}
+      hasMore={!app.noMore[room.id] && messages.length > 0}
+      onLoadOlder={loadOlder}
+      onOpenThread={openThread}
+      showContext={app.settings.showThreadReplies}
+      unreadCount={room.unreadCount > room.threadUnread ? room.unreadCount - room.threadUnread : undefined}
+    />
+    <Composer bind:this={composer} roomId={room.id} placeholder="Message {room.title}" />
+    {#if dragFiles}<div class="drop" aria-hidden="true">Drop files to attach</div>{/if}
+  {:else if app.tab === "people"}
+    <PeopleTab {room} />
+  {:else}
+    <FilesTab {room} />
+  {/if}
+</section>
+
+<style>
+  .pane { container-type: inline-size; position: relative; display: flex; flex-direction: column; min-width: 0; height: 100%; }
+  header { display: flex; align-items: center; gap: var(--s3); padding: 0 var(--s3) 0 var(--pad); height: var(--header-h); border-bottom: 1px solid var(--border); flex: none; }
+  .titles { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 40px; line-height: 1.25; }
+  h1 { margin: 0; font-size: 15px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .team { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tabs { display: flex; align-self: stretch; gap: var(--s1); margin-left: var(--s2); flex: none; }
+  .tab { position: relative; padding: 0 var(--s3); color: var(--fg-muted); font-weight: 500; transition: color 0.12s; }
+  .tab:hover { color: var(--fg); }
+  .tab.on { color: var(--accent); }
+  .tab.on::after { content: ""; position: absolute; left: var(--s2); right: var(--s2); bottom: -1px; height: 2px; border-radius: 2px 2px 0 0; background: var(--accent); }
+  .right { display: flex; align-items: center; gap: var(--s2); flex: none; }
+  .meet { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .split { display: inline-flex; align-items: stretch; }
+  .split > :global(button.meet) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .split :global(.dd) { align-items: stretch; }
+  .split :global(.dd > button.chev) { height: auto; padding: 0 var(--s2); border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 1px solid color-mix(in srgb, var(--accent-fg) 35%, transparent); background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .meet:hover:not(:disabled) { background: var(--accent); filter: brightness(1.1); }
+  .drop { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 70%, var(--accent)); color: var(--accent); font-size: 18px; font-weight: 650; pointer-events: none; }
+  .ti { display: none; }
+  .tab { display: inline-flex; align-items: center; }
+  @container (max-width: 640px) { .ml { display: none; } .tabs { margin-left: 0; } .tab { padding: 0 var(--s2); } }
+  @container (max-width: 560px) { .av { display: none; } .lbl { display: none; } .ti { display: inline-flex; } .tab { padding: 0 var(--s3); } }
+  @container (max-width: 340px) {
+    .titles { display: none; }
+    header { padding: 0 var(--s2) 0 var(--s3); gap: var(--s2); }
+    .tabs { flex: none; }
+    .tab { padding: 0 var(--s2); }
+    .tab.on::after { left: var(--s1); right: var(--s1); }
+    .right { gap: var(--s1); }
+  }
+</style>

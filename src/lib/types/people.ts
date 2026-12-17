@@ -1,0 +1,21 @@
+// Types of the people area. Mirrors the Rust views in crates/rustex-core/src/view/. Change both together.
+
+/** status is the presence from the People API, for example active, inactive, DoNotDisturb, meeting, call, OutOfOffice, presenting. */
+export interface PersonView {
+  id: string; displayName: string; email: string | null; avatar: string | null; status: string | null;
+  /** Job title and department from the directory. Search results carry them when the directory has them. */
+  title?: string | null; department?: string | null;
+}
+
+export interface PhoneView { kind: string | null; value: string }
+
+/** Fields of the profile card. Only what GET /people/{id} returns. */
+export interface PersonProfile {
+  id: string; displayName: string; emails: string[]; phoneNumbers: PhoneView[];
+  title: string | null; department: string | null; status: string | null; lastActivity: string | null; avatar: string | null;
+}
+
+export interface PersonStatus { id: string; status: string | null }
+
+/** My personal meeting room. */
+export interface PersonalRoom { topic: string | null; link: string | null; sipAddress: string | null; meetingNumber: string | null; hostPin: string | null }

@@ -1,0 +1,13 @@
+{
+  "items": [
+    {
+      "id": "mem1",
+      "roomId": "room1",
+      "personId": "p1",
+      "personEmail": "john.andersen@example.com",
+      "personDisplayName": "John Andersen",
+      "isModerator": true,
+      "created": "2024-01-01T09:00:00.000Z"
+    }
+  ]
+}

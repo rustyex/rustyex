@@ -1,0 +1,138 @@
+// State of reactions and read receipts. The addons read it. It loads a space once, on first use.
+import { api, isTauri } from "../api";
+import { getSdk } from "../bridge/sdk";
+import { fetchReactions, fetchSeenBy, restIdToUuid, sendReaction, toggleList, watchActivity } from "../bridge/reactions";
+import type { MessageView, ReactionSummary, ReactionView, SeenView } from "../types";
+import { errText } from "../util";
+import { app, notify } from "./core.svelte";
+
+export const rx: { byRoom: Record<string, ReactionSummary[]>; seen: Record<string, SeenView[]> } = $state({ byRoom: {}, seen: {} });
+
+const started = new Set<string>();
+let stopWatch: (() => void) | null = null;
+/** Messages per space that the bridge reads from Webex at start. */
+const PULL_LIMIT = 40;
+
+/** True in demo mode, and in the app when the setting "Extended Webex features" is on. */
+export function reactionsAvailable(): boolean {
+  return !isTauri || (app.settings.bridge !== false && !!app.me);
+}
+
+async function sdk() {
+  return getSdk(await api.accessToken());
+}
+
+export async function reloadRoom(roomId: string) {
+  try {
+    const [reactions, seen] = await Promise.all([api.reactionsFor(roomId), api.seenByFor(roomId)]);
+    rx.byRoom[roomId] = reactions;
+    rx.seen[roomId] = seen;
+  } catch {
+    /* The cache read failed. The old data stays. */
+  }
+}
+
+/** Reads reactions and read receipts of a space from Webex and stores them in the core. */
+async function pullRoom(roomId: string) {
+  const me = app.me?.id;
+  if (!isTauri || !me || app.settings.bridge === false) return;
+  try {
+    const s = await sdk();
+    const ids = (app.messages[roomId] ?? []).filter((m) => !m.parentId).slice(-PULL_LIMIT).map((m) => m.id);
+    const rows = await fetchSeenBy(s, roomId, me);
+    if (rows) await api.storeSeenBy(roomId, rows);
+    let next = 0;
+    const worker = async () => {
+      while (next < ids.length) {
+        const id = ids[next++];
+        const list = await fetchReactions(s, roomId, id, me);
+        if (list) await api.storeReactions(id, list);
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    await reloadRoom(roomId);
+  } catch {
+    /* Without the bridge rustex shows what the cache holds. */
+  }
+}
+
+function startWatch() {
+  if (stopWatch || !isTauri) return;
+  void sdk().then((s) => {
+    if (stopWatch) return;
+    stopWatch = watchActivity(s, (n) => {
+      const room = app.rooms.find((r) => restIdToUuid(r.id) === n.roomUuid);
+      if (room && started.has(room.id)) void pullRoom(room.id);
+    });
+  }).catch(() => {});
+}
+
+/** Loads the reactions of a space once. Safe to call from every message. */
+export function ensureRoom(roomId: string) {
+  if (started.has(roomId) || !reactionsAvailable()) return;
+  started.add(roomId);
+  void reloadRoom(roomId).then(() => pullRoom(roomId));
+  startWatch();
+}
+
+/** Stops the Mercury listener. The next space load starts it again. */
+export function stopReactions() {
+  stopWatch?.();
+  stopWatch = null;
+  started.clear();
+}
+
+function listOf(messageId: string, roomId: string): ReactionView[] {
+  const out: ReactionView[] = [];
+  let n = 0;
+  for (const s of rx.byRoom[roomId] ?? []) {
+    if (s.messageId !== messageId) continue;
+    const named = s.personIds.length;
+    for (const id of s.personIds) out.push({ emoji: s.emoji, personId: id, created: Date.now() + n++ });
+    for (let i = named; i < s.count; i++) out.push({ emoji: s.emoji, personId: "unknown:" + i, created: Date.now() + n++ });
+  }
+  return out;
+}
+
+/** Reaction pills of one message. */
+export function reactionsOf(message: MessageView): ReactionSummary[] {
+  return (rx.byRoom[message.roomId] ?? []).filter((s) => s.messageId === message.id);
+}
+
+/** The id of the other person in a direct space. Webex wants it for reactions there. */
+function recipientOf(roomId: string): string | null {
+  const room = app.rooms.find((r) => r.id === roomId);
+  return room?.isDirect ? room.personId : null;
+}
+
+/** Adds my reaction to a message or removes it. The pill changes at once. A failure restores the old state. */
+export async function toggleReaction(message: MessageView, emoji: string) {
+  const me = app.me?.id;
+  if (!me || !reactionsAvailable()) return;
+  const roomId = message.roomId;
+  const before = listOf(message.id, roomId);
+  const add = !before.some((r) => r.emoji === emoji && r.personId === me);
+  const after = toggleList(before, emoji, me, Date.now());
+  const keep = (rx.byRoom[roomId] ?? []).filter((s) => s.messageId !== message.id);
+  const fold = (list: ReactionView[]): ReactionSummary[] => {
+    const out: ReactionSummary[] = [];
+    for (const r of list) {
+      const s = out.find((x) => x.emoji === r.emoji);
+      const named = !r.personId.startsWith("unknown:");
+      if (s) { s.count += 1; s.mine ||= r.personId === me; if (named) s.personIds.push(r.personId); }
+      else out.push({ messageId: message.id, emoji: r.emoji, count: 1, personIds: named ? [r.personId] : [], mine: r.personId === me });
+    }
+    return out;
+  };
+  rx.byRoom[roomId] = [...keep, ...fold(after)];
+  try {
+    if (isTauri) {
+      const ok = await sendReaction(await sdk(), roomId, message.id, emoji, add, me, recipientOf(roomId));
+      if (!ok) throw new Error("Webex did not accept the reaction.");
+    }
+    await api.storeReactions(message.id, after);
+  } catch (e) {
+    rx.byRoom[roomId] = [...keep, ...fold(before)];
+    notify("Could not change the reaction. " + errText(e));
+  }
+}

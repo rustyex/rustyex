@@ -1,0 +1,13 @@
+{
+  "items": [
+    {
+      "id": "room2",
+      "title": "Design review",
+      "type": "group",
+      "isLocked": false,
+      "lastActivity": "2024-05-01T10:00:00.000Z",
+      "creatorId": "Y2lzY29zcGFyazovL3VzL1BFT1BMRS9hYWFh",
+      "created": "2024-01-01T09:00:00.000Z"
+    }
+  ]
+}

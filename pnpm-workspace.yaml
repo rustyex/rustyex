@@ -1,0 +1,4 @@
+# Install scripts of the Webex SDK dependencies core-js and yarn stay off.
+allowBuilds:
+  core-js: false
+  yarn: false

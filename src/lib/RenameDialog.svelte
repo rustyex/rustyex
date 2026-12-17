@@ -1,0 +1,46 @@
+<script lang="ts">
+  import { app, saveSpace } from "./state.svelte";
+  import Modal from "./Modal.svelte";
+
+  const room = $derived(app.rooms.find((r) => r.id === (app.editRoomId ?? app.selectedId)));
+  let title = $state("");
+  let description = $state("");
+  let busy = $state(false);
+  $effect(() => {
+    if (app.dialog === "rename") { title = room?.title ?? ""; description = room?.description ?? ""; }
+  });
+
+  function close() { app.dialog = null; app.editRoomId = null; }
+
+  async function submit(e?: Event) {
+    e?.preventDefault();
+    const t = title.trim();
+    if (!room || !t || busy) return;
+    if (t === room.title && description.trim() === (room.description ?? "")) { close(); return; }
+    busy = true;
+    const ok = await saveSpace(room.id, t, description.trim());
+    busy = false;
+    if (ok) close();
+  }
+</script>
+
+{#if app.dialog === "rename" && room}
+  <Modal title="Edit name and description" width={420} onclose={close}>
+    <form id="rename-form" onsubmit={submit}>
+      <label for="rn-title">Space name</label>
+      <input id="rn-title" bind:value={title} maxlength="140" autocomplete="off" />
+      <label for="rn-desc">Description</label>
+      <textarea id="rn-desc" bind:value={description} rows="3" maxlength="1000" placeholder="What is this space for?"></textarea>
+    </form>
+    {#snippet footer()}
+      <button class="btn" onclick={close}>Cancel</button>
+      <button class="btn primary" type="submit" form="rename-form" disabled={!title.trim() || busy}>Save</button>
+    {/snippet}
+  </Modal>
+{/if}
+
+<style>
+  form { display: flex; flex-direction: column; gap: var(--s2); }
+  label { font-weight: 600; margin-top: var(--s1); }
+  textarea { resize: vertical; }
+</style>

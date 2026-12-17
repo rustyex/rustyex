@@ -1,0 +1,146 @@
+//! Tauri shell. Commands here are the contract with `src/lib/api.ts`.
+
+mod audio;
+mod commands;
+mod diag;
+mod notify;
+mod state;
+
+pub fn run() {
+    tracing_subscriber::fmt()
+        .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
+        .init();
+
+    tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_notification::init())
+        .manage(state::AppState::default())
+        .invoke_handler(tauri::generate_handler![
+            diag::ui_log,
+            audio::list_audio_devices,
+            audio::set_default_audio_device,
+            diag::system_clock,
+            diag::selftest_requested,
+            // begin session
+            commands::session::session_status,
+            commands::session::login_with_token,
+            commands::session::login_oauth,
+            commands::session::cancel_login,
+            commands::session::auth_status,
+            commands::session::logout,
+            commands::session::access_token,
+            commands::session::me,
+            // end session
+            // begin settings
+            commands::settings::get_settings,
+            commands::settings::save_settings,
+            // end settings
+            // begin sync
+            commands::sync::reconcile_room,
+            // end sync
+            // begin rooms
+            commands::rooms::rooms,
+            commands::rooms::set_room_prefs,
+            commands::rooms::members,
+            commands::rooms::create_space,
+            commands::rooms::rename_space,
+            commands::rooms::add_member,
+            commands::rooms::remove_member,
+            commands::rooms::leave_space,
+            commands::rooms::start_direct,
+            commands::rooms::update_space,
+            commands::rooms::delete_space,
+            commands::rooms::space_details,
+            commands::rooms::hide_direct,
+            commands::rooms::set_moderator,
+            commands::rooms::set_locked,
+            commands::prefs::room_prefs,
+            commands::prefs::mark_room_prefs_synced,
+            commands::prefs::set_dnd,
+            // end rooms
+            // begin messages
+            commands::messages::messages,
+            commands::messages::load_older,
+            commands::messages::thread,
+            commands::messages::threads,
+            commands::messages::mark_thread_read,
+            commands::messages::send_message,
+            commands::messages::send_file,
+            commands::messages::edit_message,
+            commands::messages::delete_message,
+            commands::messages::mentions,
+            // end messages
+            // begin people
+            commands::people::search_people,
+            commands::people::person_profile,
+            commands::people::people_status,
+            commands::people::personal_room,
+            // end people
+            // begin search
+            commands::search::search,
+            commands::search::search_files,
+            commands::search::index_status,
+            commands::search::set_backfill,
+            // end search
+            // begin read
+            commands::read::mark_read,
+            commands::read::mark_unread,
+            commands::read::set_server_read_marker,
+            commands::read::first_unread,
+            // end read
+            // begin files
+            commands::files::room_files,
+            commands::files::file_info,
+            commands::files::file_preview,
+            commands::files::download_file,
+            commands::files::open_external,
+            // end files
+            // begin meetings
+            commands::meetings::meetings,
+            commands::meetings::room_meeting_info,
+            commands::meetings::create_meeting,
+            commands::meetings::update_meeting,
+            commands::meetings::cancel_meeting,
+            commands::meetings::due_meeting_reminders,
+            // end meetings
+            // begin reactions
+            commands::reactions::store_reactions,
+            commands::reactions::store_seen_by,
+            commands::reactions::reactions_for,
+            commands::reactions::seen_by_for,
+            // end reactions
+            // begin saved
+            commands::saved::save_message,
+            commands::saved::unsave_message,
+            commands::saved::saved,
+            commands::saved::set_remote_flag,
+            commands::saved::fire_due_reminders,
+            // end saved
+            // begin outbox
+            commands::outbox::queue_message,
+            commands::outbox::outbox,
+            commands::outbox::cancel_outbox,
+            commands::outbox::send_outbox_now,
+            // end outbox
+            // begin drafts
+            commands::drafts::save_draft,
+            commands::drafts::drafts,
+            // end drafts
+            // begin forward
+            commands::forward::forward_message,
+            // end forward
+            // begin cards
+            commands::cards::message_cards,
+            commands::cards::submit_card,
+            // end cards
+            // begin recordings
+            commands::recordings::recordings,
+            commands::recordings::recording_play,
+            commands::recordings::recording_download,
+            // end recordings
+            // begin teams
+            // end teams
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running rustex");
+}

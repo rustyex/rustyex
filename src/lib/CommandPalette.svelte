@@ -1,0 +1,123 @@
+<script lang="ts">
+  import { tick, untrack } from "svelte";
+  import { actions, app, selectRoom } from "./state.svelte";
+  import { messagePerson, refFromPerson } from "./personActions";
+  import { createPeopleSearch, PEOPLE_EMPTY_TEXT, PEOPLE_MIN_CHARS } from "./peopleSearch.svelte";
+  import type { PersonView } from "./types";
+  import PersonResult from "./PersonResult.svelte";
+
+  interface Item { id: string; title: string; hint?: string; kind: "Action" | "Room"; run: () => void }
+
+  let query = $state("");
+  let active = $state(0);
+  let input = $state<HTMLInputElement>();
+  const dir = createPeopleSearch();
+
+  function score(title: string, q: string): number {
+    const t = title.toLowerCase();
+    if (!q) return 1;
+    const idx = t.indexOf(q);
+    if (idx >= 0) return 100 - idx;
+    // simple subsequence match
+    let i = 0;
+    for (const ch of t) if (ch === q[i]) i++;
+    return i === q.length ? 1 : 0;
+  }
+
+  const items = $derived.by(() => {
+    const q = query.trim().toLowerCase();
+    const all: Item[] = [
+      ...actions().map((a): Item => ({ ...a, kind: "Action" })),
+      ...app.rooms.map((r): Item => ({
+        id: "room-" + r.id, title: r.title, kind: "Room",
+        hint: r.unreadCount > 0 ? r.unreadCount + " unread" : r.teamName ?? (r.isDirect ? "Direct" : ""),
+        run: () => void selectRoom(r.id),
+      })),
+    ];
+    return all
+      .map((it) => ({ it, s: score(it.title, q) }))
+      .filter((x) => x.s > 0)
+      .sort((a, b) => b.s - a.s)
+      .map((x) => x.it)
+      .slice(0, 50);
+  });
+
+  // People come after rooms and actions. Keyboard navigation covers both lists.
+  const people = $derived<PersonView[]>(dir.results.slice(0, 8));
+  const total = $derived(items.length + people.length);
+
+  $effect(() => {
+    const open = app.paletteOpen;
+    untrack(() => {
+      if (open) {
+        query = app.paletteSeed;
+        app.paletteSeed = "";
+        dir.set(query);
+        active = 0;
+        tick().then(() => input?.focus());
+      } else {
+        dir.clear();
+      }
+    });
+  });
+  $effect(() => { void query; active = 0; });
+
+  function run(it: Item) {
+    app.paletteOpen = false;
+    it.run();
+  }
+
+  function keydown(e: KeyboardEvent) {
+    if (e.key === "ArrowDown") { active = Math.min(active + 1, total - 1); e.preventDefault(); }
+    else if (e.key === "ArrowUp") { active = Math.max(active - 1, 0); e.preventDefault(); }
+    else if (e.key === "Enter" && total > 0) {
+      e.preventDefault();
+      if (active < items.length) run(items[active]);
+      else void messagePerson(refFromPerson(people[active - items.length]));
+    } else return;
+    tick().then(() => document.getElementById("cmd-" + active)?.scrollIntoView({ block: "nearest" }));
+  }
+</script>
+
+{#if app.paletteOpen}
+  <div class="backdrop" role="presentation" onpointerdown={() => (app.paletteOpen = false)}>
+    <div class="panel" role="dialog" aria-modal="true" aria-label="Command palette" tabindex="-1" onpointerdown={(e) => e.stopPropagation()} onkeydown={keydown}>
+      <input bind:this={input} bind:value={query} oninput={() => dir.set(query)} placeholder="Type a room, a person or an action" aria-label="Command" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-activedescendant={total ? "cmd-" + active : undefined} />
+      <ul id="cmd-list" role="listbox">
+        {#each items as it, i (it.id)}
+          <li id="cmd-{i}" role="option" aria-selected={i === active}>
+            <button class:active={i === active} tabindex="-1" onclick={() => run(it)} onpointermove={() => (active = i)}>
+              <span class="kind muted">{it.kind}</span>
+              <span class="t">{it.title}</span>
+              {#if it.hint}<span class="hint muted">{it.hint}</span>{/if}
+            </button>
+          </li>
+        {/each}
+        {#if people.length > 0}<li class="sec" role="presentation">People</li>{/if}
+        {#each people as person, j (person.id)}
+          {@const i = items.length + j}
+          <li role="option" aria-selected={i === active}>
+            <PersonResult {person} id="cmd-{i}" active={i === active} onhover={() => (active = i)} />
+          </li>
+        {/each}
+        {#if total === 0}<li class="none muted">{dir.busy ? "Searching..." : "No matches."}</li>
+        {:else if dir.busy}<li class="none muted">Searching people...</li>{/if}
+        {#if !dir.busy && people.length === 0 && query.trim().length >= PEOPLE_MIN_CHARS}<li class="none muted">{PEOPLE_EMPTY_TEXT}</li>{/if}
+      </ul>
+    </div>
+  </div>
+{/if}
+
+<style>
+  .backdrop { position: fixed; inset: 0; z-index: 40; background: var(--overlay); display: flex; justify-content: center; align-items: flex-start; padding-top: 14vh; }
+  .panel { width: min(640px, 92vw); max-height: 64vh; display: flex; flex-direction: column; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow); overflow: hidden; }
+  input { margin: 10px; }
+  ul { list-style: none; margin: 0; padding: 0 4px 4px; overflow-y: auto; }
+  li button { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 5px 8px; border-radius: var(--radius); }
+  li button.active { background: var(--bg-active); }
+  .kind { width: 44px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hint { font-size: 12px; }
+  .sec { padding: 8px 8px 2px; font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-muted); }
+  .none { padding: 10px; }
+</style>

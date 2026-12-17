@@ -1,0 +1,22 @@
+<script lang="ts">
+  import { app, dismissToast } from "./state.svelte";
+  import Icon from "./Icon.svelte";
+</script>
+
+<div class="toasts" aria-live="polite">
+  {#each app.toasts as t (t.id)}
+    <div class="toast" role="status">
+      <span class="text">{t.text}</span>
+      {#if t.action}
+        <button class="btn small primary" onclick={() => { t.action?.run(); dismissToast(t.id); }}>{t.action.label}</button>
+      {/if}
+      <button class="icon-btn sm" onclick={() => dismissToast(t.id)} aria-label="Dismiss"><Icon name="close" size={14} /></button>
+    </div>
+  {/each}
+</div>
+
+<style>
+  .toasts { position: fixed; right: var(--s4); bottom: var(--s4); z-index: 90; display: flex; flex-direction: column; gap: var(--s2); align-items: flex-end; pointer-events: none; }
+  .toast { pointer-events: auto; display: flex; align-items: center; gap: var(--s2); max-width: 420px; padding: var(--s2) var(--s2) var(--s2) var(--s3); background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow); animation: pop 0.14s ease-out; }
+  .text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+</style>

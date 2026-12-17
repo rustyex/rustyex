@@ -1,0 +1,6 @@
+{
+  "url": "https://wdm-a.wbx2.com/wdm/api/v1/devices/abc",
+  "webSocketUrl": "WS_URL_PLACEHOLDER",
+  "deviceName": "rustex",
+  "deviceType": "DESKTOP"
+}

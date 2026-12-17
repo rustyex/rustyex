@@ -1,0 +1,67 @@
+<script lang="ts">
+  import { hour12 } from "./timefmt.svelte";
+  // The avatar menu with the availability of the user (S21). The nav rail puts it in place of its account Dropdown.
+  import { app } from "./state/core.svelte";
+  import { mine, setAvailability, type Duration } from "./state/presence.svelte";
+  import type { Availability } from "./bridge/presence";
+  import Avatar from "./Avatar.svelte";
+  import Dropdown, { type MenuItem } from "./Dropdown.svelte";
+  import Modal from "./Modal.svelte";
+
+  /** Items after the availability items, for example Settings and Log out. */
+  let { extra = [], size = 36 }: { extra?: MenuItem[]; size?: number } = $props();
+
+  let customFor = $state<Availability | null>(null);
+  let minutes = $state(45);
+
+  const names: Record<Availability, string> = { active: "Available", away: "Away", dnd: "Do not disturb" };
+  const durations: { label: string; value: Duration }[] = [
+    { label: "for 30 minutes", value: { minutes: 30 } },
+    { label: "for 1 hour", value: { minutes: 60 } },
+    { label: "for 2 hours", value: { minutes: 120 } },
+    { label: "until the end of today", value: "today" },
+  ];
+
+  const until = $derived(mine.until ? new Date(mine.until).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: hour12() }) : null);
+  const current = $derived(names[mine.mode] + (until ? " until " + until : ""));
+
+  const items = $derived.by<MenuItem[]>(() => {
+    const out: MenuItem[] = [
+      { label: app.me?.displayName ?? "Account", icon: "users", run: () => {}, disabled: true },
+      { label: "Status is " + current, run: () => {}, disabled: true },
+      { label: "Available", icon: "check", run: () => void setAvailability("active"), separatorBefore: true },
+    ];
+    for (const mode of ["dnd", "away"] as const) {
+      durations.forEach((d, i) => out.push({ label: names[mode] + " " + d.label, run: () => void setAvailability(mode, d.value), separatorBefore: i === 0 }));
+      out.push({ label: names[mode] + " for a custom time", run: () => { customFor = mode; } });
+      out.push({ label: names[mode] + " until I turn it off", run: () => void setAvailability(mode, "forever") });
+    }
+    if (extra.length) out.push({ ...extra[0], separatorBefore: true }, ...extra.slice(1));
+    return out;
+  });
+
+  function submit(e: Event) {
+    e.preventDefault();
+    const m = Math.round(minutes);
+    if (!customFor || !(m >= 1 && m <= 10080)) return;
+    void setAvailability(customFor, { minutes: m });
+    customFor = null;
+  }
+</script>
+
+<Dropdown label="Account menu and status" placement="right" triggerClass="me-btn" {items}>
+  <Avatar name={app.me?.displayName ?? "?"} id={app.me?.id} src={app.me?.avatar} {size} status={app.me ? app.presence[app.me.id] : null} />
+</Dropdown>
+
+{#if customFor}
+  <Modal title="{names[customFor]} for a custom time" width={360} onclose={() => (customFor = null)}>
+    <form id="avail-form" onsubmit={submit}>
+      <label for="avail-min">Minutes</label>
+      <input id="avail-min" type="number" min="1" max="10080" step="1" bind:value={minutes} />
+    </form>
+    {#snippet footer()}
+      <button class="btn" onclick={() => (customFor = null)}>Cancel</button>
+      <button class="btn primary" type="submit" form="avail-form">Set status</button>
+    {/snippet}
+  </Modal>
+{/if}

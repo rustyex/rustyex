@@ -1,0 +1,19 @@
+// Re-exports the types of every area. Import from "./types" or "../types".
+export type * from "./session";
+export type * from "./rooms";
+export type * from "./messages";
+export type * from "./read";
+export type * from "./people";
+export type * from "./search";
+export type * from "./files";
+export type * from "./meetings";
+export type * from "./events";
+export type * from "./reactions";
+export type * from "./saved";
+export type * from "./drafts";
+export type * from "./outbox";
+export type * from "./cards";
+export type * from "./prefs";
+export type * from "./teams";
+export type * from "./recordings";
+export type * from "./settings";

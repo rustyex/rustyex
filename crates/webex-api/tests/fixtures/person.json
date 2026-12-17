@@ -1,0 +1,13 @@
+{
+  "id": "Y2lzY29zcGFyazovL3VzL1BFT1BMRS9hYWFh",
+  "emails": [
+    "john.andersen@example.com"
+  ],
+  "displayName": "John Andersen",
+  "nickName": "John",
+  "avatar": "https://example.com/avatar~1600",
+  "orgId": "Y2lzY29zcGFyazovL3VzL09SR0FOSVpBVElPTi9vcmc",
+  "created": "2015-10-18T14:26:16.000Z",
+  "status": "active",
+  "type": "person"
+}

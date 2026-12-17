@@ -1,0 +1,41 @@
+// Mock of the people commands for demo mode. Same shape as ../api/people.ts.
+import type { PersonProfile, PersonalRoom } from "../types";
+import type { PeopleApi } from "../api/people";
+import { ids, ME, DIRECTORY, PROFILE_EXTRA, presence, ME_STATUS, delay, clone } from "./core";
+
+export const peopleMock: PeopleApi = {
+  searchPeople: async (query) => {
+    const q = query.trim().toLowerCase();
+    if (q.length < 2) return [];
+    const found = DIRECTORY.filter((p) => p.displayName.toLowerCase().includes(q) || (p.email ?? "").includes(q)).map((p) => ({ ...p, status: presence.get(p.id) ?? null, title: PROFILE_EXTRA[p.id]?.title ?? null, department: PROFILE_EXTRA[p.id]?.department ?? null }));
+    return delay(clone(found), 200);
+  },
+  personProfile: async (personId) => {
+    const p = personId === ME.id ? { id: ME.id, displayName: ME.displayName, email: ME.email, avatar: null, status: ME_STATUS } : DIRECTORY.find((x) => x.id === personId);
+    if (!p) throw "Person not found.";
+    const extra = PROFILE_EXTRA[p.id];
+    const profile: PersonProfile = {
+      id: p.id, displayName: p.displayName, emails: p.email ? [p.email] : [], avatar: p.avatar,
+      status: p.id === ME.id ? ME_STATUS : presence.get(p.id) ?? null,
+      title: extra?.title ?? null, department: extra?.department ?? null, phoneNumbers: extra?.phoneNumbers ?? [],
+      lastActivity: extra?.lastActivity ?? null,
+    };
+    return delay(clone(profile), 150);
+  },
+  peopleStatus: async (ids) => {
+    // Move a few people to another status so that a refresh shows a change.
+    const cycle = ["active", "inactive", "meeting", "DoNotDisturb", "active"];
+    return delay(ids.filter((id) => presence.has(id)).map((id) => {
+      if (Math.random() < 0.15) presence.set(id, cycle[Math.floor(Math.random() * cycle.length)]);
+      return { id, status: presence.get(id) ?? null };
+    }), 120);
+  },
+  personalRoom: async () => {
+    const unavailable = typeof location !== "undefined" && new URLSearchParams(location.search).get("personal") === "unavailable";
+    const room: PersonalRoom | null = unavailable ? null : {
+      topic: "Alex Morgan's room", link: "https://example.webex.com/meet/alex.morgan", sipAddress: "alex.morgan@example.webex.com",
+      meetingNumber: "2551 987 654", hostPin: "482910",
+    };
+    return delay(room, 250);
+  },
+};

@@ -1,0 +1,64 @@
+<script lang="ts">
+  import type { AddonProps } from "./index";
+  import { app } from "../state/core.svelte";
+  import { reactionsAvailable, rx } from "../state/reactions.svelte";
+  import Avatar from "../Avatar.svelte";
+
+  let { message }: AddonProps = $props();
+  let open = $state(false);
+
+  const room = $derived(app.rooms.find((r) => r.id === message.roomId));
+  /** Who has this message as the newest one that they read. Only my own messages show receipts. */
+  const readers = $derived(
+    reactionsAvailable() && message.isMine && !message.parentId
+      ? (rx.seen[message.roomId] ?? []).filter((s) => s.lastSeenId === message.id)
+      : [],
+  );
+  function person(id: string) {
+    const m = (app.members[message.roomId] ?? []).find((x) => x.personId === id);
+    if (m) return { name: m.displayName, avatar: m.avatar };
+    if (room?.isDirect && room.personId === id) return { name: room.title, avatar: room.avatar };
+    return { name: "Someone", avatar: null };
+  }
+  const direct = $derived(!!room?.isDirect);
+</script>
+
+{#if readers.length > 0}
+  <div class="seen" class:direct>
+    {#if direct}
+      {@const p = person(readers[0].personId)}
+      <span class="who" title="Seen by {p.name}"><Avatar name={p.name} id={readers[0].personId} src={p.avatar} size={14} /><span class="sr">Seen by {p.name}</span></span>
+    {:else}
+      <button type="button" class="group" aria-expanded={open} onclick={() => (open = !open)} title="See who read this">
+        <span class="stack">
+          {#each readers.slice(0, 3) as r (r.personId)}
+            {@const p = person(r.personId)}
+            <Avatar name={p.name} id={r.personId} src={p.avatar} size={14} />
+          {/each}
+        </span>
+        <span class="label">Seen by {readers.length}</span>
+      </button>
+      {#if open}
+        <button type="button" class="scrim" aria-label="Close" tabindex="-1" onpointerdown={() => (open = false)}></button>
+        <ul class="pop" aria-label="Seen by">
+          {#each readers as r (r.personId)}
+            {@const p = person(r.personId)}
+            <li><Avatar name={p.name} id={r.personId} src={p.avatar} size={20} /><span>{p.name}</span></li>
+          {/each}
+        </ul>
+      {/if}
+    {/if}
+  </div>
+{/if}
+
+<style>
+  .seen { position: relative; display: flex; justify-content: flex-end; margin-top: 2px; font-size: 11px; color: var(--text-muted); }
+  .group { display: inline-flex; align-items: center; gap: var(--s1); padding: 1px 4px; border-radius: var(--radius-sm); color: inherit; }
+  .group:hover { background: var(--bg-hover); }
+  .stack { display: inline-flex; }
+  .stack :global(.wrap + .wrap) { margin-left: -4px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .scrim { position: fixed; inset: 0; z-index: 50; background: none; border: 0; cursor: default; }
+  .pop { position: absolute; z-index: 51; right: 0; bottom: calc(100% + var(--s1)); min-width: 160px; margin: 0; padding: var(--s1); list-style: none; background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow); animation: pop 0.1s ease-out; }
+  .pop li { display: flex; align-items: center; gap: var(--s2); padding: 3px var(--s2); font-size: 12px; color: var(--text); }
+</style>
