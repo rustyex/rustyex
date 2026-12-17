@@ -48,3 +48,19 @@ The images in docs/screenshots come from demo mode at 1440 by 900 pixels. Dark s
 - emoji-picker opens the emoji button of the composer.
 - meetings-week uses `?demo&view=meetings&week`.
 - settings opens Settings and the Appearance tab.
+
+## Release
+
+1. Raise the version in `package.json`, `src-tauri/tauri.conf.json` and the workspace `Cargo.toml`. Add an entry to `CHANGELOG.md`.
+2. Run `pnpm tauri build --bundles app,dmg` without `RUSTYEX_SDK`. The release build must not contain the Webex SDK.
+3. Check the bundle with `rg -l -uu plugin-meetings target/release/bundle/macos/rustyex.app`. It must find nothing.
+4. Tag the commit, for example `git tag -a v0.1.0 -m "rustyex 0.1.0"`, and push the tag.
+5. Run `gh release create v0.1.0 target/release/bundle/dmg/rustyex_0.1.0_aarch64.dmg --prerelease` with release notes.
+
+## Website
+
+The site in `website/` is a static Astro site on Cloudflare Workers at https://rustyex.com.
+
+1. Run `pnpm install` and `pnpm dev` in `website/` to work on it.
+2. Run `pnpm build` and `wrangler deploy` in `website/` to publish it.
+3. The page shows a blurred "Coming soon" layer and a noindex tag. Build with `PUBLIC_LAUNCHED=true` to remove both at launch.

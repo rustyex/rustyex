@@ -12,6 +12,13 @@
   <img alt="Built with Rust and Tauri" src="https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri%202-c8693a?logo=rust&logoColor=white">
   <img alt="Svelte 5" src="https://img.shields.io/badge/UI-Svelte%205-1f1f23?logo=svelte&logoColor=ff3e00">
   <img alt="Status early development" src="https://img.shields.io/badge/status-early%20development-c8693a">
+  <a href="https://github.com/rustyex/rustyex/releases/latest"><img alt="Release 0.1.0 preview" src="https://img.shields.io/badge/release-0.1.0%20preview-1f1f23"></a>
+</p>
+
+<p align="center">
+  <a href="https://rustyex.com">Website</a> ·
+  <a href="https://github.com/rustyex/rustyex/releases/latest">Download</a> ·
+  <a href="docs/DEVELOPMENT.md">Development</a>
 </p>
 
 <p align="center">
@@ -52,6 +59,7 @@ All screenshots show demo mode with fake data.
 - Notification levels per space, a dock badge and Do not disturb.
 - Presence of your contacts and your own availability with a duration.
 - A command palette and keyboard shortcuts.
+- A profile card on every name and avatar, with personal room, local time, manager and location.
 
 ### Meetings and calls
 
@@ -82,9 +90,17 @@ All screenshots show demo mode with fake data.
 
 ## Getting started
 
-rustyex has no release builds yet. Build it from source.
+### Download
 
-### Build
+Download the latest `.dmg` from the [releases page](https://github.com/rustyex/rustyex/releases/latest). It runs on Macs with Apple silicon.
+
+The app is not signed with an Apple Developer ID yet, so macOS blocks it on the first start.
+
+1. Drag rustyex to Applications.
+2. Right-click rustyex and choose Open, then confirm.
+3. If macOS still blocks it, open System Settings, Privacy and Security, and select Open Anyway.
+
+### Build from source
 
 1. Install Rust, Node and pnpm.
 2. Clone the repository and open its folder.
@@ -119,9 +135,11 @@ Run `pnpm dev` and open http://localhost:1420/?demo in a browser. The app then u
 
 - `crates/webex-api` has the REST client and the Mercury websocket for live events.
 - `crates/rustyex-core` has the SQLite cache, full text search, sync and settings.
+- `crates/rustyex-transcribe` has the on-device speech to text.
 - `src-tauri` has the Tauri commands.
 - `src` has the Svelte UI.
-- `docs` has the design document, the licensing review and the brand files.
+- `docs` has the design document, the licensing review, the benchmark and the brand files.
+- `website` has the project website at https://rustyex.com.
 
 ## FAQ
 
