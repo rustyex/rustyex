@@ -191,7 +191,14 @@ Open an issue before you start a larger change. Run the checks in [docs/DEVELOPM
 
 ## License
 
-The planned license is MIT OR Apache-2.0. The license files will follow. See [docs/LICENSING.md](docs/LICENSING.md) for the review of third-party code.
+rustyex is licensed under either of these licenses, at your option.
+
+- Apache License, Version 2.0, in [LICENSE-APACHE](LICENSE-APACHE)
+- MIT License, in [LICENSE-MIT](LICENSE-MIT)
+
+Unless you state otherwise, any contribution that you submit for inclusion in rustyex is dual licensed as above, as defined in the Apache-2.0 license, without any additional terms or conditions.
+
+The optional Webex JS SDK is Cisco code under Cisco terms and is not part of this license. See [docs/LICENSING.md](docs/LICENSING.md) for the review of third-party code and models.
 
 ---
 
