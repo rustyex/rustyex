@@ -1,0 +1,3 @@
+# Patched css-what for a Dependabot alert. It comes from svgo in astro.
+overrides:
+  "css-what@<8.1.0": "^8.1.0"
