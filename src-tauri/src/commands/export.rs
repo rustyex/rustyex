@@ -16,11 +16,13 @@ pub async fn export_messages(
 }
 
 /// Escapes text for an AppleScript string literal.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn applescript_quote(s: &str) -> String {
     s.replace('\\', "\\\\").replace('"', "\\\"")
 }
 
 /// Keeps a suggested file name safe. Slashes and colons would break the save dialog.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn safe_file_name(s: &str) -> String {
     let cleaned: String = s
         .chars()

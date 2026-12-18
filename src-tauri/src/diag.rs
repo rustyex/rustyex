@@ -1,4 +1,5 @@
-//! Writes diagnostics from the UI to ~/Library/Logs/rustyex/ui.log. Used to debug calls.
+//! Writes diagnostics from the UI to ui.log in the log folder. Used to debug calls.
+//! The folder is ~/Library/Logs/rustyex on macOS and rustyex/logs in the local data folder elsewhere.
 
 use std::io::Write;
 
@@ -10,8 +11,7 @@ pub fn ui_log(msg: String) {
         msg.chars().take(4000).collect::<String>()
     );
     eprint!("[ui] {line}");
-    if let Some(home) = dirs::home_dir() {
-        let dir = home.join("Library/Logs/rustyex");
+    if let Some(dir) = log_dir() {
         let _ = std::fs::create_dir_all(&dir);
         if let Ok(mut f) = std::fs::OpenOptions::new()
             .create(true)
@@ -21,6 +21,15 @@ pub fn ui_log(msg: String) {
             let _ = f.write_all(line.as_bytes());
         }
     }
+}
+
+/// The folder of ui.log.
+fn log_dir() -> Option<std::path::PathBuf> {
+    #[cfg(target_os = "macos")]
+    let dir = dirs::home_dir().map(|h| h.join("Library/Logs/rustyex"));
+    #[cfg(not(target_os = "macos"))]
+    let dir = dirs::data_local_dir().map(|d| d.join("rustyex").join("logs"));
+    dir
 }
 
 /// Clock settings of macOS. The webview follows only the language, so it misses the region and the 24 hour switch.
@@ -35,6 +44,7 @@ pub struct SystemClock {
     locale: Option<String>,
 }
 
+#[cfg(target_os = "macos")]
 fn read_global_default(key: &str) -> Option<String> {
     let out = std::process::Command::new("/usr/bin/defaults")
         .args(["read", "-g", key])
@@ -44,6 +54,12 @@ fn read_global_default(key: &str) -> Option<String> {
         return None;
     }
     Some(String::from_utf8_lossy(&out.stdout).trim().to_string())
+}
+
+/// Linux and Windows have no global defaults. The webview locale applies there.
+#[cfg(not(target_os = "macos"))]
+fn read_global_default(_key: &str) -> Option<String> {
+    None
 }
 
 #[tauri::command]
@@ -62,4 +78,18 @@ pub fn system_clock() -> SystemClock {
 #[tauri::command]
 pub fn selftest_requested() -> bool {
     rustyex_core::migrate::env_var("RUSTYEX_SELFTEST").is_some_and(|v| v == "1")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn log_folder_follows_the_platform() {
+        let Some(dir) = log_dir() else { return };
+        #[cfg(target_os = "macos")]
+        assert!(dir.ends_with("Library/Logs/rustyex"));
+        #[cfg(not(target_os = "macos"))]
+        assert!(dir.ends_with("rustyex/logs"));
+    }
 }

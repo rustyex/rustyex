@@ -55,7 +55,7 @@ All screenshots show demo mode with fake data.
 
 - Spaces, direct messages, threads, mentions and saved messages.
 - A local cache with full text search.
-- Reactions, drafts, scheduled sending, forwarding and adaptive cards.
+- Reactions, drafts, scheduled sending, forwarding and adaptive cards. A click on a reaction shows who reacted and when.
 - Local folders. Create, rename and delete them from the room list, and move spaces into them.
 - Saved filters for the room list, such as unread, mentions, direct, a folder or a text query.
 - An inbox with the unread messages of all spaces, newest first, with jump to message and mark as read.
@@ -190,7 +190,7 @@ Run `pnpm dev` and open http://localhost:1420/?demo in a browser. The app then u
 ## FAQ
 
 **Does it work on Windows or Linux?**
-The app is built and tested on macOS only.
+The app is built and tested on macOS only. The Rust code type checks for Linux and Windows in a cross check from a Mac. The CI workflow for both systems exists and has not run yet. No one has run the app on those systems. Calendar, inline reply, audio device switching, Quick Look and export are macOS only for now. See [docs/PORTING.md](docs/PORTING.md).
 
 **Why do I need my own integration?**
 Webex requires a client secret for the login. A shared secret in an open source app would be public.

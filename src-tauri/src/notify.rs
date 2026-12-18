@@ -155,11 +155,13 @@ pub(crate) fn notify(app: &AppHandle, store: &Store, message: &MessageView) {
 }
 
 /// Opens a message after a click on a native notification.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) fn open_message_from_reply(app: &AppHandle, room_id: String, message_id: String) {
     open_message(app, room_id, message_id);
 }
 
 /// Shows a short notification without an action.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) fn show_plain(app: &AppHandle, title: &str, body: &str) {
     if let Err(e) = app.notification().builder().title(title).body(body).show() {
         tracing::warn!("could not show notification: {e}");

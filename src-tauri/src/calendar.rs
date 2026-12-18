@@ -1,6 +1,9 @@
 //! Meetings from the Mac calendar. A small bridge to EventKit and the detection of join links.
 //! The link detection is plain Rust and runs on every platform. The EventKit part runs on macOS only.
 
+// Only the EventKit part calls the link detection outside the tests.
+#![cfg_attr(not(target_os = "macos"), allow(dead_code))]
+
 use serde::Serialize;
 
 /// The state of the calendar permission.

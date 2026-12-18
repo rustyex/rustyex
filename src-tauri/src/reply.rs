@@ -9,6 +9,9 @@
 //! The native part runs on macOS only and only inside an app bundle. A plain `cargo run` has no bundle,
 //! so `show` returns false and the caller falls back to the plugin.
 
+// Only the macOS bridge calls the pure functions outside the tests.
+#![cfg_attr(not(target_os = "macos"), allow(dead_code))]
+
 use std::sync::OnceLock;
 use tauri::AppHandle;
 
