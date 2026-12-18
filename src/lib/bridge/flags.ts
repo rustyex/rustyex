@@ -4,7 +4,15 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { conversationServiceUrl } from "./catalog";
-import { reportFail, reportOk } from "./status";
+import { reportFail, reportOk, sanitizeReason } from "./status";
+
+/** Writes one short failure line to the UI log. Addresses, links and ids are masked. */
+function logFail(stage: string, e: Any) {
+  if (typeof window === "undefined" || !(window as Any).__TAURI_INTERNALS__) return;
+  const msg = sanitizeReason(String(e?.message ?? e ?? ""));
+  const body = e?.body ? sanitizeReason(JSON.stringify(e.body).slice(0, 300)) : "";
+  void import("@tauri-apps/api/core").then(({ invoke }) => invoke("ui_log", { msg: `[flags] ${stage} failed ${e?.name ?? ""} ${e?.statusCode ?? ""} ${msg} ${body}` })).catch(() => {});
+}
 
 type Any = any;
 
@@ -44,18 +52,35 @@ export function activityFor(conversationBase: string, roomId: string, messageId:
   return { url: `${target}/activities/${msg.uuid}`, target: { url: target } };
 }
 
+/**
+ * The flag calls. The installed SDK bundle may lack the internal flag plugin.
+ * Then rustyex sends the same requests as the plugin to the userApps service.
+ * Source: packages/@webex/internal-plugin-flag/src/flag.js in webex-js-sdk.
+ */
+export function flagApi(sdk: Any) {
+  const plugin = sdk?.internal?.flag;
+  if (plugin) return plugin;
+  return {
+    create: (activity: Any) =>
+      sdk.request({ method: "POST", service: "userApps", resource: "/flags", body: { "conversation-url": activity.target.url, "flag-item": activity.url, state: "flagged" } }).then((r: Any) => r.body),
+    list: () => sdk.request({ method: "GET", service: "userApps", resource: "/flags", qs: { state: "flagged" } }).then((r: Any) => r.body?.items ?? []),
+    delete: (flag: Any) => sdk.request({ method: "DELETE", uri: flag.url }).then((r: Any) => r.body),
+  };
+}
+
 /** Flags a message on the server. Returns the url of the flag, or null. */
 export async function createFlag(sdk: Any, roomId: string, messageId: string): Promise<string | null> {
   try {
     const base = await conversationServiceUrl(sdk);
     const activity = base && activityFor(base, roomId, messageId);
     if (!activity) { reportFail("saved", "Could not find the message for the flag"); return null; }
-    const res = await sdk.internal.flag.create(activity);
+    const res = await flagApi(sdk).create(activity);
     if (typeof res?.url !== "string") { reportFail("saved", "The flag came back without a url"); return null; }
     reportOk("saved");
     return res.url;
   } catch (e) {
     reportFail("saved", "Could not create the flag", e);
+    logFail("create", e);
     return null;
   }
 }
@@ -63,11 +88,12 @@ export async function createFlag(sdk: Any, roomId: string, messageId: string): P
 /** Removes a flag on the server. */
 export async function deleteFlag(sdk: Any, remoteId: string): Promise<boolean> {
   try {
-    await sdk.internal.flag.delete({ url: remoteId });
+    await flagApi(sdk).delete({ url: remoteId });
     reportOk("saved");
     return true;
   } catch (e) {
     reportFail("saved", "Could not remove the flag", e);
+    logFail("delete", e);
     return false;
   }
 }
@@ -76,7 +102,8 @@ export async function deleteFlag(sdk: Any, remoteId: string): Promise<boolean> {
  * cluster is the region of the ids, for example "us". Flags with other urls are skipped. */
 export async function listFlags(sdk: Any, cluster = "us"): Promise<RemoteFlag[] | null> {
   try {
-    const items: Any[] = (await sdk.internal.flag.list()) ?? [];
+    await sdk.internal?.services?.waitForCatalog?.("postauth", 20);
+    const items: Any[] = (await flagApi(sdk).list()) ?? [];
     const out: RemoteFlag[] = [];
     for (const f of items) {
       const msg = /\/activities\/([0-9a-fA-F-]{36})$/.exec(String(f?.["flag-item"] ?? ""));
@@ -88,6 +115,7 @@ export async function listFlags(sdk: Any, cluster = "us"): Promise<RemoteFlag[] 
     return out;
   } catch (e) {
     reportFail("saved", "Could not list the flags", e);
+    logFail("list", e);
     return null;
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { activityFor, createFlag, deleteFlag, hydraId, listFlags, parseHydraId } from "./flags";
+import { activityFor, createFlag, deleteFlag, hydraId, listFlags, parseHydraId, flagApi } from "./flags";
 
 const ROOM_UUID = "11111111-2222-3333-4444-555555555555";
 const MSG_UUID = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
@@ -41,5 +41,25 @@ describe("flag calls", () => {
       { url: "https://flags/2", "flag-item": "garbage" },
     ]);
     expect(await listFlags(sdk({ list }))).toEqual([{ remoteId: "https://flags/1", messageId, roomId }]);
+  });
+});
+
+describe("flagApi without the flag plugin", () => {
+  it("sends the plugin requests to the userApps service", async () => {
+    const calls: unknown[] = [];
+    const sdk = { request: async (p: unknown) => { calls.push(p); return { body: { items: [{ url: "u" }], url: "f" } }; } };
+    const api = flagApi(sdk);
+    expect(await api.list()).toEqual([{ url: "u" }]);
+    await api.create({ url: "a", target: { url: "c" } });
+    await api.delete({ url: "f" });
+    expect(calls).toEqual([
+      { method: "GET", service: "userApps", resource: "/flags", qs: { state: "flagged" } },
+      { method: "POST", service: "userApps", resource: "/flags", body: { "conversation-url": "c", "flag-item": "a", state: "flagged" } },
+      { method: "DELETE", uri: "f" },
+    ]);
+  });
+  it("uses the plugin when the SDK has it", () => {
+    const plugin = { list: () => 1 };
+    expect(flagApi({ internal: { flag: plugin } })).toBe(plugin);
   });
 });
