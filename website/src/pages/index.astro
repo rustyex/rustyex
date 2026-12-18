@@ -12,17 +12,17 @@ const shot = (n: string) => '/shots/' + n + '.webp';
 const bento = [
   { cls: 'wide', img: 'search', x: '50%', y: '30%', z: 1.5, h: 'Search your whole history', p: 'A local SQLite cache with full text search. Results show up while you type, even offline.' },
   { cls: '', img: 'reactions', x: '42%', y: '78%', z: 2.3, h: 'See who reacted', p: 'A click on a reaction lists the people and the time. A button adds or removes yours.' },
-  { cls: '', mock: 'themes', h: 'Eight color themes', p: 'Copper, Soft, Midnight, Catppuccin, Neon, Aurora, Sunset and Graphite. Each one works in light and dark, and Neon stays dark.' },
-  { cls: '', img: 'palette', x: '50%', y: '22%', z: 1.9, h: 'A command palette for everything', p: 'Cmd+K finds spaces, people and actions. A global shortcut opens it from any app.' },
-  { cls: '', img: 'welcome', x: '50%', y: '45%', z: 1.45, h: 'A short welcome', p: 'After the first login a sheet explains the app, the optional SDK file and the global shortcut.' },
-  { cls: 'wide', img: 'call-transcript', x: '100%', y: '20%', z: 1.7, h: 'Transcripts on your computer', p: 'A Parakeet speech model writes the call transcript on your Mac. A local Qwen3 model writes the summary.' },
+  { cls: '', mock: 'themes', h: 'Eight color themes', p: 'Copper, Soft, Midnight, Catppuccin, Aurora, Sunset and Graphite come in light and dark. Neon is dark only.' },
+  { cls: '', img: 'palette', x: '50%', y: '22%', z: 1.9, h: 'One palette for every action', p: 'Cmd+K finds spaces, people and actions. A global shortcut opens it from any app.' },
+  { cls: '', img: 'welcome', x: '50%', y: '45%', z: 1.45, h: 'A guided first start', p: 'After your first login, a sheet walks you through the layout, the optional Webex SDK file and the global shortcut.' },
+  { cls: 'wide', img: 'call-transcript', x: '100%', y: '20%', z: 1.7, h: 'Offline transcripts and summaries', p: 'A Parakeet speech model writes the call transcript on your Mac. A local Qwen3 model writes the summary.' },
   { cls: '', mock: 'keys', h: 'Inbox triage with single keys', p: 'J and K move, E marks a space as done, H sets a reminder and R replies.' },
 ];
 
 const splits = [
-  { id: 'messaging', kicker: 'Messaging', h: 'Spaces open at once', p: 'rustyex reads your spaces from a local cache first and syncs in the background. Threads, mentions, drafts, scheduled sending and undo send work the way you expect.', list: ['Split view for two spaces side by side', 'Pop out a space into its own window', 'Folders, saved filters, pins and snippets'], dark: 'messaging-dark', light: 'messaging-light', alt: 'A space with messages, files and reactions' },
+  { id: 'messaging', kicker: 'Messaging', h: 'Spaces open at once', p: 'rustyex reads your spaces from a local cache first and syncs in the background. Threads, mentions, drafts and reactions are all there.', list: ['Split view for two spaces side by side', 'Pop out a space into its own window', 'Folders, saved filters, pins and snippets'], dark: 'messaging-dark', light: 'messaging-light', alt: 'A space with messages, files and reactions' },
   { id: 'meetings', kicker: 'Meetings', h: 'Your week in one view', p: 'Schedule, edit and cancel Webex meetings in a week calendar. Recordings, Webex transcripts and summaries sit next to each meeting. Events from your Mac calendar with a Webex, Zoom, Teams or Google Meet link get a Join button.', list: ['A reminder one minute before each meeting', 'Join in the Webex app, or in rustyex with the SDK file', 'Meeting suggestions from the chat, filled in by a local model'], dark: 'meetings-week', alt: 'The week calendar of the Meetings view' },
-  { id: 'inbox', kicker: 'Inbox', h: 'Every unread message in one list', p: 'The inbox collects the unread messages of all spaces, newest first. The Unanswered tab lists your questions that got no reply.', list: ['Mark as read, remind me and quick reply', 'Archive a space until new activity', 'Summarize unread with the local model'], dark: 'inbox', alt: 'The inbox with unread messages from several spaces' },
+  { id: 'inbox', kicker: 'Inbox', h: 'Every unread message in one list', p: 'The inbox shows unread messages from every space, newest first. The Unanswered tab lists your questions that got no reply.', list: ['Mark as read, remind me and quick reply', 'Archive a space until new activity', 'Summarize unread with the local model'], dark: 'inbox', alt: 'The inbox with unread messages from several spaces' },
 ];
 
 const tour = [
@@ -35,17 +35,17 @@ const tour = [
 ];
 
 const more = [
-  ['Scheduled sending and undo send', 'A new message waits a few seconds in the outbox. You can change the delay or turn it off.'],
-  ['Quiet hours, VIP people and focus mode', 'Mute notifications on a schedule. VIP messages get through when you allow it.'],
-  ['Reminders', 'Remind me on any message, and remind me if nobody replies to a question.'],
+  ['Scheduled sending and undo send', 'Schedule a message for later. A new message waits a few seconds in the outbox, so you can still undo it.'],
+  ['Quiet hours, VIP people and focus mode', 'Mute notifications on a schedule or turn on focus mode. Messages from VIP people still come through if you allow it.'],
+  ['Reminders', 'Set a reminder on any message, or get one when nobody answers your question.'],
   ['Local rules', 'Move a space to a folder, mute it on weekends or set its notification level by name or type.'],
   ['Voice clips', 'Record a clip with a live waveform. Audio attachments play inline.'],
-  ['Files', 'A Files tab for each space, a viewer for PDFs, images and text, and drag out into Finder.'],
+  ['Files', 'A Files tab for each space, a viewer for PDFs, images and text, and drag and drop to your desktop or file manager.'],
   ['Rewrite, translate and Ask', 'A local model fixes spelling, translates messages and answers questions from your cache with sources.'],
   ['Menu bar and Spotlight', 'A menu bar item with the unread count and the next meeting. Spaces and people show in Spotlight.'],
   ['Link scheme', 'rustyex links open a space, a person, a draft or a search from Raycast, Alfred and Shortcuts.'],
   ['MCP server', 'AI agents such as Claude Desktop can read and search your spaces. Write tools ask you first. Off by default.'],
-  ['English and German', 'The app follows the system language. Dates, times and numbers follow it too.'],
+  ['English and German', 'The app, dates, times and numbers follow your system language.'],
   ['Large accounts', 'The room list renders only the visible rows. With 2000 spaces the longest frame at start is about 89 ms.'],
 ];
 
@@ -64,10 +64,10 @@ const keys = [
 const keyNames: Record<string, string> = { '⌘': 'Cmd', '⇧': 'Shift', '⌥': 'Option', '↑': 'Up' };
 
 const privacy = [
-  ['Your token stays here', 'It goes only to Webex hosts. Release builds keep the token and the client secret in the macOS Keychain. Linux uses the Secret Service and Windows the Credential Manager.'],
-  ['AI runs on your computer', 'Transcripts, summaries, rewrite, translation and Ask use local models. The app downloads a model only after you click Download.'],
-  ['Local first', 'Messages live in a local SQLite database. Pins, snippets, rules, folders and VIP people never leave your computer.'],
-  ['Nothing extra', 'No tracking and no telemetry. Link previews are off until you turn them on.'],
+  ['Credentials in the system keychain', 'It goes only to Webex hosts. Release builds keep the token and the client secret in the macOS Keychain. Linux uses the Secret Service and Windows the Credential Manager.'],
+  ['AI runs locally', 'Transcripts, summaries, rewrite, translation and Ask use local models. The app downloads a model only after you click Download.'],
+  ['Local data', 'Messages live in a local SQLite database. Pins, snippets, rules, folders and VIP people never leave your computer.'],
+  ['No tracking or telemetry', 'No tracking and no telemetry. Link previews are off until you turn them on.'],
 ];
 
 const faq = [
@@ -75,17 +75,17 @@ const faq = [
   ['Which systems does it run on?', 'rustyex runs on macOS with Apple silicon, on Linux and on Windows. Linux comes as a deb package and an AppImage, Windows as an installer. The Linux and Windows versions are new and less tested than the Mac version.'],
   ['Why do I need my own integration?', 'Webex requires a client secret for the login. A shared secret in an open source app would be public. You create an integration at developer.webex.com and paste its client ID and secret into rustyex.'],
   ['Do calls work out of the box?', 'Calls open in the Webex app by default. The default build has no Cisco code. In-app calls, video backgrounds and synced reactions need the Webex JS SDK file, which you add yourself. The SDK carries terms that are not open source.'],
-  ['Where is my data stored?', 'Messages sit in a local SQLite database on your computer. The client secret and the token live in the system keychain in release builds.'],
+  ['Where is my data stored?', 'Messages sit in a local SQLite database on your computer. Release builds keep the client secret and the token in the macOS Keychain, the Linux Secret Service or the Windows Credential Manager.'],
   ['Can I try it without an account?', 'Yes. Run pnpm dev in the repository and open the demo mode in a browser. It uses fake data. All screenshots on this page come from it.'],
   ['What is the license?', 'rustyex is licensed under the MIT license. The optional Webex SDK is Cisco code under Cisco terms and is not part of this license.'],
 ];
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>rustyex, a fast desktop client for Webex</title>
+  <title>rustyex, the open source Webex client</title>
   <meta name="description" content="rustyex is an unofficial open source desktop client for Webex messaging, meetings and calls. Written in Rust, Tauri 2 and Svelte 5." />
   <meta name="color-scheme" content="light dark" />
   <link rel="icon" type="image/svg+xml" href="/brand/rustyex_favicon.svg" />
@@ -104,7 +104,7 @@ const faq = [
       <div class="glass" tabindex="-1">
         <img src="/brand/rustyex_icon.svg" alt="" width="64" height="64" />
         <h1 id="soon-title" class="soon-title">Coming soon</h1>
-        <p>rustyex is a fast, open source desktop client for Webex, written in Rust. It is almost ready.</p>
+        <p>rustyex is an open source desktop client for Webex, written in Rust. The first public release is almost ready.</p>
         <span class="soon-meta">Unofficial and not affiliated with Cisco.</span>
       </div>
     </div>
@@ -131,9 +131,8 @@ const faq = [
     <section class="hero" id="top">
       <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="wrap">
-        <p class="pill reveal">Open source and unofficial</p>
-        <h1 class="reveal"><span>A fast, native</span><span class="grad">desktop client for Webex.</span></h1>
-        <p class="lead reveal">rustyex is a native desktop client for Webex messaging, meetings and calls. Its core is written in Rust. It keeps a local cache of your messages, so spaces open at once and search covers your whole history.</p>
+        <h1 class="reveal"><span>The open source</span><span class="grad">Webex client.</span></h1>
+        <p class="lead reveal">Messages, meetings and calls on macOS, Linux and Windows, with a core written in Rust. rustyex keeps a local cache of your messages, so spaces open at once and search covers your whole history.</p>
         <div class="cta reveal">
           <a class="btn primary" href={gh + '/releases/latest'}>Download</a>
           <a class="btn" href={gh}>View on GitHub</a>
@@ -148,8 +147,8 @@ const faq = [
     <section id="features">
       <div class="wrap">
         <p class="kicker reveal">Features</p>
-        <h2 class="reveal">Built for the way you work all day</h2>
-        <p class="lead reveal">Messaging, meetings and files in one window. Search and AI run on your computer.</p>
+        <h2 class="reveal">Messaging, meetings and calls in one app</h2>
+        <p class="lead reveal">Search, transcripts and summaries run on your computer.</p>
         <div class="bento">
           {bento.map((b, i) => (
             <article class={'card reveal ' + b.cls} style={'--d:' + (i % 3) * 80 + 'ms'}>
@@ -198,7 +197,7 @@ const faq = [
     <section class="tour" id="tour">
       <div class="wrap">
         <p class="kicker reveal">Tour</p>
-        <h2 class="reveal">Take a look around</h2>
+        <h2 class="reveal">A tour of the main views</h2>
         <div class="tabs reveal" role="tablist" aria-label="Screenshots">
           {tour.map((t, i) => <button type="button" role="tab" id={'tab-' + t.id} aria-controls={'panel-' + t.id} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{t.label}</button>)}
         </div>
@@ -216,7 +215,7 @@ const faq = [
     <section id="more">
       <div class="wrap">
         <p class="kicker reveal">And more</p>
-        <h2 class="reveal">The small things add up</h2>
+        <h2 class="reveal">Notifications, reminders, files and languages</h2>
         <dl class="more">
           {more.map(([t, d], i) => <div class="reveal" style={'--d:' + (i % 2) * 60 + 'ms'}><dt>{t}</dt><dd>{d}</dd></div>)}
         </dl>
@@ -226,8 +225,8 @@ const faq = [
     <section class="keyboard" id="keyboard">
       <div class="wrap two">
         <div class="reveal">
-          <p class="kicker">Keyboard first</p>
-          <h2>Keep your hands on the keys</h2>
+          <p class="kicker">Keyboard shortcuts</p>
+          <h2>Work from the keyboard</h2>
           <p class="lead">Every view has a shortcut. Cmd on macOS becomes Ctrl on Linux and Windows. Cmd+Shift+Space brings rustyex to the front from any app.</p>
         </div>
         <ul class="keylist reveal" style="--d:120ms">
@@ -239,7 +238,7 @@ const faq = [
     <section id="privacy">
       <div class="wrap">
         <p class="kicker reveal">Privacy</p>
-        <h2 class="reveal">Your data stays on your computer</h2>
+        <h2 class="reveal">What stays on your computer</h2>
         <div class="privacy">
           {privacy.map(([t, d], i) => <div class="pcard reveal" style={'--d:' + i * 70 + 'ms'}><h3>{t}</h3><p>{d}</p></div>)}
         </div>
@@ -259,8 +258,8 @@ const faq = [
       <div class="aurora soft" aria-hidden="true"><i></i><i></i></div>
       <div class="wrap reveal">
         <img src="/brand/rustyex_icon.svg" alt="" width="72" height="72" />
-        <h2>Try rustyex today</h2>
-        <p class="lead">Download the preview for macOS, Linux or Windows, or build it from source.</p>
+        <h2>Get rustyex</h2>
+        <p class="lead">Packages for macOS, Linux and Windows are on GitHub, along with the source code.</p>
         <div class="cta">
           <a class="btn primary" href={gh + '/releases/latest'}>Download</a>
           <a class="btn" href={gh + '/blob/main/docs/DEVELOPMENT.md'}>Build from source</a>
