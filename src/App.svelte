@@ -2,7 +2,7 @@
   import { onMount, tick, untrack } from "svelte";
   import { app, escape, init, isTauri, openDialog, openPalette, openSearch, openThreadOf, selectRelative, selectRoom, setView, updateSettings, notify } from "./lib/state.svelte";
   import { resolveKey, clampFont, clampZoom, type ActionId } from "./lib/keymap";
-  import { keys, modDown } from "./lib/platform";
+  import { isMac, keys, modDown } from "./lib/platform";
   import ShortcutSheet from "./lib/ShortcutSheet.svelte";
   import OfflineBanner from "./lib/OfflineBanner.svelte";
   import SessionBanner from "./lib/SessionBanner.svelte";
@@ -349,7 +349,7 @@
   <Login />
 {:else}
   <div class="app">
-  <div class="shell" style:grid-template-columns={messaging
+  <div class="shell" class:mac={isMac} style:grid-template-columns={messaging
     ? "calc(var(--rail-w) + " + (showThread ? "min(" + left + "px, 28vw)" : left + "px") + ") 0px minmax(0, 1fr)"
     : "var(--rail-w) minmax(0, 1fr)"}
   >
@@ -418,6 +418,8 @@
   .boot { height: 100%; display: grid; place-items: center; }
   .app { height: 100%; }
   .shell { position: relative; display: grid; height: 100%; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  /* The macOS window buttons end at 70 px. The rail holds all three in every view, also without the room list. */
+  .shell.mac { --rail-w: 80px; }
   .chrome { display: flex; min-width: 0; height: 100%; overflow: hidden; }
   .col { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); }
   .stage { position: relative; display: grid; flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }

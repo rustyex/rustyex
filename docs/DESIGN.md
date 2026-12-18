@@ -1816,6 +1816,7 @@ Window material.
 - The space header shows a soft shadow under it, `--header-shadow`, only while messages scroll under it. MessageList reports this through `bind:scrolled`.
 - The composer border shows only on focus, in a soft mix of the accent and the glass border.
 - The first 44 px of the shared surface are `--titlebar-h`. They keep space for the window buttons and drag the window with `data-tauri-drag-region`.
+- The window buttons sit at x 16 px and end at 70 px. On macOS the rail is 80 px wide, so the buttons stay on the shared surface in views without the room list. Other systems keep the 64 px rail.
 - Room rows are 60 px high with a 36 px avatar. Preview text is 12 px. Section headers are small plain labels in sentence case without counts. Unread badges are 16 px with no shadow.
 - The space header keeps the tabs and Meet. Audio drop in, the bookmarks bar and the summaries are in the space menu.
 
