@@ -18,6 +18,8 @@ export type CoreEvent =
   | { kind: "typing"; roomId: string; personId: string; name: string }
   /** An OAuth refresh made a new access token. The call SDK gets it. */
   | { kind: "tokenRefreshed" }
+  /** The background refresh keeps failing. A banner offers Log in again. A later tokenRefreshed clears it. */
+  | { kind: "refreshFailed" }
   /** The refresh token ended. The user logs in again. */
   | { kind: "sessionEnded" }
   /** The user clicked a notification. The UI opens the space and highlights the message. */

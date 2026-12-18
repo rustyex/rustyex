@@ -29,6 +29,24 @@ fn dnd() -> bool {
     DND.load(Ordering::Relaxed)
 }
 
+/// True after the UI reported its own unread count. The UI knows the archived and low priority
+/// spaces, which live in local storage. From then on the UI count is the only source of the dock
+/// badge, so the badge, the tray and the room list agree.
+static UI_BADGE: AtomicBool = AtomicBool::new(false);
+
+/// The dock badge for a count from the UI. 0 clears it.
+pub(crate) fn badge_value(unread: u32) -> Option<i64> {
+    (unread > 0).then_some(i64::from(unread))
+}
+
+/// Takes the unread count of the UI as the dock badge.
+pub(crate) fn set_ui_badge(app: &AppHandle, unread: u32) {
+    UI_BADGE.store(true, Ordering::Relaxed);
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.set_badge_count(badge_value(unread));
+    }
+}
+
 fn remember(room_id: &str, message_id: &str) {
     if let Ok(mut last) = LAST_NOTIFIED.lock() {
         *last = Some((room_id.to_owned(), message_id.to_owned(), Instant::now()));
@@ -290,6 +308,10 @@ fn counts_for_badge(s: &Settings, now: i64, r: &RoomView, level: NotifyLevel) ->
 /// Sets the dock badge to the unread count of all rooms that are not muted.
 /// Focus mode keeps only the chosen folders and the direct spaces of VIP people.
 pub(crate) fn update_badge(app: &AppHandle, store: &Store) {
+    // The UI count wins once the UI reported it. See `set_ui_badge`.
+    if UI_BADGE.load(Ordering::Relaxed) {
+        return;
+    }
     let settings = Settings::load().unwrap_or_default();
     let now = now_ms();
     let total: i64 = store
@@ -317,6 +339,12 @@ pub(crate) fn set_badge(app: &AppHandle, total: i64) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn badge_is_empty_at_zero() {
+        assert_eq!(badge_value(0), None);
+        assert_eq!(badge_value(7), Some(7));
+    }
 
     #[test]
     fn recent_notification_opens_once() {

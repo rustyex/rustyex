@@ -9,6 +9,7 @@ import { updateSettings, toggleTheme, toggleDensity, toggleSendOnEnter } from ".
 import { toggleQuietHours, quietEnabled } from "./quiet.svelte";
 import { focusIsActive, startFocus, stopFocus, toggleFocus } from "./attention.svelte";
 import { keys } from "../platform";
+import { popOutSpace } from "./popout.svelte";
 
 // ---------- overlays ----------
 
@@ -63,6 +64,7 @@ export function actions(): Action[] {
       { id: "pin", title: room.pinned ? "Unpin this room" : "Pin this room", run: () => void setPrefs(room.id, { pinned: !room.pinned }) },
       { id: "mute", title: room.muted ? "Unmute this room" : "Mute this room", run: () => void setPrefs(room.id, { muted: !room.muted }) },
       { id: "details", title: "Space details", run: () => openDetails(room.id) },
+      { id: "popout", title: "Open this space in a new window", run: () => void popOutSpace(room) },
     );
   }
   return list;

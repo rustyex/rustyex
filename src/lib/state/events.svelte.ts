@@ -11,6 +11,7 @@ import { clearTyper, noteTyping } from "./typing.svelte";
 import { maybeAutoReply } from "./ownStatus.svelte";
 import { wakeSpace } from "./spaceStates.svelte";
 import { noteIncoming } from "./noReply.svelte";
+import { applyHealth } from "./health.svelte";
 
 /** Writes a line to ui.log in the log folder. That is ~/Library/Logs/rustyex on macOS and rustyex/logs
  *  in the local data folder elsewhere. Does nothing outside Tauri. */
@@ -74,10 +75,15 @@ export function handleEvent(e: CoreEvent) {
       noteTyping(e.roomId, e.personId, e.name);
       break;
     case "tokenRefreshed":
+      applyHealth("tokenRefreshed");
       void refreshCallToken();
+      break;
+    case "refreshFailed":
+      applyHealth("refreshFailed");
       break;
     case "sessionEnded":
       app.sessionEnded = true;
+      applyHealth("sessionEnded");
       break;
     case "openMessage":
       void openMessage(e.roomId, e.messageId);

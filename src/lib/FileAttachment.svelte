@@ -6,6 +6,7 @@
   import Icon from "./Icon.svelte";
   import AudioPlayer from "./voice/AudioPlayer.svelte";
   import { previewKind } from "./viewer/kind";
+  import { dragOut } from "./dragOutAction";
 
   let { url, tile = false, files, sender, time }: {
     url: string;
@@ -71,9 +72,10 @@
 {#if isAudio && info}
   <AudioPlayer {url} name={info.name} size={info.size} mimeType={info.mimeType} ondownload={() => downloadFile(url, name)} />
 {:else if preview}
+  <div class="dd" use:dragOut={{ url, name, size: info?.size }}>
   <figure class="img" class:tile>
     <button class="thumb" onclick={view} aria-label="Preview {name}">
-      <img src={preview} alt={name} />
+      <img src={preview} alt={name} draggable="false" />
     </button>
     <figcaption>
       <span class="name" title={name}>{name}</span>
@@ -81,7 +83,9 @@
       <button class="icon-btn sm" onclick={() => downloadFile(url, name)} aria-label="Download {name}" title="Download"><Icon name="download" size={14} /></button>
     </figcaption>
   </figure>
+  </div>
 {:else if tile}
+  <div class="dd" use:dragOut={{ url, name, size: info?.size }}>
   <div class="card tile">
     <button class="ph" onclick={view} aria-label="Preview {name}"><Icon name={isImg ? "image" : "file"} size={28} /></button>
     <div class="bar">
@@ -92,7 +96,9 @@
       <button class="icon-btn sm" onclick={() => downloadFile(url, name)} aria-label="Download {name}" title="Download"><Icon name="download" size={14} /></button>
     </div>
   </div>
+  </div>
 {:else}
+  <div class="dd" use:dragOut={{ url, name, size: info?.size }}>
   <div class="card">
     <button class="open" onclick={view} aria-label="Preview {name}">
       <span class="ico"><Icon name={isImg ? "image" : "file"} size={18} /></span>
@@ -103,9 +109,11 @@
     </button>
     <button class="icon-btn sm" onclick={() => downloadFile(url, name)} aria-label="Download {name}" title="Download"><Icon name="download" size={14} /></button>
   </div>
+  </div>
 {/if}
 
 <style>
+  .dd { display: contents; }
   .img { margin: var(--s1) 0 0; width: fit-content; max-width: min(360px, 100%); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--bg-elev); }
   .img.tile { width: 100%; max-width: none; margin: 0; }
   .thumb { display: block; width: 100%; background: var(--bg-sunken); cursor: zoom-in; }

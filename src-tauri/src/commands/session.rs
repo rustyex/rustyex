@@ -419,11 +419,22 @@ async fn refresh_credentials(
 /// How often the background task checks the expiry time.
 const REFRESH_CHECK: Duration = Duration::from_secs(60);
 
+/// The UI gets a warning after this many failed refreshes in a row.
+const WARN_AFTER_FAILURES: u32 = 3;
+
+/// True when a failed refresh deserves a banner. The access token is already out of date, or the
+/// refresh failed several times in a row. A single network drop stays silent.
+fn should_warn(failures: u32, expires_at: Option<i64>, now: i64) -> bool {
+    failures >= WARN_AFTER_FAILURES || expires_at.is_some_and(|t| t <= now)
+}
+
 /// Refreshes an OAuth token in the background before it ends. The new token reaches the REST
 /// client and the Mercury socket through the shared client. The UI gets "tokenRefreshed" so that
 /// it can update the call SDK. When the refresh token ends the UI gets "sessionEnded".
 fn spawn_refresher(engine: Arc<Engine>) -> tokio::task::JoinHandle<()> {
     tokio::spawn(async move {
+        let mut failures: u32 = 0;
+        let mut warned = false;
         loop {
             tokio::time::sleep(REFRESH_CHECK).await;
             let Ok(Some(creds)) = auth::load_credentials() else {
@@ -432,15 +443,25 @@ fn spawn_refresher(engine: Arc<Engine>) -> tokio::task::JoinHandle<()> {
             if !creds.is_oauth() || !creds.needs_refresh(now(), REFRESH_MARGIN_SECS) {
                 continue;
             }
+            let creds_expiry = creds.expires_at;
             match ensure_fresh(creds, Some(&engine.client)).await {
                 Ok(_) => {
+                    failures = 0;
+                    warned = false;
                     let _ = engine.events.send(CoreEvent::TokenRefreshed);
                 }
                 Err(RefreshError::Ended) => {
                     let _ = engine.events.send(CoreEvent::SessionEnded);
                     return;
                 }
-                Err(RefreshError::Other(e)) => tracing::warn!("token refresh failed: {e}"),
+                Err(RefreshError::Other(e)) => {
+                    tracing::warn!("token refresh failed: {e}");
+                    failures += 1;
+                    if !warned && should_warn(failures, creds_expiry, now()) {
+                        warned = true;
+                        let _ = engine.events.send(CoreEvent::RefreshFailed);
+                    }
+                }
             }
         }
     })
@@ -778,6 +799,17 @@ mod tests {
         assert_eq!(c.access_token, "A2");
         assert_eq!(c.refresh_token.as_deref(), Some("R1"));
         assert_eq!(c.refresh_expires_at, Some(99));
+    }
+
+    #[test]
+    fn warns_after_repeated_failures_or_an_expired_token() {
+        // One network drop with a valid token stays silent.
+        assert!(!should_warn(1, Some(1_000), 500));
+        assert!(!should_warn(2, None, 500));
+        assert!(should_warn(WARN_AFTER_FAILURES, Some(1_000), 500));
+        // The access token ran out, so the user already feels it.
+        assert!(should_warn(1, Some(500), 500));
+        assert!(should_warn(1, Some(100), 500));
     }
 
     #[tokio::test]

@@ -35,6 +35,8 @@ chrono.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 tauri-plugin-autostart = "2.7.0"
+tauri-plugin-deep-link = "2"
+tauri-plugin-drag = "2.2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
@@ -48,7 +50,7 @@ objc2-user-notifications = "0.3"
 [target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
 cpal = "0.18"
 # A second launch shows the running window. macOS does this through the Dock already.
-tauri-plugin-single-instance = "2.5"
+tauri-plugin-single-instance = { version = "2.5", features = ["deep-link"] }
 
 [dev-dependencies]
 wiremock = "0.6"

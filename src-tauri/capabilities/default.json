@@ -3,7 +3,8 @@
   "identifier": "default",
   "description": "Main window permissions",
   "windows": [
-    "main"
+    "main",
+    "space-*"
   ],
   "permissions": [
     "core:default",
@@ -17,6 +18,7 @@
         { "url": "webexteams://*" }
       ]
     },
-    "notification:default"
+    "notification:default",
+    "drag:default"
   ]
 }

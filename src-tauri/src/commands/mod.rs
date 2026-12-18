@@ -5,6 +5,7 @@
 pub mod avatars;
 pub mod calendar;
 pub mod cards;
+pub mod desk;
 pub mod drafts;
 pub mod export;
 pub mod files;

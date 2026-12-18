@@ -49,6 +49,9 @@ pub enum CoreEvent {
     },
     /// An OAuth refresh made a new access token. The UI passes it to the call SDK.
     TokenRefreshed,
+    /// The background refresh keeps failing and the session may end soon. The UI shows a banner
+    /// with a log in button. The next `TokenRefreshed` clears it.
+    RefreshFailed,
     /// The refresh token ended or Webex rejected it. The UI asks the user to log in again.
     SessionEnded,
     /// The user clicked a notification. The UI opens the space and highlights the message.

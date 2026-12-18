@@ -91,6 +91,9 @@ All screenshots show demo mode with fake data.
 - A command palette and keyboard shortcuts. They use Cmd on macOS and Ctrl on Linux and Windows.
 - A split view to read two spaces side by side. Open it from the space menu, the command palette or Cmd+Backslash. Each pane has its own header, messages and composer. You can drag the divider, and the app remembers the split.
 - Undo send. A new text message waits a few seconds in the outbox. You can change the delay or turn it off in Settings.
+- A link scheme for launchers. `rustyex://space/<id>`, `person?email=`, `compose?space=&text=`, `join?link=` and `search?q=` open the matching place from Raycast, Alfred and Shortcuts. A compose link only fills the draft and never sends. See docs/DEVELOPMENT.md.
+- Open a space in its own window from the space menu or the command palette. The window has the message list and the composer and stays in sync with the main window.
+- Session health. rustyex refreshes the OAuth token in the background. When the refresh keeps failing or the session ends, a banner with a Log in again button shows at the top.
 - Copy link in the message menu, jump to a date, and export of a space to Markdown or JSON from the space menu.
 - A profile card on every name and avatar, with personal room, local time, manager and location.
 - Space and team avatars. With the Webex SDK installed, rustyex shows the avatar that people set for a space. A team shows the avatar of its General space. The SDK also marks the General space exactly. Without the SDK you see the initials. This is untested against the real Webex service.
@@ -113,6 +116,7 @@ All screenshots show demo mode with fake data.
 ### Files
 
 - A Files tab for each space.
+- Drag an attachment out of the message list into Finder or another app.
 - A viewer for PDFs, images and text files.
 
 ### AI agents

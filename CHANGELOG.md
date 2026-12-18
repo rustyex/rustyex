@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Link scheme. rustyex registers rustyex:// with the Tauri deep link plugin. The routes are space, person, compose, join and search. A compose link fills the draft of a space and never sends. A join link takes https only. Rust queues the links and the UI parses them in deepLink.ts with tests. docs/DEVELOPMENT.md lists the routes and docs/examples has a Raycast script. Untested with a real bundle.
+- Drag out. An attachment in the message list drags into Finder and other apps with tauri-plugin-drag. The hover loads the file into the preview cache. Untested on a real Mac.
+- Session health. The background token refresh already existed. A new refreshFailed event fires after three failed refreshes in a row or when the access token ran out. A banner with a Log in again button shows for a failing or ended session. Tokens never reach the logs.
+- Pop out a space. The space menu and the command palette have Open in new window. The window has the message list and the composer. It listens to the same core events as the main window. Marking a space as read now sends a roomsChanged event, so the main window updates its counts.
+- The dock badge and the tray count now agree. The UI sends its own unread count, which leaves out archived and low priority spaces, and Rust shows it as the dock badge. The Archived filter no longer changes the tray and rail counts.
+
 - Keyboard triage in the inbox. J and K move the selection, E marks the space as done, H opens Remind me, R opens a quick reply and Enter opens the space. A footer lists the keys. The pure key map is in triage.ts with tests.
 - Archive until new activity and low priority. The space menu has both. An archived space leaves the room list, the rail count, the tray count and the inbox, and comes back with the next message from another person. The new Archived filter lists archived spaces. A low priority space sits in a Low priority section at the end of the list and shows no badge or unread count. Both states stay in local storage as rustyex.spaceStates. The dock badge comes from the core and still counts these spaces.
 - Composer snippets. A semicolon at the start of a word searches the snippets and Enter or Tab inserts the chosen one. The placeholders are {date}, {time}, {clipboard} and {name}. The name is the first name in a direct space and "there" elsewhere. Settings, Messaging adds, edits and deletes snippets. They stay in local storage as rustyex.snippets. Demo mode starts with four examples.

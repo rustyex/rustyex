@@ -7,6 +7,7 @@ import { setView, loadThreads } from "./views.svelte";
 import { selectRoom } from "./rooms.svelte";
 import { openThread } from "./threads.svelte";
 import { handleEvent } from "./events.svelte";
+import { applyHealth } from "./health.svelte";
 import { openDetails, openDraftDirect, openPersonalRoom } from "./spaces.svelte";
 import { applyTheme, updateSettings } from "./settings.svelte";
 import { openPalette, openSearch } from "./overlays.svelte";
@@ -39,6 +40,7 @@ async function enter() {
   const [me, settings] = await Promise.all([api.me(), api.getSettings().catch(() => app.settings)]);
   app.me = me;
   app.settings = settings;
+  applyHealth("loggedIn");
   applyTheme();
   app.rooms = await api.rooms();
   app.phase = "ready";
@@ -89,6 +91,9 @@ async function demoHooks() {
   }
   if (q.get("menu") === "member") app.personMenu = { person: { id: "u-3", name: "Mei Tanaka", email: "mei.tanaka@example.com", avatar: null, roomId: app.selectedId }, x: 700, y: 260 };
   if (q.get("draft")) openDraftDirect({ email: q.get("draft")!, name: "Jordan Lee", id: "u-draft" });
+  if (q.get("link")) { const { runRoute } = await import("./deepLinks.svelte"); const { parseDeepLink } = await import("../deepLink"); const r = parseDeepLink(q.get("link")!); if (r) await runRoute(r); }
+  if (q.get("session") === "failing") handleEvent({ kind: "refreshFailed" });
+  if (q.get("session") === "ended") handleEvent({ kind: "sessionEnded" });
   if (q.get("conn") === "offline") setTimeout(() => { app.conn = "offline"; }, 1500);
   if (q.get("replies") === "1") await updateSettings({ showThreadReplies: true });
   if (q.get("open") === "thread") {

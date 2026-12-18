@@ -324,6 +324,25 @@ pub async fn file_read(
     Ok(tauri::ipc::Response::new(bytes))
 }
 
+/// Returns the path of the cached copy of a file. A drag out of the message list uses it.
+/// The cache downloads the file once. Files over `max_bytes` are refused.
+#[tauri::command]
+pub async fn file_cache_path(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    url: String,
+    max_bytes: Option<u64>,
+) -> CmdResult<String> {
+    let engine = engine(&state).await?;
+    if let (Some(max), Ok(info)) = (max_bytes, cached_file_info(&state, &engine, &url).await)
+        && info.size.is_some_and(|s| s > max)
+    {
+        return Err("the file is too large to drag".into());
+    }
+    let path = ensure_cached(&app, &engine, &url).await?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
 /// Opens the cached copy of a file in its default app.
 #[tauri::command]
 pub async fn file_open(app: AppHandle, state: State<'_, AppState>, url: String) -> CmdResult<()> {

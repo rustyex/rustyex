@@ -29,7 +29,7 @@
   import MeetingSuggestion from "./MeetingSuggestion.svelte";
 
   /** secondary marks the right pane of the split view. It has its own tab and its own loading state. */
-  let { room, secondary = false, onclose }: { room: RoomView; secondary?: boolean; onclose?: () => void } = $props();
+  let { room, secondary = false, popout = false, onclose }: { room: RoomView; secondary?: boolean; /** A window of its own. It has the messages and the composer. Calls stay in the main window. */ popout?: boolean; onclose?: () => void } = $props();
   let localTab = $state<Tab>("messages");
   const tab = $derived(secondary ? localTab : app.tab);
   let composer = $state<Composer>();
@@ -101,6 +101,7 @@
       {/each}
     </div>
     <div class="right">
+      {#if !popout}
       {#if room.isDirect}
         <button class="btn" onclick={() => callPerson(room, false)} disabled={inCall} title="Audio call" aria-label="Audio call"><Icon name="phone" size={16} /><span class="ml">Audio call</span></button>
       {/if}
@@ -112,6 +113,7 @@
         {/if}
         <Dropdown items={meetItems} label="More meeting options" triggerClass="btn meet chev"><Icon name="chevron-down" size={14} /></Dropdown>
       </span>
+      {/if}
       {#if secondary}
         <Dropdown items={switchItems} label="Change the space of this pane" icon="columns" />
         <button class="icon-btn" onclick={onclose ?? closeSplit} aria-label="Close split view" title="Close split view"><Icon name="close" /></button>

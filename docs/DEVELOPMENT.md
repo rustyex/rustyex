@@ -34,6 +34,29 @@ Run `pnpm dev` and open http://localhost:1420/?demo in a browser to use fake dat
 - `colors=soft`, `colors=midnight` and `colors=catppuccin` pick a color theme.
 - `search`, `palette`, `profile`, `details`, `personal=1`, `menu`, `conn=offline` and `replies=1` open other states.
 
+## Link scheme
+
+rustyex registers the `rustyex://` scheme with the Tauri deep link plugin. The bundle declares it in `plugins.deep-link` of `src-tauri/tauri.conf.json`. A dev run on macOS does not register the scheme. Test links with a bundle or with the demo hook `?link=<url>`.
+
+| Link | Effect |
+|---|---|
+| `rustyex://space/<space id>` | Opens a space. |
+| `rustyex://person?email=<address>` | Opens the chat with a person. A person without a chat opens an empty draft chat. |
+| `rustyex://person?id=<person id>` | The same, by Webex person id. |
+| `rustyex://compose?space=<space id>&text=<text>` | Opens a space and puts the text in its draft. |
+| `rustyex://join?link=<https url>&title=<title>` | Starts the join flow for a meeting link. |
+| `rustyex://search?q=<text>` | Opens the search panel with the text. |
+
+Encode every value as a URL component. A link never sends a message. A compose link only fills the draft, and an existing draft keeps its text above the new text. A join link accepts https only. Text is cut at 4000 characters.
+
+Rust only checks the scheme and the size and queues the link. The UI reads the queue with `take_deep_links` and parses it in `src/lib/deepLink.ts`. A link that arrives before login waits in the queue. The Raycast example is `docs/examples/raycast-rustyex-compose.sh`. In a shell, test with `open "rustyex://search?q=budget"`.
+
+## Pop out windows and drag out
+
+The space menu and the command palette have Open in new window. Rust opens a window with the label `space-<hash>` and the page `index.html?popout=<space id>`. The page mounts `src/PopoutApp.svelte`, which has the message list and the composer of one space. Rust sends each core event to all windows, so both stay in sync. Calls, rules, auto replies and reminders run in the main window only. The capability file lists `space-*` next to `main`.
+
+Attachments in the message list drag out to Finder and other apps. The hover loads the file into the preview cache. The drag uses `tauri-plugin-drag` through `plugin:drag|start_drag`. Files over 200 MB do not prefetch. This needs a manual test on a Mac.
+
 ## Checks
 
 Run `cargo test --workspace`, `cargo clippy --workspace --all-targets`, `pnpm check`, `pnpm test` and `pnpm build`.

@@ -15,6 +15,8 @@ pub async fn mark_read(
     let engine = engine(&state).await?;
     engine.store.mark_read(&room_id).map_err(err)?;
     update_badge(&app, &engine.store);
+    // Other windows, such as a popped out space, load the room list again.
+    let _ = engine.events.send(CoreEvent::RoomsChanged);
     // The bridge sends the newest message to Webex. A room without messages has nothing to send.
     if let Some(message_id) = engine.store.newest_message_id(&room_id).map_err(err)? {
         let _ = engine.events.send(CoreEvent::ReadMarkerChanged {

@@ -4,7 +4,7 @@ import type { MeetingView } from "../types";
 import { formatTime } from "../util";
 import { app } from "./core.svelte";
 import { quietClock, quietActive, quietEnabled } from "./quiet.svelte";
-import { focusIsActive, listedRooms } from "./attention.svelte";
+import { countedRooms, focusIsActive } from "./attention.svelte";
 import { trayInfo, type TrayInfo } from "../trayModel";
 
 const HOUR = 3_600_000;
@@ -31,7 +31,8 @@ export function startTraySync(): () => void {
 /** The current content of the menu bar item. */
 export function currentTrayInfo(): TrayInfo {
   return trayInfo({
-    rooms: listedRooms(),
+    // The count must not change with the room filter. Archived and low priority spaces stay out.
+    rooms: countedRooms(),
     meetings: state.meetings.length ? state.meetings : app.meetings,
     now: quietClock.now,
     quietEnabled: quietEnabled(),

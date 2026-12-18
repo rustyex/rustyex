@@ -5,9 +5,11 @@ mod calendar;
 mod commands;
 mod diag;
 mod linkpreview;
+mod links;
 mod mcp;
 mod mic;
 mod notify;
+mod popout;
 mod reply;
 mod shell;
 mod sound;
@@ -45,6 +47,8 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_autostart::Builder::new().build())
+        .plugin(tauri_plugin_deep_link::init())
+        .plugin(tauri_plugin_drag::init())
         .manage(state::AppState::default())
         .manage(commands::transcribe::TranscribeState::default())
         .manage(commands::llm::LlmState::default())
@@ -69,6 +73,7 @@ pub fn run() {
                 tracing::warn!("{e}");
             }
             window::set_keep_running(settings.keep_running);
+            links::init(app.handle());
             // The MCP server is off until the user turns it on.
             use tauri::Manager as _;
             app.manage(mcp::McpState::new(app.handle()));
@@ -117,6 +122,11 @@ pub fn run() {
             commands::linkpreview::fetch_link_preview,
             commands::sdkhttp::sdk_http,
             // end linkpreview
+            // begin desk
+            commands::desk::take_deep_links,
+            commands::desk::open_space_window,
+            commands::files::file_cache_path,
+            // end desk
             // begin shell
             commands::shell::update_tray,
             commands::shell::set_global_hotkey,

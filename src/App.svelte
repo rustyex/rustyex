@@ -5,6 +5,7 @@
   import { keys, modDown } from "./lib/platform";
   import ShortcutSheet from "./lib/ShortcutSheet.svelte";
   import OfflineBanner from "./lib/OfflineBanner.svelte";
+  import SessionBanner from "./lib/SessionBanner.svelte";
   import ReloginDialog from "./lib/ReloginDialog.svelte";
   import { dialogViews, railViews } from "./lib/views";
   import Login from "./lib/Login.svelte";
@@ -46,6 +47,7 @@
   import { onRoomsChanged, startRulesClock } from "./lib/state/rules.svelte";
   import { currentTrayInfo, startTraySync } from "./lib/state/tray.svelte";
   import { joinMeetingLink } from "./lib/calls/entry";
+  import { drainDeepLinks } from "./lib/state/deepLinks.svelte";
   import { api, onAppAction } from "./lib/api";
   import { call, demoMeetingToast, initCalls, runDemo, shutdownCalls } from "./lib/calls/service.svelte";
 
@@ -81,6 +83,7 @@
       else if (a.action === "toggle-quiet") toggleQuietHours();
       else if (a.action === "toggle-focus") toggleFocus();
       else if (a.action === "join") void joinMeetingLink(a.webLink, a.title);
+      else if (a.action === "deep-link") void drainDeepLinks();
     });
     return () => { stopClock(); stopRules(); void off.then((f) => f()); };
   });
@@ -90,6 +93,12 @@
     if (app.phase !== "ready") return;
     void app.rooms.map((r) => r.id).join();
     onRoomsChanged();
+  });
+
+  // Links that arrived before the UI was ready. Later links come as a deep-link action.
+  $effect(() => {
+    if (app.phase !== "ready") return;
+    untrack(() => { void drainDeepLinks(); });
   });
 
   // Keep the menu bar item current. It reads the rooms, the next meeting and the quiet hours state.
@@ -328,6 +337,7 @@
       <TitleBar />
       {#if callBar}<CallBar />{/if}
       <OfflineBanner />
+      <SessionBanner />
       <div class="stage" style:grid-template-columns={messaging && showThread ? "minmax(280px, 1fr) 0px min(" + right + "px, 36vw)" : "minmax(0, 1fr)"}>
         <main class="center">
           {#if messaging}

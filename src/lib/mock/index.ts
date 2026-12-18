@@ -32,6 +32,7 @@ import { calendarMock } from "./calendar";
 import { linkPreviewMock } from "./linkpreview";
 import { mcpMock } from "./mcp";
 import { soundMock } from "./sound";
+import { deskMock } from "./desk";
 
 export const mockApi: Api = {
   ...sessionMock,
@@ -66,6 +67,7 @@ export const mockApi: Api = {
   ...linkPreviewMock,
   ...mcpMock,
   ...soundMock,
+  ...deskMock,
 };
 
 export { mockOnCoreEvent } from "./events";

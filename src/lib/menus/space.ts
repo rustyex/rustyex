@@ -8,6 +8,7 @@ import { call } from "../calls/service.svelte";
 import { barVisible, toggleBar } from "../state/bookmarks.svelte";
 import { scheduleForRoom } from "../state/meetings.svelte";
 import { openSplit } from "../state/split.svelte";
+import { popOutSpace } from "../state/popout.svelte";
 import { exportSpace, openJumpToDate } from "../state/spaceTools.svelte";
 import { archiveSpace, roomArchived, roomLow, setSpaceLow, unarchiveSpace } from "../state/spaceStates.svelte";
 import { personalRoomItems } from "../personalRoom.svelte";
@@ -48,6 +49,7 @@ const coreItems: SpaceItemProvider = (r, { act, showFolders, showNotifications, 
     { label: "Share content", icon: "screen", sep: true, run: () => act(() => void shareContent(r)) },
     { label: "Schedule a meeting", icon: "calendar", run: () => act(() => void scheduleForRoom(r)) },
     { label: "Open in split view", icon: "columns", disabled: r.id === app.selectedId, run: () => act(() => openSplit(r.id)) },
+    { label: "Open in new window", icon: "external", run: () => act(() => void popOutSpace(r)) },
     ...(r.isDirect ? [] : [{ label: "Audio drop in", icon: "headphones" as const, disabled: call.status !== "idle", run: () => act(() => void audioDropIn(r)) }]),
     { label: barVisible(r.id) ? "Hide bookmarks bar" : "Show bookmarks bar", icon: "link", run: () => act(() => toggleBar(r.id)) },
     { label: "Summarize on this " + DEVICE, icon: "sparkles", sub: true, run: showSummary },

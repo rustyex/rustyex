@@ -7,7 +7,9 @@ import { isTauri } from "./tauri";
 /** An action from the menu bar item or the global shortcut. */
 export type AppAction =
   | { action: "palette" | "new-message" | "toggle-quiet" | "toggle-focus" }
-  | { action: "join"; title: string; webLink: string };
+  | { action: "join"; title: string; webLink: string }
+  /** A rustyex:// link arrived. The UI reads the queue with takeDeepLinks. */
+  | { action: "deep-link" };
 
 /** The app-action channel. A browser has no menu bar item or global shortcut, so nothing arrives. */
 export function onAppAction(handler: (a: AppAction) => void): Promise<UnlistenFn> {

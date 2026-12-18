@@ -36,12 +36,19 @@ export function focusIsActive(): boolean {
   return focusActive(app.settings, quietClock.now);
 }
 
-/** The rooms that the list, the badge and the tray count show. */
+/**
+ * The rooms that count. Archived spaces are out, low priority spaces have counts of 0 and focus mode
+ * applies. The dock badge, the tray count and the rail count read this list. The room filter does not change it.
+ */
+export function countedRooms(): RoomView[] {
+  return unarchivedRooms(focusRooms(app.rooms, app.settings, quietClock.now)).map((r) => quietCounts(spaceStates.s, r));
+}
+
+/** The rooms that the list shows. */
 export function listedRooms(): RoomView[] {
   // The Archived filter lists the archived spaces. Everything else leaves them out.
   if (app.chip === "archived") return archivedList();
-  // A low priority space shows no badge, so its counts are 0 in the copy.
-  return unarchivedRooms(focusRooms(app.rooms, app.settings, quietClock.now)).map((r) => quietCounts(spaceStates.s, r));
+  return countedRooms();
 }
 
 /** The banner text while focus mode is on, else null. */
