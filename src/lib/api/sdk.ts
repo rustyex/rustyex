@@ -22,6 +22,8 @@ export interface SdkFileStatus {
 export const sdkApi = {
   sdkFileStatus: () => invoke<SdkFileStatus>("sdk_file_status"),
   sdkRemove: () => invoke<SdkFileStatus>("sdk_remove"),
+  /** Creates the SDK folder when it is missing and opens it in Finder or the file manager. */
+  sdkOpenFolder: () => invoke<void>("sdk_open_folder"),
 };
 
 export type SdkApi = typeof sdkApi;

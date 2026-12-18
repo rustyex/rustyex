@@ -28,7 +28,7 @@ mkdir -p "$HOME/Library/Application Support/dev.rustyex.app/sdk"
 cp -L node_modules/webex/umd/webex.min.js "$HOME/Library/Application Support/dev.rustyex.app/sdk/webex-sdk.js"
 ```
 
-6. Open rustyex. Go to Settings, then Meetings. Click "Check again". The page shows the version and the size of the file.
+6. Open rustyex. Go to Settings, then Advanced. The section "Install the Webex SDK file" shows the folder and opens it in Finder or the file manager. Click "Check the file" after you placed the file. Settings, Meetings has "Check again" with the version and the size of the file.
 7. Turn on "Join meetings in rustyex".
 
 Use `webex.min.js`. The other files in `umd` are smaller parts of the SDK and miss features. rustyex refuses a file that has no Webex banner or no `exports.Webex` in its first bytes.

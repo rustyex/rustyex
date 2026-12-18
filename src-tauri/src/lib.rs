@@ -284,6 +284,7 @@ pub fn run() {
             // begin transcribe
             commands::sdk::sdk_file_status,
             commands::sdk::sdk_remove,
+            commands::sdk::sdk_open_folder,
             commands::transcribe::transcribe_model_status,
             commands::transcribe::transcribe_model_download,
             commands::transcribe::transcribe_model_cancel,

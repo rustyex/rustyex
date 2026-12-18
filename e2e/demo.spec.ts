@@ -183,3 +183,74 @@ test("a thread opens from its reply count", async ({ demo }) => {
   await page.getByRole("button", { name: /^Open thread\. / }).first().click();
   await expect(page.getByRole("textbox", { name: /reply/i }).first()).toBeVisible();
 });
+
+test("the welcome sheet opens after the first login", async ({ page }) => {
+  // Without ?demo the mock starts logged out and shows the login screen.
+  await page.goto("/");
+  await expect(page.getByLabel("Client secret")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Guide in the README" })).toBeVisible();
+  await page.getByLabel("Personal access token").fill("mock-token-123");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  const sheet = page.getByRole("dialog", { name: "Welcome to rustyex" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("listitem")).toHaveCount(3);
+  await sheet.getByRole("button", { name: "Get started" }).click();
+  await expect(sheet).toBeHidden();
+});
+
+test("the login setup asks for the client secret", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Client ID").fill("my-client-id");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("alert")).toContainText("Paste the client secret");
+});
+
+test("the demo welcome shows once and Settings shows it again", async ({ demo }) => {
+  const page = await demo("&welcome=1");
+  const sheet = page.getByRole("dialog", { name: "Welcome to rustyex" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("heading", { name: "Optional. The Webex SDK file" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Open the install guide" })).toBeVisible();
+  await expect(sheet.getByRole("heading", { name: "The global shortcut" })).toBeVisible();
+  await sheet.getByRole("button", { name: "Get started" }).click();
+  await expect(sheet).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole("navigation", { name: "Room list" })).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(sheet).toHaveCount(0);
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Settings", exact: true }).click();
+  const settings = page.getByRole("dialog", { name: "Settings" });
+  await settings.getByRole("tab", { name: "General" }).click();
+  await settings.getByRole("button", { name: "Show the welcome again" }).click();
+  await expect(settings).toBeHidden();
+  await expect(sheet).toBeVisible();
+  // The SDK button leads to the helper in Settings, Advanced.
+  await sheet.getByRole("button", { name: "Open the SDK helper" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(settings.getByRole("tab", { name: "Advanced" })).toHaveAttribute("aria-selected", "true");
+  await expect(settings.getByRole("region", { name: "Install the Webex SDK file" })).toBeVisible();
+});
+
+test("the SDK helper opens the folder and checks the file", async ({ demo }) => {
+  const page = await demo("&sdk=missing");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Settings", exact: true }).click();
+  const settings = page.getByRole("dialog", { name: "Settings" });
+  await settings.getByRole("tab", { name: "Advanced" }).click();
+  const helper = settings.getByRole("region", { name: "Install the Webex SDK file" });
+  await expect(helper).toContainText("webex-sdk.js");
+  const verdict = helper.getByRole("status", { name: "SDK file check" });
+  await expect(verdict).toContainText("No file named webex-sdk.js");
+  await helper.getByRole("button", { name: /^Open (in Finder|in Explorer|the folder)$/ }).click();
+  await helper.getByRole("button", { name: "Check the file" }).click();
+  await expect(verdict).toContainText("No file named webex-sdk.js");
+});
+
+test("the SDK helper reports a valid file", async ({ demo }) => {
+  const page = await demo();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Settings", exact: true }).click();
+  const settings = page.getByRole("dialog", { name: "Settings" });
+  await settings.getByRole("tab", { name: "Advanced" }).click();
+  const helper = settings.getByRole("region", { name: "Install the Webex SDK file" });
+  await helper.getByRole("button", { name: "Check the file" }).click();
+  await expect(helper.getByRole("status", { name: "SDK file check" })).toContainText("Found. Version 3.13.1.");
+});

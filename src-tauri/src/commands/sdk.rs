@@ -8,6 +8,7 @@ use sha2::{Digest, Sha256};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
+use tauri_plugin_opener::OpenerExt;
 
 /// Name of the SDK file inside the sdk folder.
 pub const SDK_FILE_NAME: &str = "webex-sdk.js";
@@ -132,6 +133,12 @@ pub fn remove_in(dir: &Path) -> CmdResult<SdkFileStatus> {
     status_in(dir)
 }
 
+/// Creates the sdk folder when it is missing. Returns the folder.
+pub fn ensure_dir(dir: &Path) -> CmdResult<PathBuf> {
+    std::fs::create_dir_all(dir).map_err(err)?;
+    Ok(dir.to_path_buf())
+}
+
 /// Reports the SDK file in the app data folder. The report has its version, size and SHA-256.
 #[tauri::command]
 pub async fn sdk_file_status(app: AppHandle) -> CmdResult<SdkFileStatus> {
@@ -148,6 +155,19 @@ pub async fn sdk_remove(app: AppHandle) -> CmdResult<SdkFileStatus> {
     tokio::task::spawn_blocking(move || remove_in(&dir))
         .await
         .map_err(err)?
+}
+
+/// Opens the sdk folder in Finder or the file manager, so the user can put the file there.
+/// The folder is created first. rustyex never downloads the SDK.
+#[tauri::command]
+pub async fn sdk_open_folder(app: AppHandle) -> CmdResult<()> {
+    let dir = sdk_dir(&app)?;
+    let dir = tokio::task::spawn_blocking(move || ensure_dir(&dir))
+        .await
+        .map_err(err)??;
+    app.opener()
+        .open_path(dir.to_string_lossy(), None::<&str>)
+        .map_err(err)
 }
 
 #[cfg(test)]
@@ -222,6 +242,20 @@ mod tests {
         let err = inspect(600_000, b"/*! Webex JS SDK v3.13.1 */ module.exports = {}").unwrap_err();
         assert!(err.contains("browser bundle"));
         assert!(inspect(MAX_SIZE + 1, b"/*! Webex JS SDK v3.13.1 */ exports.Webex").unwrap_err().contains("too large"));
+    }
+
+    #[test]
+    fn ensure_dir_creates_the_folder_once() {
+        let root = temp_dir("ensure");
+        let dir = root.join("sdk");
+        assert!(!dir.exists());
+        assert_eq!(ensure_dir(&dir).unwrap(), dir);
+        assert!(dir.is_dir());
+        // A second call keeps the folder and its files.
+        std::fs::write(dir.join(SDK_FILE_NAME), "abc").unwrap();
+        ensure_dir(&dir).unwrap();
+        assert!(dir.join(SDK_FILE_NAME).is_file());
+        let _ = std::fs::remove_dir_all(root);
     }
 
     #[test]

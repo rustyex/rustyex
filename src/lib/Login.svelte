@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { DEVICE } from "./platform";
   import { onMount } from "svelte";
   import { api } from "./api";
   import { app, init, login } from "./state.svelte";
@@ -12,8 +11,12 @@
   let setupOpen = $state(false);
   let clientId = $state("");
   let clientSecret = $state("");
+  /** True when the settings report a saved client secret. The secret itself never reaches the UI. */
+  let secretSaved = $state(false);
   let setupError = $state("");
   const REDIRECTS = ["http://127.0.0.1:47821/callback", "http://127.0.0.1:47822/callback", "http://127.0.0.1:47823/callback"];
+  /** The step by step guide for the first login in the README. */
+  const GUIDE_URL = "https://github.com/rustyex/rustyex#first-login";
   const SCOPES = "spark:all spark:kms meeting:schedules_read meeting:schedules_write meeting:preferences_read meeting:recordings_read";
   /** Optional scopes. Webex rejects a login that asks for a scope the integration lacks, so each one is off by default. */
   const OPTIONAL = [
@@ -23,18 +26,28 @@
   let optional = $state<string[]>([]);
 
   onMount(() => {
-    api.getSettings().then((s) => { clientId = s.oauthClientId?.trim() ?? ""; hasClientId = !!clientId; optional = s.oauthOptionalScopes ?? []; }).catch(() => {});
+    api.getSettings().then((s) => {
+      clientId = s.oauthClientId?.trim() ?? "";
+      hasClientId = !!clientId;
+      secretSaved = !!s.oauthClientSecret;
+      optional = s.oauthOptionalScopes ?? [];
+      // A new user has no integration yet, so the guide starts open.
+      if (!hasClientId) setupOpen = true;
+    }).catch(() => {});
   });
 
-  /** Saves the client id and the optional secret of my own Webex integration. */
+  /** Saves the client id and the secret of my own Webex integration. A saved secret stays when the field is empty. */
   async function saveSetup(e: SubmitEvent) {
     e.preventDefault();
     setupError = "";
     try {
       const s = await api.getSettings();
       const secret = clientSecret.trim();
+      if (!clientId.trim()) { setupError = "Paste the client ID of your integration."; return; }
+      if (!secret && !s.oauthClientSecret) { setupError = "Paste the client secret. Webex needs it for the login."; return; }
       await api.saveSettings({ ...s, oauthClientId: clientId.trim() || null, oauthClientSecret: secret || s.oauthClientSecret || null, oauthOptionalScopes: optional });
       clientSecret = "";
+      secretSaved = true;
       hasClientId = !!clientId.trim();
       setupOpen = false;
     } catch (err) {
@@ -43,6 +56,7 @@
   }
 
   const copy = (t: string) => void navigator.clipboard?.writeText(t);
+  const ext = (url: string) => (e: MouseEvent) => { e.preventDefault(); void openExternal(url); };
 
   function submit(e: SubmitEvent) {
     e.preventDefault();
@@ -73,6 +87,11 @@
   <form onsubmit={submit}>
     <h1>rustyex</h1>
     <p class="muted">An open source Webex chat client.</p>
+    {#if !hasClientId}
+      <p class="help">Log in with Webex needs your own Webex integration. It gives you a client ID and a client secret. Follow the steps below, or sign in with a personal access token. <a href={GUIDE_URL} onclick={ext(GUIDE_URL)}>Guide in the README</a></p>
+    {:else if !secretSaved}
+      <p class="help">The client secret is missing. Add it in the setup below, because Webex refuses the login without it.</p>
+    {/if}
 
     {#if hasClientId}
       {#if waiting}
@@ -105,7 +124,7 @@
     {#if setupOpen}
       <form onsubmit={saveSetup}>
         <ol class="help">
-          <li>Open <a href="https://developer.webex.com/my-apps/new/integration" onclick={(e) => { e.preventDefault(); void openExternal("https://developer.webex.com/my-apps/new/integration"); }}>developer.webex.com</a> and create an integration.</li>
+          <li>Open <a href="https://developer.webex.com/my-apps/new/integration" onclick={ext("https://developer.webex.com/my-apps/new/integration")}>developer.webex.com</a> and create a new integration. Any name and icon work.</li>
           <li>Add these redirect URIs.
             {#each REDIRECTS as r (r)}<code class="copy"><span>{r}</span><button class="link" type="button" onclick={() => copy(r)}>Copy</button></code>{/each}
           </li>
@@ -116,13 +135,15 @@
             {/each}
             Log in again after you change them.
           </li>
-          <li>Paste the client ID here. Leave the secret empty first. rustyex logs in with PKCE, so it may not need one.</li>
+          <li>Save the integration. Webex then shows the client ID and the client secret. Copy both.</li>
+          <li>Paste both values here and select Save. Then select Log in with Webex.</li>
         </ol>
+        <p class="help">The <a href={GUIDE_URL} onclick={ext(GUIDE_URL)}>README</a> has the same steps.</p>
         <label for="cid">Client ID</label>
         <input id="cid" autocomplete="off" spellcheck="false" bind:value={clientId} />
-        <label for="csec">Client secret, optional</label>
-        <input id="csec" type="password" autocomplete="off" spellcheck="false" bind:value={clientSecret} placeholder="Only when Webex asks for it" />
-        <p class="help">rustyex keeps the secret in its settings file on this {DEVICE}.</p>
+        <label for="csec">Client secret</label>
+        <input id="csec" type="password" autocomplete="off" spellcheck="false" bind:value={clientSecret} placeholder={secretSaved ? "Saved. Paste a new one to replace it." : "Paste the client secret"} aria-describedby="csec-help" />
+        <p id="csec-help" class="help">Webex needs the secret for the login. rustyex keeps it like your Webex login, in the keychain of a release build.</p>
         {#if setupError}<p class="error" role="alert">{setupError}</p>{/if}
         <button class="btn primary" type="submit">Save</button>
       </form>

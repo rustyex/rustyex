@@ -100,8 +100,10 @@ Webex requires a client secret for the login, so you need your own Webex integra
    - Optional, for Webex AI summaries of past meetings. Add `meeting:summaries_read`.
    - After you add an optional scope, open the login setup, tick the scope and log in again. Webex rejects a login that asks for a scope the integration lacks, so rustyex asks for these two only when you tick them. Without a scope, the transcript and summary lists show a short hint.
 4. Copy the client ID and the client secret.
-5. Start rustyex, open the setup on the login screen and paste both values.
+5. Start rustyex. The login screen opens the setup with the same steps. Paste both values and select Save.
 6. Select **Log in with Webex** and sign in in your browser.
+
+After the first login a short welcome sheet explains the app, the optional SDK file and the global shortcut. It shows once. Settings, General has Show the welcome again.
 
 rustyex keeps the client secret in the macOS Keychain. You can also log in with a personal access token. Use the link "Use an access token" on the login screen.
 
@@ -117,7 +119,7 @@ In-app features need the Webex JS SDK, which carries terms that are not open sou
 - Reactions, flags, notification levels and read markers synced with Webex.
 - Favorites, search across all of Webex and space and team avatars.
 
-Settings, Advanced has a Webex SDK status section. It shows for each SDK feature whether it is active, not available without the SDK or failed, with the time and a short reason of the last failure. Copy diagnostics copies a plain text report without names, ids, tokens or message text.
+Settings, Advanced has an install helper for the file. It names the folder and the file name, opens the folder in Finder or the file manager and checks the file after you placed it. rustyex never downloads the SDK. Settings, Advanced also has a Webex SDK status section. It shows for each SDK feature whether it is active, not available without the SDK or failed, with the time and a short reason of the last failure. Copy diagnostics copies a plain text report without names, ids, tokens or message text.
 
 [docs/SDK.md](docs/SDK.md) explains how to add the file. [docs/SDK-FEATURES.md](docs/SDK-FEATURES.md) lists the SDK features. [docs/LICENSING.md](docs/LICENSING.md) has the license review. Developers build with the SDK through `RUSTYEX_SDK=bundled`.
 
@@ -132,6 +134,7 @@ Settings, Advanced has a Webex SDK status section. It shows for each SDK feature
 - Meetings and calls. A week calendar, scheduling, recordings, Webex transcripts and summaries, live captions and Mac calendar events.
 - Files. A Files tab for each space, a viewer for PDFs, images and text, and drag out into Finder.
 - Local AI. Transcription with Parakeet and summaries, rewrite and translation with Qwen3 4B. Everything runs on your computer.
+- First start. A login screen with the integration steps, a welcome sheet after the first login and an SDK install helper.
 - Desktop. A menu bar item, a global shortcut, Spotlight search, a link scheme for launchers and launch at login.
 - Look and feel. Light and dark themes, color themes, a liquid glass look, density and text size, and accessibility support.
 - Large accounts. The room list renders only the rows near the visible part. With 2000 spaces the longest frame at start is about 89 ms. [docs/PERFORMANCE.md](docs/PERFORMANCE.md) has the measurements.
@@ -180,7 +183,7 @@ An MCP server inside the app lets AI agents such as Claude Desktop and Claude Co
 
 ## Demo mode and development
 
-Run `pnpm dev` and open http://localhost:1420/?demo in a browser. The app then uses fake data and needs no account. Open http://localhost:1420/?demo&large=1 for a large account with 2000 spaces, 300 people and one space with 50000 messages. Run `pnpm e2e` for the end-to-end smoke tests of demo mode. Install the browser once with `pnpm exec playwright install chromium`.
+Run `pnpm dev` and open http://localhost:1420/?demo in a browser. The app then uses fake data and needs no account. Open http://localhost:1420/?demo&welcome=1 for the welcome sheet and http://localhost:1420/?demo&sdk=missing for the SDK helper without a file. Open http://localhost:1420/?demo&large=1 for a large account with 2000 spaces, 300 people and one space with 50000 messages. Run `pnpm e2e` for the end-to-end smoke tests of demo mode. Install the browser once with `pnpm exec playwright install chromium`.
 
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) has the demo flags, the checks and the release steps.
 

@@ -31,6 +31,8 @@
   import AttentionSettings from "./AttentionSettings.svelte";
   import RepairSettings from "./RepairSettings.svelte";
   import SdkStatusSettings from "./SdkStatusSettings.svelte";
+  import SdkInstallHelper from "./SdkInstallHelper.svelte";
+  import { openWelcome } from "./welcome.svelte";
   import McpSettings from "./McpSettings.svelte";
   import { DEFAULT_HOTKEY } from "./hotkey";
   import { DEVICE, isMac, keys } from "./platform";
@@ -124,6 +126,11 @@
           <HotkeyField value={hotkey} fallback={DEFAULT_HOTKEY} onchange={setHotkey} />
         </div>
         <small class="muted">Works in every app. It brings rustyex to the front and opens the command palette. Press Backspace while recording to turn it off.</small>
+        <div class="row">
+          <span class="plabel">Welcome</span>
+          <button class="btn small" onclick={() => { app.dialog = null; openWelcome(); }}>Show the welcome again</button>
+        </div>
+        <small class="muted">The short tour from the first login. It covers the SDK file and the global shortcut.</small>
         {/if}
         {#if settingsNav.tab === "appearance"}
         <div class="row">
@@ -317,14 +324,16 @@
         <LlmSettings />
         <RepairSettings />
         <SdkStatusSettings />
+        <SdkInstallHelper />
         <div class="row stack">
           <label for="set-oauth-id">Webex integration client ID</label>
           <input id="set-oauth-id" autocomplete="off" spellcheck="false" placeholder="From developer.webex.com" value={app.settings.oauthClientId ?? ""} onchange={(e) => updateSettings({ oauthClientId: e.currentTarget.value.trim() || null })} />
           <small class="muted">Used by Log in with Webex. The login screen has a step by step guide. A change applies at the next login.</small>
         </div>
         <div class="row stack">
-          <label for="set-oauth-secret">Client secret, optional</label>
-          <input id="set-oauth-secret" type="password" autocomplete="off" spellcheck="false" placeholder={app.settings.oauthClientSecret ? "Saved" : "Only when Webex asks for it"} onchange={(e) => { const v = e.currentTarget.value.trim(); if (v) updateSettings({ oauthClientSecret: v }); e.currentTarget.value = ""; }} />
+          <label for="set-oauth-secret">Client secret</label>
+          <input id="set-oauth-secret" type="password" autocomplete="off" spellcheck="false" placeholder={app.settings.oauthClientSecret ? "Saved. Paste a new one to replace it." : "Paste the client secret"} onchange={(e) => { const v = e.currentTarget.value.trim(); if (v) updateSettings({ oauthClientSecret: v }); e.currentTarget.value = ""; }} />
+          <small class="muted">Log in with Webex needs it. rustyex keeps it like your Webex login, in the keychain of a release build.</small>
         </div>
         <label class="check">
           <input type="checkbox" checked={app.settings.bridge} onchange={(e) => updateSettings({ bridge: e.currentTarget.checked })} />

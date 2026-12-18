@@ -39,6 +39,9 @@
   import ConfirmDialog from "./lib/ConfirmDialog.svelte";
   import FileViewer from "./lib/viewer/FileViewer.svelte";
   import Toasts from "./lib/Toasts.svelte";
+  import WelcomeSheet from "./lib/WelcomeSheet.svelte";
+  import { welcomeFlag, welcomeOnReady } from "./lib/welcome";
+  import { openWelcome, welcomeStore } from "./lib/welcome.svelte";
   import { onTablistKey } from "./lib/tablistKeys";
   import { resetSpotlight, syncSpotlight, wantedEntries } from "./lib/state/spotlight.svelte";
   import CallView from "./lib/calls/CallView.svelte";
@@ -88,6 +91,20 @@
       else if (a.action === "deep-link") void drainDeepLinks();
     });
     return () => { stopClock(); stopRules(); void off.then((f) => f()); };
+  });
+
+  // The welcome sheet opens once after the first login. Both login paths end in the change from login to ready.
+  // In demo mode, ?demo&welcome=1 acts like a first login.
+  let lastPhase = app.phase;
+  $effect(() => {
+    const phase = app.phase;
+    untrack(() => {
+      const fromLogin = lastPhase === "login";
+      lastPhase = phase;
+      if (phase !== "ready") return;
+      const forced = !isTauri && welcomeFlag(location.search);
+      if (welcomeOnReady(welcomeStore(), fromLogin, forced)) openWelcome();
+    });
   });
 
   // Local rules for spaces. They run for all spaces at the start and for each new space.
@@ -391,6 +408,7 @@
   <ShortcutSheet open={sheetOpen} onclose={() => (sheetOpen = false)} />
   <ReloginDialog />
   {#each dialogViews() as d (d.id)}<d.component />{/each}
+  <WelcomeSheet />
   <Toasts />
 {/if}
 
