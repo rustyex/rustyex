@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Seen by works as in Webex. Each reader shows under the newest message that they read, from anyone. When the read message is a thread reply or outside the loaded page, the read time picks the message. Before, receipts showed only on my own messages and only on an exact id match.
+- Seen by works as in Webex. Each reader shows under the newest message that they read, from anyone. When the read message is a thread reply or outside the loaded page, the read time picks the message. Before, receipts showed only on my own messages and only on an exact id match. The row sits on the right with a check mark and a text such as "Seen by Anna, Ben and 3 others".
 
 - The SDK install helper in Settings, Advanced shows one command for macOS, Linux or Windows with a copy button. The command downloads the webex package 3.13.1 from npm and writes webex-sdk.js into the SDK folder. It needs no Node or pnpm. docs/SDK.md has the same commands for each system.
 
