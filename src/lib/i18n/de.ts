@@ -406,6 +406,8 @@ const core: Record<CoreKey, string> = {
   "set.welcomeNote": "Die kurze Tour von der ersten Anmeldung. Sie erklärt die SDK-Datei und das globale Tastenkürzel.",
   "set.ringback": "Freizeichen beim Anrufen abspielen",
   "set.ringbackNote": "Ein leiser Ton läuft, solange die angerufene Person noch nicht abgenommen hat. Ruhezeiten und Nicht stören schalten ihn stumm.",
+  "set.incomingWindow": "Eingehende Anrufe in einem eigenen Fenster zeigen",
+  "set.incomingWindowNote": "Ein kleines Fenster unten rechts auf dem Bildschirm zeigt, wer anruft, auch wenn rustyex verborgen oder verdeckt ist.",
   "set.version": "Version",
   "set.downloads": "Downloadseite öffnen",
   "set.versionNote": "rustyex aktualisiert sich nicht selbst. Neue Versionen gibt es auf der Release-Seite auf GitHub. Installiere sie über die vorhandene Version.",

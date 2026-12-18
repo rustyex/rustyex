@@ -225,6 +225,7 @@ Calls open in the Webex app by default. The default build has no Cisco code.
 In-app features need the Webex JS SDK, which carries terms that are not open source. You install the SDK file yourself in Settings, Meetings, and rustyex loads it at run time. The file unlocks these features.
 
 - Video and audio calls inside the app, with lobby admit and a live transcript.
+- A small incoming call window at the bottom right of the screen, a dock bounce or taskbar flash while a call rings, and a notification for a missed call.
 - Video backgrounds, raise hand and reactions in calls.
 - Audio drop in from a space.
 - Reactions, flags, notification levels and read markers synced with Webex.

@@ -103,6 +103,8 @@ pub struct Settings {
     pub space_sounds: std::collections::BTreeMap<String, String>,
     /// Plays a ringback tone while an outgoing direct call rings.
     pub call_ringback: bool,
+    /// Shows an incoming call in a small window at the bottom right of the screen.
+    pub incoming_window: bool,
 }
 
 impl Default for Settings {
@@ -153,6 +155,7 @@ impl Default for Settings {
             vips: std::collections::BTreeMap::new(),
             space_sounds: std::collections::BTreeMap::new(),
             call_ringback: true,
+            incoming_window: true,
         }
     }
 }
@@ -255,6 +258,7 @@ mod tests {
         assert!(!loaded.mcp_enabled);
         assert_eq!(loaded.mcp_port, 47830);
         assert!(loaded.mcp_tools.is_empty());
+        assert!(loaded.incoming_window);
         assert!(loaded.vip_through_quiet);
         assert!(!loaded.focus_enabled);
         assert!(loaded.focus_folders.is_empty());

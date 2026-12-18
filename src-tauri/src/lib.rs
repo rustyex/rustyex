@@ -4,6 +4,7 @@ mod audio;
 mod calendar;
 mod commands;
 mod diag;
+mod incoming;
 mod linkpreview;
 mod links;
 mod mcp;
@@ -55,6 +56,8 @@ pub fn run() {
         .manage(commands::llm::LlmState::default())
         .on_window_event(window::on_window_event)
         .setup(|app| {
+            #[cfg(debug_assertions)]
+            incoming::start_test_incoming(app.handle());
             // Deletes preview files older than 7 days in the background.
             if let Ok(root) = commands::files::preview_cache_root(app.handle()) {
                 std::thread::spawn(move || {
@@ -140,6 +143,10 @@ pub fn run() {
             commands::window::autostart_status,
             commands::window::set_autostart,
             commands::window::set_window_vibrancy,
+            incoming::open_incoming_window,
+            incoming::close_incoming_window,
+            incoming::set_call_attention,
+            incoming::notify_missed_call,
             // end window
             // begin repair
             commands::repair::repair_info,

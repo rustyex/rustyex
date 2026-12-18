@@ -80,4 +80,6 @@ export interface Settings {
   spaceSounds?: Record<string, string>;
   /** Plays a ringback tone while an outgoing direct call rings. Missing means on. */
   callRingback?: boolean;
+  /** Shows an incoming call in a small window at the bottom right of the screen. Missing means on. */
+  incomingWindow?: boolean;
 }

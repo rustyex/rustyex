@@ -17,6 +17,8 @@ const CLICK_WINDOW: Duration = Duration::from_secs(10);
 static LAST_NOTIFIED: Mutex<Option<(String, String, Instant)>> = Mutex::new(None);
 /// The last meeting reminder with its title, join link and time.
 static LAST_MEETING: Mutex<Option<(String, String, Instant)>> = Mutex::new(None);
+/// The rustyex:// link of the last missed call notification with its time.
+static LAST_MISSED: Mutex<Option<(String, Instant)>> = Mutex::new(None);
 static FOCUS_HOOK: Once = Once::new();
 /// True while the user has Do not disturb on. The UI sets it with `set_dnd`.
 static DND: AtomicBool = AtomicBool::new(false);
@@ -71,6 +73,25 @@ fn take_recent_meeting(now: Instant) -> Option<(String, String)> {
     (now.saturating_duration_since(at) <= CLICK_WINDOW).then_some((title, link))
 }
 
+fn remember_missed(link: &str) {
+    if let Ok(mut last) = LAST_MISSED.lock() {
+        *last = Some((link.to_owned(), Instant::now()));
+    }
+}
+
+/// Drops the link of the last missed call.
+pub(crate) fn forget_missed() {
+    if let Ok(mut last) = LAST_MISSED.lock() {
+        *last = None;
+    }
+}
+
+/// Returns the link of the last missed call once, if it is not older than `CLICK_WINDOW`.
+fn take_recent_missed(now: Instant) -> Option<String> {
+    let (link, at) = LAST_MISSED.lock().ok()?.take()?;
+    (now.saturating_duration_since(at) <= CLICK_WINDOW).then_some(link)
+}
+
 /// Brings the window to the front.
 pub(crate) fn show_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
@@ -107,6 +128,8 @@ fn install_focus_hook(app: &AppHandle) {
             let now = Instant::now();
             if let Some((title, web_link)) = take_recent_meeting(now) {
                 let _ = handle.emit("core-event", CoreEvent::JoinMeeting { title, web_link });
+            } else if let Some(link) = take_recent_missed(now) {
+                crate::links::open(&handle, link);
             } else if let Some((room_id, message_id)) = take_recent(now) {
                 open_message(&handle, room_id, message_id);
             }
@@ -296,6 +319,31 @@ pub(crate) fn notify_meeting(app: &AppHandle, meeting: &MeetingView) {
     }
 }
 
+/// True when a missed call may show a notification. Do not disturb covers the quiet hours,
+/// because the UI sends both with `set_dnd`.
+pub(crate) fn missed_call_allowed(notifications: bool, dnd: bool) -> bool {
+    notifications && !dnd
+}
+
+/// Shows a notification for a call that ended without an answer. The link is a rustyex:// link
+/// to the direct space. A focus of the main window within 10 seconds opens it, because macOS
+/// reports no click.
+pub(crate) fn notify_missed_call(app: &AppHandle, title: &str, body: &str, link: Option<&str>) {
+    if !missed_call_allowed(Settings::load().unwrap_or_default().notifications, dnd()) {
+        return;
+    }
+    install_focus_hook(app);
+    let link = link.and_then(crate::links::accept);
+    match app.notification().builder().title(title).body(body).show() {
+        Ok(()) => {
+            if let Some(link) = link {
+                remember_missed(&link);
+            }
+        }
+        Err(e) => tracing::warn!("could not show notification: {e}"),
+    }
+}
+
 /// True when the unread count of a space belongs in the dock badge and the tray count.
 /// Muted spaces, spaces with notifications off and spaces that focus mode hides stay out.
 fn counts_for_badge(s: &Settings, now: i64, r: &RoomView, level: NotifyLevel) -> bool {
@@ -420,6 +468,25 @@ mod tests {
         assert!(counts_for_badge(&focus, 0, &room(None, true, Some("boss"), false), NotifyLevel::All));
         let over = Settings { focus_until: Some(5), ..focus };
         assert!(counts_for_badge(&over, 10, &room(Some("Home"), false, None, false), NotifyLevel::All));
+    }
+
+    #[test]
+    fn missed_call_opens_once_and_only_when_recent() {
+        remember_missed("rustyex://space/r-2");
+        assert_eq!(take_recent_missed(Instant::now()), Some("rustyex://space/r-2".into()));
+        assert_eq!(take_recent_missed(Instant::now()), None);
+        remember_missed("rustyex://space/r-2");
+        assert_eq!(take_recent_missed(Instant::now() + Duration::from_secs(11)), None);
+        remember_missed("rustyex://space/r-2");
+        forget_missed();
+        assert_eq!(take_recent_missed(Instant::now()), None);
+    }
+
+    #[test]
+    fn missed_call_follows_notifications_and_dnd() {
+        assert!(missed_call_allowed(true, false));
+        assert!(!missed_call_allowed(false, false));
+        assert!(!missed_call_allowed(true, true));
     }
 
     #[test]

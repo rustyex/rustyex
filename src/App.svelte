@@ -55,6 +55,7 @@
   import { drainDeepLinks } from "./lib/state/deepLinks.svelte";
   import { api, onAppAction } from "./lib/api";
   import { call, demoMeetingToast, initCalls, runDemo, shutdownCalls } from "./lib/calls/service.svelte";
+  import { initIncomingWindow } from "./lib/calls/incomingHost.svelte";
   import { t } from "./lib/i18n.svelte";
 
   const LIMITS = { left: [240, 480], right: [300, 640] } as const;
@@ -81,6 +82,8 @@
     void maybeRunSelftest();
     const stopClock = startQuietClock();
     const stopRules = startRulesClock();
+    // The small incoming call window and the dock bounce follow the ringing call.
+    const stopIncoming = initIncomingWindow();
     // Menu bar item and global shortcut. Nothing arrives in a browser.
     const off = onAppAction((a) => {
       if (app.phase !== "ready") return;
@@ -91,7 +94,7 @@
       else if (a.action === "join") void joinMeetingLink(a.webLink, a.title);
       else if (a.action === "deep-link") void drainDeepLinks();
     });
-    return () => { stopClock(); stopRules(); void off.then((f) => f()); };
+    return () => { stopClock(); stopRules(); stopIncoming(); void off.then((f) => f()); };
   });
 
   // The welcome sheet opens once after the first login. Both login paths end in the change from login to ready.

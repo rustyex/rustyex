@@ -8,6 +8,7 @@
 
 ### Added
 
+- An incoming call opens a small window at the bottom right of the screen with the cursor. It stays on top and takes no focus. It shows the caller with Video, Audio and Decline. Enter accepts with audio and Escape declines. The dialog in the main window stays. While the call rings, the dock icon bounces on macOS and the taskbar button flashes on Windows. A call that ends without an answer shows the notification "Missed call from NAME". A click opens the direct space with the caller when rustyex knows it. The notification follows the notification setting, quiet hours and Do not disturb. Settings, Audio and video turns the window off. The demo shows the window content with `?demo&incoming=window` and a missed call with `?demo&call=missed`.
 - While an outgoing direct call rings, my camera fills the call stage as a preview and the avatar of the other person pulses. A soft 425 Hz ringback tone plays until somebody answers. Settings, Audio and video turns it off, and quiet hours and Do not disturb mute it. The demo shows it with `?demo&call=ringing`.
 
 ### Changed

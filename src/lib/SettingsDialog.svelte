@@ -23,6 +23,7 @@
   const themeNote = (id: string) => tr(("theme.note." + id) as MessageKey);
   import BackgroundPicker from "./calls/background/BackgroundPicker.svelte";
   import { SDK_DOCS_URL, inAppCallsAvailable } from "./calls/availability";
+  import { incomingWindowOn } from "./calls/incomingWindow";
   import SdkSettings from "./calls/SdkSettings.svelte";
   import LlmSettings from "./llm/LlmSettings.svelte";
   import { undoDelay } from "./state/undoSend";
@@ -270,6 +271,13 @@
               <span>
                 {tr("set.ringback")}
                 <small class="muted">{tr("set.ringbackNote")}</small>
+              </span>
+            </label>
+            <label class="check">
+              <input type="checkbox" checked={incomingWindowOn(app.settings)} onchange={(e) => updateSettings({ incomingWindow: e.currentTarget.checked })} />
+              <span>
+                {tr("set.incomingWindow")}
+                <small class="muted">{tr("set.incomingWindowNote")}</small>
               </span>
             </label>
             {/if}

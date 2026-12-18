@@ -14,6 +14,7 @@ import { startRing, startRingback, stopRing, stopRingback } from "./ringtone";
 import { muted } from "../state/quiet.svelte";
 import { callAudio, callEnded, demoTranscription } from "../transcribe/callTranscribe.svelte";
 import { addReaction, emojiFor, pruneReactions, selfRaised, type FloatingReaction } from "./reactions";
+import { directRoomFor, spaceLink } from "./incomingWindow";
 
 export interface CallRequest {
   destination: string;
@@ -381,13 +382,30 @@ function handleIncoming(s: Session, caller: string | null) {
     onStatus: (st) => {
       if (st === "ended" && pending === s) {
         clearIncoming();
-        notify(tr("callx.svc.missed", { name }));
+        reportMissed(name);
       }
     },
   };
   if (!muted()) startRing();
   clearTimeout(ringTimeout);
-  ringTimeout = setTimeout(() => { if (pending === s) void declineIncoming(); }, 60_000);
+  ringTimeout = setTimeout(() => {
+    if (pending !== s) return;
+    void declineIncoming();
+    reportMissed(name);
+  }, 60_000);
+}
+
+/**
+ * Tells the user about a call that ended without an answer. The toast always shows.
+ * The system notification follows the notification setting, Do not disturb and quiet hours.
+ * A click opens the direct space with the caller when the room list has it.
+ */
+function reportMissed(name: string) {
+  notify(tr("callx.svc.missed", { name }));
+  if (muted() || app.settings.notifications === false) return;
+  const room = directRoomFor(app.rooms, name);
+  const body = tr(room ? "calls.missed.open" : "calls.missed.body");
+  void api.notifyMissedCall(tr("calls.missed.title", { name }), body, room ? spaceLink(room.id) : null).catch(() => {});
 }
 
 function clearIncoming() {
@@ -403,7 +421,37 @@ export async function demoMeetingToast() {
   await runDemo("meetingToast");
 }
 
+/** True while a test call from the debug build rings. It has no session. */
+let testRing = false;
+
+/**
+ * Debug builds only. Rings a fake call so the incoming window can be checked without a real caller.
+ * Rust sends the event when RUSTYEX_TEST_INCOMING is set. Answering ends the fake call at once.
+ */
+export function startTestIncoming(name: string) {
+  if (call.status !== "idle" || pending || testRing) return;
+  testRing = true;
+  call.incoming = { callerName: name, startedAt: Date.now() };
+  if (!muted()) startRing();
+  clearTimeout(ringTimeout);
+  ringTimeout = setTimeout(() => {
+    if (!testRing) return;
+    testRing = false;
+    clearIncoming();
+    reportMissed(name);
+  }, 20_000);
+}
+
+function endTestIncoming(text: string): boolean {
+  if (!testRing) return false;
+  testRing = false;
+  clearIncoming();
+  notify(text);
+  return true;
+}
+
 export async function acceptIncoming(video: boolean) {
+  if (endTestIncoming(video ? "Test call answered with video" : "Test call answered with audio")) return;
   const s = pending;
   const name = call.incoming?.callerName ?? tr("callx.svc.call");
   if (!s) return;
@@ -421,6 +469,7 @@ export async function acceptIncoming(video: boolean) {
 }
 
 export async function declineIncoming() {
+  if (endTestIncoming("Test call declined")) return;
   const s = pending;
   clearIncoming();
   await s?.decline().catch(() => {});
@@ -646,6 +695,13 @@ export async function runDemo(mode: string) {
   if (mode === "meetingToast") { backend.simulateSpaceMeeting("Platform team", "Priya Nair"); return; }
   if (mode === "nocamera") backend.failVideoNext = true;
   if (mode === "incoming") { backend.simulateIncoming("Priya Nair"); return; }
+  // ?demo&call=missed rings for three seconds and ends without an answer.
+  if (mode === "missed") {
+    backend.simulateIncoming("Priya Nair");
+    const s = backend.lastSession;
+    setTimeout(() => s?.hooks?.onStatus("ended"), 3000);
+    return;
+  }
   // ?demo&call=ringing shows an outgoing direct call that nobody answers.
   if (mode === "ringing") {
     backend.ringNext = true;
