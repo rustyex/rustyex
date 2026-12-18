@@ -14,6 +14,7 @@ import { openPalette, openSearch } from "./overlays.svelte";
 import { startReadBridge, stopReadBridge } from "./read.svelte";
 import { startAvatars, stopAvatars } from "./avatars.svelte";
 import { stopFavorites } from "./favorites.svelte";
+import { resetStatus } from "../bridge/status";
 import { startOutbox, stopOutbox } from "./outbox.svelte";
 import { startMeetingReminders, stopMeetingReminders } from "./meetings.svelte";
 import { startOutOfOfficeClock, stopOutOfOfficeClock } from "./ownStatus.svelte";
@@ -121,6 +122,7 @@ export async function logout() {
   stopReadBridge();
   stopAvatars();
   stopFavorites();
+  resetStatus();
   stopOutbox();
   stopMeetingReminders();
   stopOutOfOfficeClock();

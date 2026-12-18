@@ -4,6 +4,7 @@
 import { api, isTauri } from "../api";
 import { getSdk } from "../bridge/sdk";
 import { searchServer, setServerSearchDebug } from "../bridge/serverSearch";
+import { reportFail } from "../bridge/status";
 import { sdkAvailable } from "../calls/availability";
 import type { SearchHit } from "../types";
 import { app } from "./core.svelte";
@@ -30,6 +31,7 @@ export async function searchAllOfWebex(query: string): Promise<SearchHit[] | nul
   try {
     return await searchServer(await getSdk(await api.accessToken()), query, rooms, app.me?.id ?? "");
   } catch (e) {
+    reportFail("serverSearch", "The SDK did not start", e);
     uiLog(`[search] sdk failed ${String((e as Error)?.name ?? "Error").slice(0, 40)}`);
     return null;
   }

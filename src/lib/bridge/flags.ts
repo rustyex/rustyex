@@ -4,6 +4,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { conversationServiceUrl } from "./catalog";
+import { reportFail, reportOk } from "./status";
 
 type Any = any;
 
@@ -48,10 +49,13 @@ export async function createFlag(sdk: Any, roomId: string, messageId: string): P
   try {
     const base = await conversationServiceUrl(sdk);
     const activity = base && activityFor(base, roomId, messageId);
-    if (!activity) return null;
+    if (!activity) { reportFail("saved", "Could not find the message for the flag"); return null; }
     const res = await sdk.internal.flag.create(activity);
-    return typeof res?.url === "string" ? res.url : null;
-  } catch {
+    if (typeof res?.url !== "string") { reportFail("saved", "The flag came back without a url"); return null; }
+    reportOk("saved");
+    return res.url;
+  } catch (e) {
+    reportFail("saved", "Could not create the flag", e);
     return null;
   }
 }
@@ -60,8 +64,10 @@ export async function createFlag(sdk: Any, roomId: string, messageId: string): P
 export async function deleteFlag(sdk: Any, remoteId: string): Promise<boolean> {
   try {
     await sdk.internal.flag.delete({ url: remoteId });
+    reportOk("saved");
     return true;
-  } catch {
+  } catch (e) {
+    reportFail("saved", "Could not remove the flag", e);
     return false;
   }
 }
@@ -78,8 +84,10 @@ export async function listFlags(sdk: Any, cluster = "us"): Promise<RemoteFlag[] 
       if (!msg || !room || typeof f?.url !== "string") continue;
       out.push({ remoteId: f.url, messageId: hydraId(cluster, "MESSAGE", msg[1]), roomId: hydraId(cluster, "ROOM", room[1]) });
     }
+    reportOk("saved");
     return out;
-  } catch {
+  } catch (e) {
+    reportFail("saved", "Could not list the flags", e);
     return null;
   }
 }

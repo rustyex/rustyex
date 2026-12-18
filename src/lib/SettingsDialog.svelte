@@ -30,6 +30,7 @@
   import LaunchSettings from "./LaunchSettings.svelte";
   import AttentionSettings from "./AttentionSettings.svelte";
   import RepairSettings from "./RepairSettings.svelte";
+  import SdkStatusSettings from "./SdkStatusSettings.svelte";
   import McpSettings from "./McpSettings.svelte";
   import { DEFAULT_HOTKEY } from "./hotkey";
   import { DEVICE, isMac, keys } from "./platform";
@@ -315,6 +316,7 @@
         {#if settingsNav.tab === "advanced"}
         <LlmSettings />
         <RepairSettings />
+        <SdkStatusSettings />
         <div class="row stack">
           <label for="set-oauth-id">Webex integration client ID</label>
           <input id="set-oauth-id" autocomplete="off" spellcheck="false" placeholder="From developer.webex.com" value={app.settings.oauthClientId ?? ""} onchange={(e) => updateSettings({ oauthClientId: e.currentTarget.value.trim() || null })} />

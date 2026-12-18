@@ -4,6 +4,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { ReactionView, SeenView } from "../types";
 import { conversationServiceUrl } from "./catalog";
+import { reportFail, reportOk } from "./status";
 
 type Any = any;
 
@@ -149,8 +150,11 @@ async function summaryChildren(sdk: Any, roomId: string, messageId: string): Pro
 /** Reads the reactions of one message. Returns null when the SDK fails. */
 export async function fetchReactions(sdk: Any, roomId: string, messageId: string, myId: string, now = Date.now()): Promise<ReactionView[] | null> {
   try {
-    return parseReactionSummary(await summaryChildren(sdk, roomId, messageId), myId, now);
-  } catch {
+    const list = parseReactionSummary(await summaryChildren(sdk, roomId, messageId), myId, now);
+    reportOk("reactions");
+    return list;
+  } catch (e) {
+    reportFail("reactions", "Could not read reactions", e);
     return null;
   }
 }
@@ -169,6 +173,7 @@ export async function sendReaction(sdk: Any, roomId: string, messageId: string, 
     if (add) {
       const act = await conv.addReaction(convo, name, { id: restIdToUuid(messageId) }, undefined, recipientId ?? undefined);
       if (typeof act?.id === "string") mineActivity.set(key, act.id);
+      reportOk("reactions");
       return true;
     }
     let id = mineActivity.get(key) ?? null;
@@ -177,11 +182,13 @@ export async function sendReaction(sdk: Any, roomId: string, messageId: string, 
       for (const child of await summaryChildren(sdk, roomId, messageId)) if (child?.type === "reactionSelfSummary") collect(child, own);
       id = own.get(name)?.id ?? null;
     }
-    if (!id) return false;
+    if (!id) { reportFail("reactions", "My reaction was not found"); return false; }
     await conv.deleteReaction(convo, id, undefined, recipientId ?? undefined);
     mineActivity.delete(key);
+    reportOk("reactions");
     return true;
-  } catch {
+  } catch (e) {
+    reportFail("reactions", "Could not change the reaction", e);
     return false;
   }
 }
@@ -197,8 +204,10 @@ export async function fetchSeenBy(sdk: Any, roomId: string, myId: string): Promi
       const at = typeof m.lastSeenDate === "string" ? Date.parse(m.lastSeenDate) : NaN;
       rows.push({ personId: m.personId, lastSeenId: typeof m.lastSeenId === "string" ? m.lastSeenId : null, lastSeenAt: Number.isNaN(at) ? null : at });
     }
+    reportOk("reactions");
     return rows;
-  } catch {
+  } catch (e) {
+    reportFail("reactions", "Could not read the read receipts", e);
     return null;
   }
 }

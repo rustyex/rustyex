@@ -3,6 +3,7 @@
 import { api, isTauri } from "../api";
 import { getSdk } from "../bridge/sdk";
 import { createFlag, deleteFlag, listFlags } from "../bridge/flags";
+import { reportFail } from "../bridge/status";
 import type { SavedItem, SavedKind } from "../types";
 import { errText } from "../util";
 import { app, notify } from "./core.svelte";
@@ -38,7 +39,8 @@ async function withSdk<T>(run: (sdk: unknown) => Promise<T>): Promise<T | null> 
   if (!bridgeOn()) return null;
   try {
     return await run(await getSdk(await api.accessToken()));
-  } catch {
+  } catch (e) {
+    reportFail("saved", "The SDK did not start", e);
     return null;
   }
 }

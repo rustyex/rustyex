@@ -8,6 +8,7 @@
 import type { AvatarEntry } from "../api/avatars";
 import { waitForCatalog } from "./catalog";
 import { restIdToUuid } from "./reactions";
+import { reportFail, reportOk } from "./status";
 
 type Any = any;
 
@@ -92,6 +93,7 @@ export async function fetchConversation(sdk: Any, roomId: string): Promise<Conve
     return parseConversation(conv);
   } catch (e) {
     note("conversation.get", e);
+    reportFail("avatars", "Could not read the space", e);
     return null;
   }
 }
@@ -120,6 +122,7 @@ export async function downloadAvatar(sdk: Any, avatar: NonNullable<ConversationI
     return await shrink(bytes, mime);
   } catch (e) {
     note("download", e);
+    reportFail("avatars", "Could not load the image", e);
     return null;
   }
 }
@@ -187,5 +190,8 @@ export async function syncAvatars(d: AvatarSyncDeps): Promise<AvatarSyncResult> 
   };
   await Promise.all(Array.from({ length: Math.min(PARALLEL, list.length) }, worker));
   await Promise.all(teams.values());
+  // A partial failure keeps its reason visible. Only a run without failures counts as success.
+  if (out.checked > 0 && out.failed === 0) reportOk("avatars");
+  else if (out.failed > 0) reportFail("avatars", out.failed + " of " + out.checked + " spaces failed");
   return out;
 }

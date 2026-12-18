@@ -117,6 +117,8 @@ In-app features need the Webex JS SDK, which carries terms that are not open sou
 - Reactions, flags, notification levels and read markers synced with Webex.
 - Favorites, search across all of Webex and space and team avatars.
 
+Settings, Advanced has a Webex SDK status section. It shows for each SDK feature whether it is active, not available without the SDK or failed, with the time and a short reason of the last failure. Copy diagnostics copies a plain text report without names, ids, tokens or message text.
+
 [docs/SDK.md](docs/SDK.md) explains how to add the file. [docs/SDK-FEATURES.md](docs/SDK-FEATURES.md) lists the SDK features. [docs/LICENSING.md](docs/LICENSING.md) has the license review. Developers build with the SDK through `RUSTYEX_SDK=bundled`.
 
 ## Features

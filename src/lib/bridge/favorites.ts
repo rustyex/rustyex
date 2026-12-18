@@ -7,6 +7,7 @@
 import { decodeRestId } from "./avatar";
 import { waitForCatalog } from "./catalog";
 import { restIdToUuid } from "./reactions";
+import { reportFail, reportOk } from "./status";
 
 type Any = any;
 
@@ -24,7 +25,10 @@ export function failLine(scope: string, stage: string, e: Any): string {
   const name = String(e?.name ?? "Error").slice(0, 40);
   return `[${scope}] ${stage} failed ${name} ${status}`.trim();
 }
-function note(stage: string, e: Any) { debug(failLine("favorites", stage, e)); }
+function note(stage: string, e: Any) {
+  debug(failLine("favorites", stage, e));
+  reportFail(stage === "mercury connect" ? "live" : "favorites", "Step " + stage + " failed", e);
+}
 
 /** True when the tag list of a conversation holds FAVORITE. */
 export function isFavoriteConversation(conv: Any): boolean {
@@ -67,6 +71,7 @@ export async function listFavorites(sdk: Any, roomIds: string[]): Promise<Favori
     // deferDecrypt skips the decryption of titles. The tags are plain text.
     const convs = await sdk.internal.conversation.list({ deferDecrypt: true, activitiesLimit: 0, participantsLimit: 0, conversationsLimit: LIST_LIMIT });
     if (!Array.isArray(convs)) { note("list", { name: "NotAList" }); return null; }
+    reportOk("favorites");
     return scanConversations(convs, roomIds);
   } catch (e) {
     note("list", e);
@@ -88,6 +93,7 @@ export async function setFavorite(sdk: Any, roomId: string, on: boolean, url?: s
   try {
     await ready(sdk);
     await sdk.internal.conversation[on ? "favorite" : "unfavorite"](ref);
+    reportOk("favorites");
     return true;
   } catch (e) {
     note(on ? "favorite" : "unfavorite", e);
@@ -110,8 +116,9 @@ export function favoriteNoteOf(event: Any): FavoriteNote | null {
 export async function connectMercury(sdk: Any): Promise<boolean> {
   try {
     const m = sdk?.internal?.mercury;
-    if (!m) return false;
+    if (!m) { reportFail("live", "The SDK has no Mercury plugin"); return false; }
     if (!m.connected) await m.connect();
+    reportOk("live");
     return true;
   } catch (e) {
     note("mercury connect", e);

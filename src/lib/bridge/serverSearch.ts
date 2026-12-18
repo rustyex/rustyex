@@ -11,6 +11,7 @@ import { waitForCatalog } from "./catalog";
 import { failLine } from "./favorites";
 import { hydraId } from "./flags";
 import { restIdToUuid } from "./reactions";
+import { reportFail, reportOk } from "./status";
 
 type Any = any;
 
@@ -119,16 +120,18 @@ export const hasServerSearch = (sdk: Any): boolean => typeof sdk?.internal?.sear
 export async function searchServer(sdk: Any, query: string, rooms: KnownRoom[], myId: string): Promise<SearchHit[] | null> {
   const q = query.trim();
   if (!q) return [];
-  if (!hasServerSearch(sdk)) { debug("[search] server failed NoSearchPlugin"); return null; }
+  if (!hasServerSearch(sdk)) { debug("[search] server failed NoSearchPlugin"); reportFail("serverSearch", "The SDK lacks the search plugin"); return null; }
   try {
     await waitForCatalog(sdk);
     try { if (sdk.internal?.device && !sdk.internal.device.registered) await sdk.internal.device.register(); } catch (e) { debug(failLine("search", "device register", e)); }
     // The plugin changes the object it gets and replaces the query with ciphertext. A new object each time keeps that local.
     const acts = await sdk.internal.search.search({ query: q, limit: SERVER_LIMIT, includeRemoteClusterReferences: true });
-    if (!Array.isArray(acts)) { debug("[search] server failed NotAList"); return null; }
+    if (!Array.isArray(acts)) { debug("[search] server failed NotAList"); reportFail("serverSearch", "The answer was not a list"); return null; }
+    reportOk("serverSearch");
     return activitiesToHits(acts, rooms, myId, q);
   } catch (e) {
     debug(failLine("search", "server", e));
+    reportFail("serverSearch", "The search failed", e);
     return null;
   }
 }

@@ -3,6 +3,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { CoreEvent } from "../types";
 import { fetchReadMarker, pushLastSeen } from "./read";
+import { reportFail } from "./status";
 
 type Any = any;
 
@@ -42,8 +43,9 @@ export function createBridge(deps: BridgeDeps): Bridge {
     if (sdk) return sdk;
     try {
       sdk = await deps.getSdk();
-    } catch {
+    } catch (e) {
       failed = true;
+      reportFail("readMarkers", "The SDK did not start", e);
     }
     return sdk;
   }

@@ -5,6 +5,7 @@ import { api, isTauri } from "../api";
 import { getSdk } from "../bridge/sdk";
 import { connectMercury, listFavorites, setFavorite, setFavoritesDebug, watchFavorites } from "../bridge/favorites";
 import { restIdToUuid } from "../bridge/reactions";
+import { reportFail } from "../bridge/status";
 import { sdkAvailable } from "../calls/availability";
 import { app, notify } from "./core.svelte";
 
@@ -65,6 +66,7 @@ export async function refreshFavorites() {
     for (const [id, url] of scan.urls) urls.set(id, url);
     favorites.ids = [...scan.ids];
   } catch (e) {
+    reportFail("favorites", "The SDK did not start", e);
     uiLog(`[favorites] sdk failed ${String((e as Error)?.name ?? "Error").slice(0, 40)}`);
   }
 }

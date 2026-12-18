@@ -5,6 +5,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { NotifyLevel } from "../types";
 import { conversationServiceUrl } from "./catalog";
+import { reportFail, reportOk } from "./status";
 
 type Any = any;
 
@@ -33,17 +34,19 @@ export async function pushNotifyLevel(sdk: Any, roomId: string, level: NotifyLev
   try {
     const uuid = roomUuid(roomId);
     const conv = sdk?.internal?.conversation;
-    if (!uuid || !conv) return false;
+    if (!uuid || !conv) { reportFail("notifyLevels", uuid ? "The conversation plugin is missing" : "Unknown space id"); return false; }
     const base = await conversationServiceUrl(sdk);
-    if (!base) return false;
+    if (!base) { reportFail("notifyLevels", "The conversation service is unknown"); return false; }
     const url = `${base}/conversations/${uuid}`;
     const conversation = await conv.get({ url });
     for (const name of callsFor(level)) {
-      if (typeof conv[name] !== "function") return false;
+      if (typeof conv[name] !== "function") { reportFail("notifyLevels", "The SDK lacks a mute call"); return false; }
       await conv[name](conversation);
     }
+    reportOk("notifyLevels");
     return true;
-  } catch {
+  } catch (e) {
+    reportFail("notifyLevels", "Could not set the level", e);
     return false;
   }
 }

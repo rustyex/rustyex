@@ -2,6 +2,7 @@
 import { api, isTauri } from "../api";
 import { getSdk } from "../bridge/sdk";
 import { sdkAvailable } from "../calls/availability";
+import { reportFail } from "../bridge/status";
 import { fetchReactions, fetchSeenBy, restIdToUuid, sendReaction, toggleList, watchActivity } from "../bridge/reactions";
 import type { MessageView, ReactionSummary, ReactionView, SeenView } from "../types";
 import { errText } from "../util";
@@ -37,8 +38,15 @@ export async function reloadRoom(roomId: string) {
 async function pullRoom(roomId: string) {
   const me = app.me?.id;
   if (!isTauri || !me || app.settings.bridge === false) return;
+  let s: Awaited<ReturnType<typeof sdk>>;
   try {
-    const s = await sdk();
+    s = await sdk();
+  } catch (e) {
+    // Without the SDK rustyex shows what the cache holds.
+    reportFail("reactions", "The SDK did not start", e);
+    return;
+  }
+  try {
     const ids = (app.messages[roomId] ?? []).filter((m) => !m.parentId).slice(-PULL_LIMIT).map((m) => m.id);
     const rows = await fetchSeenBy(s, roomId, me);
     if (rows) await api.storeSeenBy(roomId, rows);
@@ -53,7 +61,7 @@ async function pullRoom(roomId: string) {
     await Promise.all([worker(), worker(), worker()]);
     await reloadRoom(roomId);
   } catch {
-    /* Without the bridge rustyex shows what the cache holds. */
+    // A cache write failed. The bridge functions report their own failures.
   }
 }
 

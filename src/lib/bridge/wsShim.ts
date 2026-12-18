@@ -7,6 +7,7 @@
 // It never logs the url query or frames, because they can hold the access token.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { PROXY_SUFFIXES, base64ToBytes, bytesToBase64 } from "./httpShim";
+import { reportFail, reportOk } from "./status";
 
 type Any = any;
 export type Invoke = (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
@@ -291,6 +292,18 @@ export function tauriTransport(invoke: Invoke, listen: (event: string, fn: (e: {
   };
 }
 
+/** Reads a log line of the shim for the status panel. An open socket is a success.
+ *  A failed socket and a close with an unusual code are failures. The host stays out of the result. */
+export function socketStatusOf(msg: string): { ok: true } | { ok: false; stage: string } | null {
+  if (!msg.startsWith("[sdkws] ")) return null;
+  if (/ (rust|native) open host=/.test(msg)) return { ok: true };
+  const m = / (rust|native) (failed|closed) host=\S* code=(\d+)/.exec(msg);
+  if (!m) return null;
+  const code = Number(m[3]);
+  if (m[2] === "closed" && (code === 1000 || code === 1001 || code === 1005)) return null;
+  return { ok: false, stage: (m[2] === "failed" ? "The socket failed with code " : "The socket closed with code ") + code };
+}
+
 /** Installs the shim in the Tauri app. Does nothing in a plain browser. */
 export async function installWsShimForTauri(): Promise<void> {
   if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
@@ -298,7 +311,12 @@ export async function installWsShimForTauri(): Promise<void> {
   // The listener of this window gets only the events that Rust sends to this window.
   const win = getCurrentWebviewWindow();
   const listen = (event: string, fn: (e: { payload: WsEvent }) => void) => win.listen<WsEvent>(event, fn);
-  const log: Log = (msg) => { void invoke("ui_log", { msg }).catch(() => {}); };
+  const log: Log = (msg) => {
+    const s = socketStatusOf(msg);
+    if (s?.ok) reportOk("live");
+    else if (s) reportFail("live", s.stage);
+    void invoke("ui_log", { msg }).catch(() => {});
+  };
   installWsShim(tauriTransport(invoke as Invoke, listen), log, window);
   window.addEventListener("pagehide", closeAllRustSockets);
 }

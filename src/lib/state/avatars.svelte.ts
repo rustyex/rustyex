@@ -5,6 +5,7 @@ import type { AvatarEntry } from "../api/avatars";
 import { resetAvatarDebug, setAvatarDebug, syncAvatars } from "../bridge/avatar";
 import { getSdk } from "../bridge/sdk";
 import { shrinkToPng } from "../bridge/shrink";
+import { reportFail } from "../bridge/status";
 import type { RoomView } from "../types";
 import { app } from "./core.svelte";
 import { generalRoomOf, setGeneralLookup } from "./spaceTitle";
@@ -83,6 +84,7 @@ export async function startAvatars() {
     uiLog(`[avatar] done checked=${res.checked} updated=${res.updated} removed=${res.removed} failed=${res.failed} general=${Object.keys(avatars.generalByTeam).length}`);
   } catch (e) {
     // No SDK file or no session. The initials and the title rule stay.
+    reportFail("avatars", "The SDK did not start", e);
     uiLog(`[avatar] no sdk ${String((e as Error)?.name ?? "")} ${String((e as Error)?.message ?? "").split(/bearer/i)[0].slice(0, 160)}`);
   }
   finally { running = false; }

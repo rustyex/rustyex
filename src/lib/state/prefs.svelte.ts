@@ -4,6 +4,7 @@ import type { NotifyLevel } from "../types";
 import { api, isTauri } from "../api";
 import { getSdk } from "../bridge/sdk";
 import { pushNotifyLevel } from "../bridge/prefs";
+import { reportFail } from "../bridge/status";
 import { errText } from "../util";
 import { app, notify } from "./core.svelte";
 
@@ -26,11 +27,18 @@ export async function loadNotifyLevel(roomId: string) {
 /** Pushes the level to Webex. The core marks the prefs as synced when this worked. */
 async function pushToWebex(roomId: string, level: NotifyLevel) {
   if (!isTauri || app.settings.bridge === false || !app.me) return;
+  let sdk: unknown;
   try {
-    const sdk = await getSdk(await api.accessToken());
+    sdk = await getSdk(await api.accessToken());
+  } catch (e) {
+    // The level stays local. The core keeps the prefs marked as not synced.
+    reportFail("notifyLevels", "The SDK did not start", e);
+    return;
+  }
+  try {
     if (await pushNotifyLevel(sdk, roomId, level)) await api.markRoomPrefsSynced(roomId);
   } catch {
-    // The level stays local. The core keeps the prefs marked as not synced.
+    // The core keeps the prefs marked as not synced.
   }
 }
 
