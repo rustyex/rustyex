@@ -222,6 +222,12 @@ pub(crate) fn init(app: &AppHandle) -> tauri::Result<()> {
         .show_menu_on_left_click(true)
         .tooltip(tooltip(&info))
         .on_menu_event(|app, event| on_menu(app, event.id().as_ref()));
+    // macOS draws menu bar items as flat template images in the color of the bar.
+    #[cfg(target_os = "macos")]
+    {
+        builder = builder.icon_templated(tauri::include_image!("./icons/tray-template.png"));
+    }
+    #[cfg(not(target_os = "macos"))]
     if let Some(icon) = app.default_window_icon() {
         builder = builder.icon(icon.clone());
     }

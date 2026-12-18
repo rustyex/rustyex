@@ -1740,7 +1740,10 @@ Webex uses the same regions. It puts Calling, Contacts and Vidcast in the rail a
 
 - All colors come from tokens in src/styles/theme.css. Components never use raw hex values. The `.at` badge in Sidebar.svelte breaks this rule and gets a token.
 - Text on surfaces meets WCAG AA contrast of 4.5 to 1. A test script checks the token pairs.
-- The accent is blue `#1f5fd8` in light mode and `#7aa2ff` in dark mode. Webex uses a similar blue. A user accent setting is P2.
+- The accent of the default copper theme comes from the logo. It is `#a04c22` in light mode and `#e59662` in dark mode. `--accent-hi`, `--accent-lo` and `--accent-grad` give the copper gradient of primary buttons and the Meet button.
+- Neutrals are warm graphite. The page background mixes two faint copper glows, `--glow` and `--glow-2`, into `--ambient`.
+- Every color theme sets its own accent. Settings, Appearance can replace it with the system accent color through `data-accent="system"`.
+- Avatars without a photo draw a muted tint of their hash color over `--bg-elev`. `--av-tint-light` and `--av-tint-dark` set the strength. The soft theme lowers both.
 - Status colors are ok green, warn amber and danger red. Presence uses the same three plus grey.
 
 ### Dark mode
