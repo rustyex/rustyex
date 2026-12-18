@@ -26,6 +26,7 @@ pub mod rooms;
 pub mod saved;
 pub mod sdk;
 pub mod sdkhttp;
+pub mod sdkws;
 pub mod search;
 pub mod session;
 pub mod settings;

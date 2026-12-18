@@ -11,7 +11,7 @@ use std::sync::OnceLock;
 use std::time::Duration;
 
 /// A host must end with one of these.
-const HOST_SUFFIXES: [&str; 4] = [".wbx2.com", ".webex.com", ".ciscospark.com", ".webexcontent.com"];
+pub(crate) const HOST_SUFFIXES: [&str; 4] = [".wbx2.com", ".webex.com", ".ciscospark.com", ".webexcontent.com"];
 /// Larger responses fail. Encrypted files of a space are the largest case.
 const MAX_RESPONSE: usize = 200 * 1024 * 1024;
 const MAX_REDIRECTS: usize = 10;

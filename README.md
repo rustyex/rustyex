@@ -111,6 +111,7 @@ All screenshots show demo mode with fake data.
 - Audio drop in from a space. The headphones button in the space header joins the meeting with the microphone on and the camera off. Without the Webex SDK it opens the space in the Webex app.
 - Raise hand and reactions in calls. The participant list shows raised hands first. These use the Webex SDK.
 - Video and audio calls inside the app, with lobby admit and a live transcript. These need the Webex SDK, which you can install in Settings, Meetings.
+- Live SDK events without the Origin problem. The Mercury socket of the Webex SDK first opens in the webview. When Webex refuses it, later sockets open in Rust without an Origin header. ui.log shows the connect, failure and close of each socket with the host and the close code. This is untested against the real Webex service.
 - Video backgrounds with blur and images, in the pre-join preview and in calls. They use the Cisco SDK effect. The effect loads its model from models.intelligence.webex.com with the user's access token, as the official Webex app does.
 - A Calling view with a dial pad and call history. It runs on mock data for now, because the Webex Calling SDK is not added yet.
 

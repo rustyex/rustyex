@@ -8,6 +8,7 @@ import { hostHub } from "./model";
 import type { Backend, CallLayout, HostControls, JoinOptions, JoinResult, Participant, RemoteTile, Session, SessionHooks } from "./model";
 import { toCallError } from "./errors";
 import { installHttpShimForTauri } from "../bridge/httpShim";
+import { installWsShimForTauri } from "../bridge/wsShim";
 import { currentLook, onBackgroundChange, reportBackgroundMissing } from "./background/store.svelte";
 import type { BackgroundLook } from "./background/choice";
 
@@ -620,6 +621,8 @@ export async function ensureWebex(token: string): Promise<Any> {
   }
   // The webview sends its own Origin, which Webex rejects. The shim must run before the SDK loads.
   await installHttpShimForTauri();
+  // The Mercury socket has the same Origin problem. This shim logs it and falls back to Rust.
+  await installWsShimForTauri();
   const factory = await loadFactory();
   // Another caller may have started the instance while the factory loaded.
   const started = shared as { webex: Any; token: string } | null;

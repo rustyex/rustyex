@@ -123,6 +123,9 @@ pub fn run() {
             // begin linkpreview
             commands::linkpreview::fetch_link_preview,
             commands::sdkhttp::sdk_http,
+            commands::sdkws::sdk_ws_open,
+            commands::sdkws::sdk_ws_send,
+            commands::sdkws::sdk_ws_close,
             // end linkpreview
             // begin desk
             commands::desk::take_deep_links,

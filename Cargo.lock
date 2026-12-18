@@ -4513,6 +4513,7 @@ dependencies = [
  "chrono",
  "cpal",
  "dirs 6.0.0",
+ "futures-util",
  "getrandom 0.3.4",
  "objc2",
  "objc2-core-spotlight",
@@ -4520,6 +4521,7 @@ dependencies = [
  "objc2-foundation",
  "objc2-user-notifications",
  "reqwest 0.12.28",
+ "rustls",
  "rustyex-core",
  "rustyex-llm",
  "rustyex-mcp",
@@ -4537,9 +4539,11 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
  "tokio",
+ "tokio-tungstenite",
  "tracing",
  "tracing-subscriber",
  "webex-api",
+ "webpki-roots 0.26.11",
  "wiremock",
 ]
 
