@@ -4505,7 +4505,7 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "rustyex-app"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -4549,7 +4549,7 @@ dependencies = [
 
 [[package]]
 name = "rustyex-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "chrono",
  "dirs 6.0.0",
@@ -4567,7 +4567,7 @@ dependencies = [
 
 [[package]]
 name = "rustyex-llm"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "futures-util",
  "llama-cpp-2",
@@ -4582,7 +4582,7 @@ dependencies = [
 
 [[package]]
 name = "rustyex-mcp"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "async-trait",
  "axum",
@@ -4603,7 +4603,7 @@ dependencies = [
 
 [[package]]
 name = "rustyex-transcribe"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "chrono",
  "futures-util",
@@ -6493,7 +6493,7 @@ dependencies = [
 
 [[package]]
 name = "webex-api"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "base64 0.22.1",
  "chrono",

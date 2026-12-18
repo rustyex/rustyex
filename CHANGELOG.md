@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 preview, 2026-12-18
 
 - Web addresses in messages are always links. Before, an address in a message with Webex html stayed plain text when the sender's app did not mark it as a link. Addresses that start with www. are links too. A closing bracket that belongs to the address stays in it.
 - Primary and red buttons keep their own border color on hover. Before, a gray border showed around them, for example on Decline in the incoming call window.
