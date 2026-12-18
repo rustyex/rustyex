@@ -53,6 +53,13 @@ describe("isProxiedUrl", () => {
     expect(isProxiedUrl("/x", "https://a.wbx2.com/")).toBe(true);
     expect(isProxiedUrl("/x", "tauri://localhost/")).toBe(false);
   });
+  it("works with the WebView2 origins on Windows", () => {
+    for (const base of ["http://tauri.localhost/", "https://tauri.localhost/"]) {
+      expect(isProxiedUrl("https://conv-a.wbx2.com/a", base)).toBe(true);
+      expect(isProxiedUrl("/x", base)).toBe(false);
+      expect(isProxiedUrl("http://tauri.localhost/assets/a.js", base)).toBe(false);
+    }
+  });
 });
 
 describe("base64 helpers", () => {

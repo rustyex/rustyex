@@ -43,8 +43,9 @@ objc2-event-kit = "0.3"
 block2 = "0.6"
 objc2-user-notifications = "0.3"
 
-# Lists audio devices and records the microphone through ALSA. Needs libasound2-dev to build.
-[target.'cfg(target_os = "linux")'.dependencies]
+# Lists audio devices and records the microphone. Linux uses ALSA and needs libasound2-dev
+# to build. Windows uses WASAPI and needs no system library.
+[target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
 cpal = "0.18"
 
 [dev-dependencies]

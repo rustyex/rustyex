@@ -19,6 +19,20 @@ const loc = (globalThis as { location?: { search?: string } }).location;
 export const OS: Os = detectOs(nav?.userAgent ?? "", loc?.search ?? "");
 export const isMac = OS === "macos";
 
+/** The app identifier from tauri.conf.json. The data folder carries this name. */
+export const APP_ID = "dev.rustyex.app";
+
+/** A path in the app data folder as the user sees it. It matches app_data_dir of Tauri.
+ *  macOS uses Application Support, Linux the XDG data folder and Windows the roaming AppData folder. */
+export function appDataPath(parts: string[] = [], os: Os = OS): string {
+  const root =
+    os === "windows" ? "%APPDATA%\\" + APP_ID
+    : os === "linux" ? "~/.local/share/" + APP_ID
+    : "~/Library/Application Support/" + APP_ID;
+  const sep = os === "windows" ? "\\" : "/";
+  return [root, ...parts].join(sep);
+}
+
 /** The name of the main modifier, "Cmd" on macOS and "Ctrl" elsewhere. */
 export function modName(os: Os = OS): string {
   return os === "macos" ? "Cmd" : "Ctrl";

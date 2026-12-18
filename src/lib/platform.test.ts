@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectOs, keys, modDown, modName } from "./platform";
+import { appDataPath, detectOs, keys, modDown, modName } from "./platform";
 
 describe("detectOs", () => {
   it("reads the user agent", () => {
@@ -32,5 +32,14 @@ describe("keys", () => {
     expect(modDown(meta, "linux")).toBe(false);
     expect(modDown(ctrl, "linux")).toBe(true);
     expect(modDown({ metaKey: true, ctrlKey: true }, "windows")).toBe(false);
+  });
+});
+
+describe("appDataPath", () => {
+  it("follows the data folder of each system", () => {
+    expect(appDataPath(["sdk", "webex-sdk.js"], "macos")).toBe("~/Library/Application Support/dev.rustyex.app/sdk/webex-sdk.js");
+    expect(appDataPath(["models"], "linux")).toBe("~/.local/share/dev.rustyex.app/models");
+    expect(appDataPath(["models", "x"], "windows")).toBe("%APPDATA%\\dev.rustyex.app\\models\\x");
+    expect(appDataPath([], "windows")).toBe("%APPDATA%\\dev.rustyex.app");
   });
 });

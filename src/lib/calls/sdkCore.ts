@@ -618,7 +618,7 @@ export async function ensureWebex(token: string): Promise<Any> {
     updateToken(token);
     return shared.webex;
   }
-  // The webview sends Origin tauri://localhost, which Webex rejects. The shim must run before the SDK loads.
+  // The webview sends its own Origin, which Webex rejects. The shim must run before the SDK loads.
   await installHttpShimForTauri();
   const factory = await loadFactory();
   // Another caller may have started the instance while the factory loaded.

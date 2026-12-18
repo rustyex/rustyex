@@ -1,6 +1,7 @@
 //! Lists audio devices. On macOS it also sets the default devices through CoreAudio.
 //! The WKWebView only offers the system default devices to getUserMedia.
-//! Linux lists the ALSA devices through cpal and cannot switch them.
+//! Linux and Windows list the devices through cpal and cannot switch them.
+//! Linux uses ALSA. Windows uses WASAPI.
 
 use serde::Serialize;
 
@@ -288,10 +289,11 @@ impl AudioBackend for CoreAudio {
     }
 }
 
-/// Lists the ALSA devices through cpal. With PipeWire or PulseAudio the ALSA plugins of the
-/// sound server show up as devices too. The id is the position in the list.
-#[cfg(target_os = "linux")]
-mod linux {
+/// Lists the devices through cpal. The id is the position in the list.
+/// On Linux these are the ALSA devices. With PipeWire or PulseAudio the ALSA plugins of the
+/// sound server show up as devices too. On Windows these are the WASAPI endpoints.
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+mod cpal_backend {
     use super::{AudioBackend, AudioDevice, AudioDevices};
     use cpal::traits::{DeviceTrait, HostTrait};
 
@@ -306,7 +308,11 @@ mod linux {
         default: Option<String>,
     ) -> Vec<AudioDevice> {
         let names: Vec<String> = devices
-            .map(|it| it.filter_map(|d| name(&d)).collect())
+            .map(|it| {
+                it.filter_map(|d| name(&d))
+                    .filter(|n| !(cfg!(target_os = "linux") && super::is_alsa_noise(n)))
+                    .collect()
+            })
             .unwrap_or_default();
         super::number_devices(names, default.as_deref())
     }
@@ -328,16 +334,16 @@ mod linux {
             }
         }
         fn set_default(_id: u32, _input: bool) -> Result<(), String> {
-            Err("rustyex cannot change the audio devices on Linux. Use the sound settings of the system.".into())
+            Err(super::NO_SWITCH.into())
         }
     }
 }
 
 /// The platforms without an audio backend list nothing.
-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+#[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
 struct NoAudio;
 
-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+#[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
 impl AudioBackend for NoAudio {
     const CAN_SWITCH: bool = false;
     fn list() -> AudioDevices {
@@ -350,9 +356,17 @@ impl AudioBackend for NoAudio {
 
 #[cfg(target_os = "macos")]
 type Platform = CoreAudio;
-#[cfg(target_os = "linux")]
-type Platform = linux::Cpal;
-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+type Platform = cpal_backend::Cpal;
+
+/// The error when the system cannot switch devices from rustyex.
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+const NO_SWITCH: &str = if cfg!(target_os = "windows") {
+    "rustyex cannot change the audio devices on Windows. Use the sound settings of the system."
+} else {
+    "rustyex cannot change the audio devices on Linux. Use the sound settings of the system."
+};
+#[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
 type Platform = NoAudio;
 
 /// ALSA plugin and raw hardware names that a user does not pick. Raw hardware is busy while
@@ -367,14 +381,14 @@ fn is_alsa_noise(name: &str) -> bool {
 }
 
 /// Gives each name its position as id. The first name equal to `default` is the default device.
-/// Names that repeat are dropped, because ALSA lists some devices twice. ALSA noise is dropped too.
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+/// Names that repeat are dropped, because ALSA lists some devices twice.
+#[cfg_attr(not(any(target_os = "linux", target_os = "windows")), allow(dead_code))]
 fn number_devices(names: Vec<String>, default: Option<&str>) -> Vec<AudioDevice> {
     let mut seen = std::collections::HashSet::new();
     let mut default_taken = false;
     names
         .into_iter()
-        .filter(|n| !is_alsa_noise(n) && seen.insert(n.clone()))
+        .filter(|n| seen.insert(n.clone()))
         .enumerate()
         .map(|(i, name)| {
             let is_default = !default_taken && default == Some(name.as_str());
@@ -418,13 +432,23 @@ mod tests {
 
     #[test]
     fn numbering_drops_repeats_and_marks_one_default() {
-        let names = ["pipewire", "default", "pipewire", "hw:0", "null", "pulse"].map(String::from).to_vec();
+        let names = ["pipewire", "default", "pipewire", "pulse"].map(String::from).to_vec();
         let d = number_devices(names, Some("pipewire"));
         assert_eq!(d.len(), 3);
         assert_eq!(d.iter().map(|x| x.id).collect::<Vec<_>>(), vec![0, 1, 2]);
         assert!(d[0].is_default);
         assert_eq!(d.iter().filter(|x| x.is_default).count(), 1);
         assert!(number_devices(vec!["a".into()], None).iter().all(|x| !x.is_default));
+    }
+
+    #[test]
+    fn alsa_noise_is_recognized() {
+        for n in ["hw:0", "plughw:1,0", "null", "dmix", "surround51"] {
+            assert!(is_alsa_noise(n), "{n}");
+        }
+        for n in ["default", "pipewire", "pulse", "Speakers (Realtek Audio)"] {
+            assert!(!is_alsa_noise(n), "{n}");
+        }
     }
 
     #[test]

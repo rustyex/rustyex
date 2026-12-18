@@ -16,18 +16,28 @@ rustyex is built and tested on macOS. This file lists every macOS-only part, the
 - tauri.linux.conf.json sets the bundle targets deb and AppImage.
 - The section Linux build in Docker has the result of the first Linux build.
 
+## State after phase 3
+
+- Windows has working code for the audio device list and the microphone fallback for voice clips through cpal and WASAPI. Notifications use the same plugin code as Linux, with a Reply button as a toast action.
+- The secret store on Windows is the Credential Manager through keyring with windows-native. This was set in phase 1. The largest value is the OAuth credentials JSON with two tokens and two times. With Webex tokens of about 110 characters that is about 350 characters. The limit is 2560 bytes per entry, about 1280 UTF-16 characters. No real token was measured.
+- tauri.windows.conf.json sets the bundle targets msi and nsis and turns the native title bar on and the transparent window off.
+- The SDK request shim runs on every system. It drops the Origin of WebView2 the same way as tauri://localhost.
+- The mock data shows the data folder of the system, for example %APPDATA%\dev.rustyex.app on Windows.
+- cargo xwin check passes for x86_64-pc-windows-msvc on a Mac. The section Windows cross check has the details.
+- CI on windows-latest stopped in the build script of ort-sys. The section ONNX Runtime on Windows has the cause and the fix.
+
 ## Inventory
 
 | Part | macOS today | Code | Linux plan | Windows plan | State |
 |---|---|---|---|---|---|
 | Secret store | Keychain through keyring with apple-native | crates/rustyex-core/src/auth.rs | Secret Service through keyring with async-secret-service, async-io and crypto-rust | Credential Manager through keyring with windows-native | Done in Cargo.toml. A failed Secret Service gets a hint on Linux. Untested on a real system |
-| Notifications | Tauri notification plugin, plus UNUserNotificationCenter for the inline reply | src-tauri/src/notify.rs, src-tauri/src/reply.rs | Tauri notification plugin with a Reply button. A click and Reply open the message. No text field | Same code as Linux through toast actions. Untested | Linux done in phase 2. Untested on a real desktop |
+| Notifications | Tauri notification plugin, plus UNUserNotificationCenter for the inline reply | src-tauri/src/notify.rs, src-tauri/src/reply.rs | Tauri notification plugin with a Reply button. A click and Reply open the message. No text field | Same code as Linux. The plugin shows a toast with a Reply button through tauri-winrt-notification. A click and Reply open the message | Linux done in phase 2. Windows done in phase 3. Untested on a real desktop |
 | Calendar | EventKit through objc2-event-kit | src-tauri/src/calendar.rs | Not available. Returns Unsupported | Not available. Returns Unsupported | Stub in place |
-| Audio device switch | CoreAudio default devices | src-tauri/src/audio.rs | cpal lists the ALSA devices. No switching. The settings show the list read only | Not available. IMMDevice later | Linux lists devices. Switching is an open problem |
-| Microphone capture | getUserMedia in the webview | src/lib/voice, src/lib/calls, src-tauri/src/mic.rs | Voice clips use getUserMedia when WebKitGTK has it. Otherwise cpal records in Rust. Calls still need WebKitGTK media support | WebView2 supports getUserMedia | Voice clip fallback done. Calls unverified |
+| Audio device switch | CoreAudio default devices | src-tauri/src/audio.rs | cpal lists the ALSA devices. No switching. The settings show the list read only | cpal lists the WASAPI devices. No switching. The settings show the list read only | Linux and Windows list devices. Switching is an open problem |
+| Microphone capture | getUserMedia in the webview | src/lib/voice, src/lib/calls, src-tauri/src/mic.rs | Voice clips use getUserMedia when WebKitGTK has it. Otherwise cpal records in Rust. Calls still need WebKitGTK media support | WebView2 supports getUserMedia. Voice clips fall back to cpal when the webview capture fails | Voice clip fallback done on Linux and Windows. Calls unverified |
 | Local language model | llama.cpp with Metal | crates/rustyex-llm | llama.cpp on the CPU. Vulkan as an opt-in feature later | llama.cpp on the CPU. Vulkan or CUDA as opt-in later | CPU build configured in Cargo.toml |
-| Transcription | transcribe-rs with ONNX Runtime | crates/rustyex-transcribe | ort downloads its Linux binary | ort downloads its Windows binary | Compiles. The macOS heap release call is gated |
-| Window decoration | titleBarStyle Overlay, hiddenTitle, trafficLightPosition, transparent window | src-tauri/tauri.conf.json, src-tauri/tauri.linux.conf.json, src/lib/Sidebar.svelte | Native title bar from tauri.linux.conf.json. Not transparent. The sidebar has no traffic light inset | Native title bar. No traffic light inset. transparent stays on | Linux done in phase 2 |
+| Transcription | transcribe-rs with ONNX Runtime | crates/rustyex-transcribe | ort downloads its Linux binary | ort downloads its Windows binary. It links DirectML.dll at run time | Compiles. CI needs the folder fix from the section ONNX Runtime on Windows |
+| Window decoration | titleBarStyle Overlay, hiddenTitle, trafficLightPosition, transparent window | src-tauri/tauri.conf.json, src-tauri/tauri.linux.conf.json, src/lib/Sidebar.svelte | Native title bar from tauri.linux.conf.json. Not transparent. The sidebar has no traffic light inset | Native title bar from tauri.windows.conf.json. No traffic light inset. Not transparent | Linux done in phase 2. Windows done in phase 3 |
 | Window material | Liquid Glass and the sidebar material | src-tauri/src/window.rs | No material. The page paints an opaque background | Mica or Acrylic through Tauri effects later | The setting has no effect off macOS |
 | macOS private API | Tauri feature macos-private-api and macOSPrivateApi | src-tauri/Cargo.toml, tauri.conf.json | No effect | No effect | Kept as it is |
 | Dock reopen | RunEvent::Reopen | src-tauri/src/window.rs | Tray click shows the window | Tray click shows the window | Gated |
@@ -62,6 +72,11 @@ rustyex is built and tested on macOS. This file lists every macOS-only part, the
 - The nav rail and the sidebar header leave room for the window buttons on macOS only.
 - The frontend reads the platform from the user agent in src/lib/platform.ts. This needs no plugin and works in the browser demo. The query flag ?platform=linux or ?platform=windows shows the other layout in the demo.
 - On macOS the main modifier stays Cmd or Ctrl as before. On Linux and Windows it is Ctrl only. A chord with the Super key never runs an app shortcut there.
+- Windows reuses the cpal code of Linux for the device list and the recorder. The module audio.rs has one cpal type for both systems. The ALSA name filter runs on Linux only.
+- The frontend picks the Rust recorder through hasNativeRecorder in src/lib/voice/clip.ts. It is true on Linux and Windows.
+- tauri.windows.conf.json repeats the full window entry, like the Linux file. A change to the window in tauri.conf.json must go into all three files.
+- Mock paths come from appDataPath in src/lib/platform.ts. It follows app_data_dir of Tauri on each system.
+- Rust code finds the app data, the models, the transcripts and the SDK file through the Tauri path API. The core crate uses the dirs crate for the settings file and the debug token file. Only code that runs on macOS names ~/Library. legacy_folders in migrate.rs builds such paths, but only the macOS folder move calls it.
 
 ## Cross check
 
@@ -79,11 +94,32 @@ The type check used a copy of the workspace outside the repo with these changes.
 
 Both targets passed cargo clippy --workspace --all-targets -- -D warnings this way. The keyring calls in auth.rs build in release builds only, so rustyex-core and rustyex-mcp also passed cargo clippy --release for both targets. crates/rustyex-llm/src/llama.rs was not checked for Linux or Windows, because the llama.cpp bindings need a real C toolchain for the target. This check proves that the Rust code type checks. It proves nothing about linking, the C libraries or runtime behavior.
 
+## Windows cross check
+
+Phase 3 used cargo-xwin 0.25 on a Mac. It downloads the MSVC CRT and the Windows SDK headers and drives clang-cl. The run used these settings.
+
+1. The rustup toolchain, /opt/homebrew/opt/llvm/bin and ~/.cargo/bin first on PATH. Homebrew LLVM brings clang-cl, llvm-lib and llvm-rc.
+2. ninja from Homebrew. llama-cpp-sys-2 builds llama.cpp with CMake and Ninja.
+3. XWIN_CACHE_DIR and CARGO_TARGET_DIR on an APFS sparse image on the external SSD. The SSD itself is exFAT, which has no symlinks and leaves ._ files.
+4. The folders build/examples and build/deps in the target dir, for the reason in the next section.
+
+With these settings cargo xwin check --workspace passed for x86_64-pc-windows-msvc. It built ring, llama.cpp through CMake and clang-cl, and the resource file through llvm-rc. cargo xwin clippy --workspace --all-targets -- -D warnings passed too. cargo xwin clippy --release for rustyex-core and rustyex-mcp passed, which covers the keyring calls. No stubs or fake compilers were needed, unlike in phase 1.
+
+A full cross build is still blocked. Homebrew LLVM has no lld-link, so nothing links. The lld formula would add it. Tests cannot run on a Mac, and Wine was not tried. So the check proves that the code type checks and that the C parts compile. It proves nothing about linking, DirectML.dll or runtime behavior.
+
+## ONNX Runtime on Windows
+
+ort-sys 2.0.0-rc.12 downloads a static ONNX Runtime for Windows. The archive also holds DirectML.dll, and the feature copy-dylibs copies it next to the binaries. ort enables copy-dylibs by default, and transcribe-rs uses the default features of ort, so rustyex cannot turn it off.
+
+The build script takes the third parent of OUT_DIR as the target folder. Cargo 1.100 uses a new build dir layout with OUT_DIR at target/debug/build/ort-sys/HASH/out. The third parent is now target/debug/build. The script links DirectML.dll there and then fails at target/debug/build/examples, because that folder does not exist. On Windows the copy fallback panics in dynamic_link.rs:42 with "The system cannot find the path specified". macOS and Linux never hit this, because their archives hold no DLL.
+
+The CI fix creates target/debug/build/deps and target/debug/build/examples as junctions to target/debug/deps and target/debug/examples before the first cargo call. The DLL then lands next to the test binaries. The step replaces a real folder or a broken link that a cache restore brings back. Whether Swatinem/rust-cache keeps the junctions or the DLL links intact is unverified. ort-sys 2.0.0-rc.15 reads the target folder correctly, but transcribe-rs 0.3.12 does not build with it.
+
 ## Open problems
 
 - llama.cpp on Linux and Windows is untested. CI must show that cmake and bindgen work. Windows may need LIBCLANG_PATH.
 - The secret store is untested on a real Linux desktop. Secret Service needs a running keyring daemon such as GNOME Keyring or KWallet. Headless CI has none, so tests must not touch the real store. Release builds call keyring from synchronous Tauri commands. A locked keyring prompt can block that thread.
-- Linux and Windows show the native title bar above the custom top bar. Windows still has transparent on. A tauri.windows.conf.json can turn it off in phase 3.
+- Linux and Windows show the native title bar above the custom top bar.
 - The webview on Linux is WebKitGTK. Camera, microphone and WebRTC for calls depend on its version and on GStreamer plugins. The Webex JS SDK is not tested there.
 - The tray title and the dock badge behave differently per system. Unread counts need another place on Windows.
 - Inline reply with a text field exists only on macOS. Linux has a Reply button that opens the message. GNOME shows the button only when the notification is expanded.
@@ -93,7 +129,12 @@ Both targets passed cargo clippy --workspace --all-targets -- -D warnings this w
 - The cpal recorder covers voice clips only. Calls need getUserMedia in WebKitGTK. It always records the default input device and accepts the sample formats f32, i16, i32 and u16.
 - AppImage builds can need NO_STRIP=true on new distributions and APPIMAGE_EXTRACT_AND_RUN=1 without FUSE. Neither has run yet.
 - Export, Quick Look and Copy file return errors. Export should move to tauri-plugin-dialog on all systems.
-- No signing exists for Linux or Windows. CI builds with --no-bundle only. The deb and AppImage targets are configured but not built yet.
+- No signing exists for Linux or Windows. CI builds with --no-bundle only. The deb, AppImage, msi and nsis targets are configured but not built yet.
+- The Windows exe imports DirectML.dll. A local build puts the DLL in target/debug/build, not next to the exe, so the exe can only find the older copy in System32. The msi and nsis bundles do not ship the DLL yet. A bundle resource or a newer ort-sys must fix this before a Windows release.
+- A Windows developer machine needs the same junctions as CI, or cargo build fails in ort-sys. An upgrade to transcribe-rs with ort rc.15 removes this step.
+- Windows toasts use the app identifier as AppUserModelID only for an installed app. A build run from target/debug shows toasts under the PowerShell name. A click on a toast after the app has quit is untested.
+- The Mercury websocket of the SDK still sends the Origin of the webview. On Windows that is http://tauri.localhost. Whether Webex accepts it is unverified.
+- Audio device switching on Windows needs the undocumented IPolicyConfig interface. The settings show the devices read only.
 
 ## Linux build in Docker
 
@@ -110,4 +151,6 @@ The cross check from the section above also passed for x86_64-unknown-linux-gnu 
 
 ## CI
 
-.github/workflows/ci.yml runs on ubuntu-latest, windows-latest and macos-latest. Each job runs pnpm install, pnpm check, pnpm test, cargo test --workspace, cargo clippy --workspace -- -D warnings and pnpm tauri build --debug --no-bundle. Ubuntu installs libwebkit2gtk-4.1-dev, libgtk-3-dev, libayatana-appindicator3-dev, librsvg2-dev, libssl-dev, libasound2-dev, patchelf, pkg-config, cmake and clang. The workflow has not run yet.
+.github/workflows/ci.yml runs on ubuntu-latest, windows-latest and macos-latest. Each job runs pnpm install, pnpm check, pnpm test, cargo test --workspace, cargo clippy --workspace -- -D warnings and pnpm tauri build --debug --no-bundle. Ubuntu installs libwebkit2gtk-4.1-dev, libgtk-3-dev, libayatana-appindicator3-dev, librsvg2-dev, libssl-dev, libasound2-dev, patchelf, pkg-config, cmake and clang.
+
+The ubuntu job ran out of disk while it built llama-cpp-sys-2. It now deletes /usr/share/dotnet, /usr/local/lib/android, /opt/ghc and /opt/hostedtoolcache/CodeQL first. All jobs set CARGO_INCREMENTAL=0 and CARGO_PROFILE_DEV_DEBUG=0 to keep the target folder small. The windows job creates the ort-sys junctions from the section ONNX Runtime on Windows.

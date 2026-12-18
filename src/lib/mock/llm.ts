@@ -5,6 +5,7 @@ import type { AskSource, LlmEvent, LlmModelStatus } from "../types";
 import { NOT_FOUND, askKeywords, askScore } from "../llm/askLogic";
 import { clone, delay, rooms, store } from "./core";
 import { transcribeMock } from "./transcribe";
+import { appDataPath } from "../platform";
 
 const query = typeof location !== "undefined" ? new URLSearchParams(location.search) : null;
 const ready = query?.get("llm") === "ready";
@@ -16,7 +17,7 @@ const model: LlmModelStatus = {
   present: ready,
   sizeBytes: SIZE,
   downloadedBytes: ready ? SIZE : 0,
-  path: "~/Library/Application Support/dev.rustyex.app/models/qwen3-4b-q4_k_m",
+  path: appDataPath(["models", "qwen3-4b-q4_k_m"]),
   license: "Apache-2.0",
   licenseUrl: "https://www.apache.org/licenses/LICENSE-2.0",
   sourceUrl: "https://huggingface.co/Qwen/Qwen3-4B-GGUF",

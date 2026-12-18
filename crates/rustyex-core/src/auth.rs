@@ -254,7 +254,8 @@ mod store {
     // Release builds use keyring. This keeps the dependency used in debug builds too.
     use keyring as _;
 
-    /// ~/Library/Application Support/rustyex-dev/token on macOS.
+    /// rustyex-dev/token in the data dir. On macOS that is ~/Library/Application Support.
+    /// On Linux it is ~/.local/share and on Windows %APPDATA%.
     fn path(name: &str) -> Result<PathBuf> {
         let dir = dirs::data_dir()
             .ok_or_else(|| Error::Keyring("no data dir".into()))?

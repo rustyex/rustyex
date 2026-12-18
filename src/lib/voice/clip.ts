@@ -117,11 +117,16 @@ export function demoToneWav(seconds: number, sampleRate = 8000, freq = 330): Uin
 
 export type RecorderWay = "demo" | "web" | "native";
 
-/** Which recorder to use. The demo has no microphone. Linux records in Rust when the webview cannot. */
+/** True when rustyex can record in Rust through cpal. Linux and Windows have the recorder. */
+export function hasNativeRecorder(os: Os): boolean {
+  return os === "linux" || os === "windows";
+}
+
+/** Which recorder to use. The demo has no microphone. Linux and Windows record in Rust when the webview cannot. */
 export function pickRecorder(o: { tauri: boolean; os: Os; webAudio: boolean }): RecorderWay {
   if (!o.tauri) return "demo";
   if (o.webAudio) return "web";
-  return o.os === "linux" ? "native" : "web";
+  return hasNativeRecorder(o.os) ? "native" : "web";
 }
 
 /** A denied permission must reach the user. Other errors may mean the webview cannot record. */

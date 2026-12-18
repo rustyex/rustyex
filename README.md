@@ -190,7 +190,7 @@ Run `pnpm dev` and open http://localhost:1420/?demo in a browser. The app then u
 ## FAQ
 
 **Does it work on Windows or Linux?**
-The app is built and tested on macOS. Linux has native code for notifications with a Reply button, the audio device list, voice clips and the window frame, and bundle targets for deb and AppImage. cargo clippy and cargo test pass in a Linux container, see [docs/PORTING.md](docs/PORTING.md). No one has run the app on a Linux desktop or on Windows yet. Calendar, inline reply with a text field, audio device switching, Quick Look and export are macOS only for now.
+The app is built and tested on macOS. Linux and Windows have native code for notifications with a Reply button, the audio device list, voice clips and the window frame. Linux has bundle targets for deb and AppImage, Windows for msi and NSIS. cargo clippy and cargo test pass in a Linux container, and cargo check passes in a Windows cross check, see [docs/PORTING.md](docs/PORTING.md). No one has run the app on a Linux desktop or on Windows yet. Calendar, inline reply with a text field, audio device switching, Quick Look and export are macOS only for now.
 
 **Why do I need my own integration?**
 Webex requires a client secret for the login. A shared secret in an open source app would be public.

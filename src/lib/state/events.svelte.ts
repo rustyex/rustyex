@@ -10,7 +10,8 @@ import { removeMessage, applyUpdate, addMessage } from "./messages.svelte";
 import { clearTyper, noteTyping } from "./typing.svelte";
 import { maybeAutoReply } from "./ownStatus.svelte";
 
-/** Writes a line to ~/Library/Logs/rustyex/ui.log. Does nothing outside Tauri. */
+/** Writes a line to ui.log in the log folder. That is ~/Library/Logs/rustyex on macOS and rustyex/logs
+ *  in the local data folder elsewhere. Does nothing outside Tauri. */
 function uiLog(msg: string) {
   if (typeof window === "undefined" || !(window as any).__TAURI_INTERNALS__) return;
   void import("@tauri-apps/api/core").then(({ invoke }) => invoke("ui_log", { msg })).catch(() => {});

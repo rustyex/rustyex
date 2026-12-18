@@ -1,5 +1,6 @@
-//! User settings in a TOML file in the config dir, for example
-//! ~/Library/Application Support/rustyex/settings.toml.
+//! User settings in a TOML file in the config dir. Examples are
+//! ~/Library/Application Support/rustyex/settings.toml on macOS,
+//! ~/.config/rustyex/settings.toml on Linux and %APPDATA%\rustyex\settings.toml on Windows.
 
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};

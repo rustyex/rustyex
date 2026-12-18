@@ -1,6 +1,8 @@
-// Sends the HTTP requests of the Webex JS SDK through Rust. The webview adds the Origin header
-// tauri://localhost to every request, and Webex answers 400 to it. The SDK (@webex/http-core) uses
-// XMLHttpRequest in a browser. The shim replaces the global class. A request to a Webex host goes to
+// Sends the HTTP requests of the Webex JS SDK through Rust. The webview adds the Origin of the app
+// to every request, and Webex answers 400 to it. The Origin is tauri://localhost on macOS and Linux
+// and http://tauri.localhost or https://tauri.localhost in WebView2 on Windows. The shim runs on
+// every system. The SDK (@webex/http-core) uses XMLHttpRequest in a browser. The shim replaces
+// the global class. A request to a Webex host goes to
 // the Tauri command sdk_http, which sends no Origin. Every other request goes to the real class.
 // The shim never logs headers or bodies, because they hold the access token.
 /* eslint-disable @typescript-eslint/no-explicit-any */

@@ -4,6 +4,11 @@ on:
   push:
   pull_request:
 
+env:
+  # Smaller target folders. The runners have little disk space.
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+
 jobs:
   build:
     name: ${{ matrix.os }}
@@ -13,6 +18,12 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
+      - name: Free disk space
+        if: runner.os == 'Linux'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
       - uses: actions/checkout@v4
 
       - name: Install Linux system libraries
@@ -31,6 +42,31 @@ jobs:
         with:
           components: clippy
       - uses: Swatinem/rust-cache@v2
+
+      # ort-sys 2.0.0-rc.12 copies DirectML.dll to <target>/<profile>/build and then to its
+      # examples and deps subfolders. Cargo 1.100 puts build script output one level deeper, so
+      # those subfolders do not exist and the build script panics. The junctions point them to
+      # the real deps and examples folders, where the test binaries can load the DLL.
+      - name: Prepare the folders for the ONNX Runtime DLL
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          foreach ($p in 'debug', 'release') {
+            New-Item -ItemType Directory -Force "target/$p/deps", "target/$p/examples", "target/$p/build" | Out-Null
+            foreach ($d in 'deps', 'examples') {
+              $link = "target/$p/build/$d"
+              # A cache restore can bring back a real folder or a broken link. Replace either.
+              $item = Get-Item -LiteralPath $link -Force -ErrorAction SilentlyContinue
+              if ($item -and $item.LinkType) { $item.Delete() }
+              elseif ($item) { Remove-Item -LiteralPath $link -Recurse -Force }
+              try {
+                New-Item -ItemType Junction -Path $link -Target (Resolve-Path "target/$p/$d") -ErrorAction Stop | Out-Null
+              } catch {
+                # A plain folder still stops the panic. Only the DLL placement differs.
+                New-Item -ItemType Directory -Force $link | Out-Null
+              }
+            }
+          }
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm check

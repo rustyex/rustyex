@@ -1,11 +1,12 @@
-//! Records the microphone in Rust. Voice clips use it on Linux when the webview cannot record.
+//! Records the microphone in Rust. Voice clips use it on Linux and Windows when the webview cannot record.
 //! WebKitGTK offers getUserMedia and MediaRecorder only with media stream support and GStreamer.
+//! WebView2 has both, so Windows needs the recorder only when the webview capture fails.
 //!
 //! A thread owns the cpal stream, because a stream may not move between threads on every host.
 //! The pure helpers at the top run on every platform.
 
-// Only the Linux recorder calls some helpers outside the tests.
-#![cfg_attr(not(target_os = "linux"), allow(dead_code))]
+// Only the cpal recorder calls some helpers outside the tests.
+#![cfg_attr(not(any(target_os = "linux", target_os = "windows")), allow(dead_code))]
 
 use std::sync::Mutex;
 
@@ -115,10 +116,10 @@ impl Drop for Recording {
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 struct Cpal;
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 impl Microphone for Cpal {
     fn start() -> Result<Recording, String> {
         use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
@@ -231,19 +232,19 @@ impl Microphone for Cpal {
 }
 
 /// The platforms without a Rust recorder. macOS records in the webview.
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
 struct NoMicrophone;
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
 impl Microphone for NoMicrophone {
     fn start() -> Result<Recording, String> {
-        Err("Recording in rustyex itself is only available on Linux.".into())
+        Err("Recording in rustyex itself is only available on Linux and Windows.".into())
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 type Platform = Cpal;
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
 type Platform = NoMicrophone;
 
 static ACTIVE: Mutex<Option<Recording>> = Mutex::new(None);

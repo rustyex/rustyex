@@ -1,9 +1,10 @@
 // Records a voice clip with MediaRecorder. In demo mode it makes a short tone instead of using the microphone.
 // On Linux WebKitGTK may lack getUserMedia or MediaRecorder. rustyex then records in Rust through cpal.
+// Windows uses the same Rust recorder when WebView2 fails to capture.
 import { invoke } from "@tauri-apps/api/core";
 import { isTauri } from "../api";
 import { OS } from "../platform";
-import { MAX_CLIP_SECONDS, clipFileName, demoToneWav, isPermissionError, levelFromBytes, pickMimeType, pickRecorder, reducePeaks } from "./clip";
+import { MAX_CLIP_SECONDS, clipFileName, demoToneWav, hasNativeRecorder, isPermissionError, levelFromBytes, pickMimeType, pickRecorder, reducePeaks } from "./clip";
 
 export interface RecordedClip {
   file: File;
@@ -37,8 +38,8 @@ export async function startRecording(
   try {
     return await startReal(onLevel, onLimit, micDeviceId);
   } catch (e) {
-    // WebKitGTK can offer the API and still fail to capture. Linux then tries the Rust recorder.
-    if (OS === "linux" && !isPermissionError(e)) return startNative(onLevel, onLimit);
+    // A webview can offer the API and still fail to capture. Linux and Windows then try the Rust recorder.
+    if (hasNativeRecorder(OS) && !isPermissionError(e)) return startNative(onLevel, onLimit);
     throw e;
   }
 }

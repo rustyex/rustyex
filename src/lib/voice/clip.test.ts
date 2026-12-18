@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clipFileName, demoToneWav, extForMime, formatClipTime, isPermissionError, levelFromBytes, peaksFromSamples, pickMimeType, pickRecorder, reducePeaks } from "./clip";
+import { clipFileName, demoToneWav, extForMime, formatClipTime, hasNativeRecorder, isPermissionError, levelFromBytes, peaksFromSamples, pickMimeType, pickRecorder, reducePeaks } from "./clip";
 
 describe("pickMimeType", () => {
   it("prefers mp4 over webm", () => {
@@ -65,10 +65,17 @@ describe("pickRecorder", () => {
   it("uses the demo outside the app", () => {
     expect(pickRecorder({ tauri: false, os: "linux", webAudio: false })).toBe("demo");
   });
-  it("prefers the webview and falls back to Rust on Linux only", () => {
+  it("prefers the webview and falls back to Rust on Linux and Windows", () => {
     expect(pickRecorder({ tauri: true, os: "linux", webAudio: true })).toBe("web");
     expect(pickRecorder({ tauri: true, os: "linux", webAudio: false })).toBe("native");
+    expect(pickRecorder({ tauri: true, os: "windows", webAudio: true })).toBe("web");
+    expect(pickRecorder({ tauri: true, os: "windows", webAudio: false })).toBe("native");
     expect(pickRecorder({ tauri: true, os: "macos", webAudio: false })).toBe("web");
+  });
+  it("has the Rust recorder off macOS only", () => {
+    expect(hasNativeRecorder("linux")).toBe(true);
+    expect(hasNativeRecorder("windows")).toBe(true);
+    expect(hasNativeRecorder("macos")).toBe(false);
   });
   it("keeps a denied permission", () => {
     expect(isPermissionError({ name: "NotAllowedError" })).toBe(true);

@@ -1,5 +1,5 @@
-//! HTTP for the Webex JS SDK. The webview sends the Origin header tauri://localhost, and Webex
-//! answers 400 to it. The SDK shim sends its requests through this command, so no Origin goes out.
+//! HTTP for the Webex JS SDK. The webview sends the Origin of the app, and Webex answers 400 to it.
+//! That Origin is tauri://localhost on macOS and Linux and http://tauri.localhost on Windows. The SDK shim sends its requests through this command, so no Origin goes out.
 //! Only a few Webex hosts are allowed. The command never logs headers, bodies or query strings,
 //! because they hold the access token.
 
@@ -181,6 +181,7 @@ mod tests {
     fn drops_origin_and_forbidden_headers() {
         let h = clean_headers(&[
             ("Origin".into(), "tauri://localhost".into()),
+            ("origin".into(), "http://tauri.localhost".into()),
             ("Referer".into(), "x".into()),
             ("Cookie".into(), "a=b".into()),
             ("Authorization".into(), "Bearer t".into()),

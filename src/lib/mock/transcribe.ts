@@ -3,6 +3,7 @@
 import type { TranscribeApi } from "../api/transcribe";
 import type { ModelStatus, TranscribeEvent, TranscriptHit, TranscriptInfo, TranscriptLine } from "../types";
 import { delay, clone, PEOPLE, ME, rooms } from "./core";
+import { appDataPath } from "../platform";
 
 const query = typeof location !== "undefined" ? new URLSearchParams(location.search) : null;
 const flag = query?.get("call") === "transcribe" || query?.get("call") === "captions" ? "ready" : (query?.get("transcribe") ?? null);
@@ -14,7 +15,7 @@ const model: ModelStatus = {
   present: flag === "ready",
   sizeBytes: SIZE,
   downloadedBytes: flag === "ready" ? SIZE : 0,
-  path: "~/Library/Application Support/dev.rustyex.app/models/parakeet-tdt-0.6b-v3-int8",
+  path: appDataPath(["models", "parakeet-tdt-0.6b-v3-int8"]),
 };
 
 const listeners = new Set<(e: TranscribeEvent) => void>();
@@ -55,7 +56,7 @@ function makeSaved(d: Date, title: string, roomId: string | null, n: number) {
   const name = stem(d, title) + ".md";
   const text = render(title, d, lines);
   return {
-    info: { name, title, started: d.toISOString(), roomId, lines: n, durationSeconds: n * 9, sizeBytes: text.length, path: "~/Library/Application Support/dev.rustyex.app/transcripts/" + name },
+    info: { name, title, started: d.toISOString(), roomId, lines: n, durationSeconds: n * 9, sizeBytes: text.length, path: appDataPath(["transcripts", name]) },
     lines,
   };
 }
@@ -141,7 +142,7 @@ export const transcribeMock: TranscribeApi = {
     const info: TranscriptInfo = {
       name, title: s.title, started: s.started.toISOString(), roomId: s.roomId, lines: s.lines.length,
       durationSeconds: (Date.now() - s.started.getTime()) / 1000, sizeBytes: text.length,
-      path: "~/Library/Application Support/dev.rustyex.app/transcripts/" + name,
+      path: appDataPath(["transcripts", name]),
     };
     saved.unshift({ info, lines: s.lines });
     return delay(clone(info), 400);
