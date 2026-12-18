@@ -9,6 +9,8 @@ import { refreshCallToken } from "../calls/service.svelte";
 import { removeMessage, applyUpdate, addMessage } from "./messages.svelte";
 import { clearTyper, noteTyping } from "./typing.svelte";
 import { maybeAutoReply } from "./ownStatus.svelte";
+import { wakeSpace } from "./spaceStates.svelte";
+import { noteIncoming } from "./noReply.svelte";
 
 /** Writes a line to ui.log in the log folder. That is ~/Library/Logs/rustyex on macOS and rustyex/logs
  *  in the local data folder elsewhere. Does nothing outside Tauri. */
@@ -44,6 +46,7 @@ export function handleEvent(e: CoreEvent) {
       const m = e.message;
       addMessage(m);
       clearTyper(m.roomId, m.authorId);
+      if (!m.isMine) { wakeSpace(m.roomId); noteIncoming(m); }
       void maybeAutoReply(m);
       const room = app.rooms.find((r) => r.id === m.roomId);
       if (!room) { void refreshRooms(); break; }

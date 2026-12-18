@@ -7,7 +7,7 @@ export type Conn = "online" | "connecting" | "offline";
 export interface DraftDirect { email: string; name: string; id: string | null; avatar: string | null }
 /** The built-in views, or the id of a view that views/index.ts registers. */
 export type View = "messaging" | "threads" | "meetings" | "mentions" | (string & {});
-export type Chip = "all" | "unread" | "direct" | "spaces" | "mentions" | "vip";
+export type Chip = "all" | "unread" | "direct" | "spaces" | "mentions" | "vip" | "archived";
 export type Tab = "messages" | "people" | "files" | "pins";
 export type DialogName = "settings" | "createSpace" | "direct" | "rename" | null;
 

@@ -20,12 +20,13 @@
   import { createFolder, deleteFolder, renameFolder } from "./state/folders.svelte";
   import { suggestName } from "./state/filters";
   import { onMount, tick } from "svelte";
+  import { archivedList, lowIds, roomLow } from "./state/spaceStates.svelte";
 
   onMount(() => { void loadDrafts(); });
   import { formatShort, plainText } from "./util";
 
   const sort = $derived(currentSort());
-  const sections = $derived(buildSections(listedRooms(), app.roomFilter, app.chip, filters.folder, filters.emptyFolders, sort, app.settings));
+  const sections = $derived(buildSections(listedRooms(), app.roomFilter, app.chip, filters.folder, filters.emptyFolders, sort, app.settings, lowIds()));
   const sortItems = $derived(ROOM_SORTS.map((m) => ({ label: m.label, icon: sort.mode === m.id ? ("check" as const) : undefined, run: () => setRoomSort(m.id) })));
 
   // Drag and drop in the manual order. Pointer events work in the webview whatever the window does with file drops.
@@ -134,7 +135,10 @@
   // The VIP chip sits in its own row. It shows once you have a VIP, or while it is the active filter.
   const hasVip = $derived(app.rooms.some((r) => isVipRoom(app.settings, r)) || app.chip === "vip");
   const vipUnread = $derived(app.rooms.filter((r) => isVipRoom(app.settings, r)).reduce((n, r) => n + (r.muted ? 0 : r.unreadCount), 0));
-  const chipLabel = $derived(app.chip === "vip" ? "VIP" : chips.find((c) => c.id === app.chip)?.label);
+  const archivedCount = $derived(archivedList().length);
+  // The Archived filter ends when no archived space is left.
+  $effect(() => { if (app.chip === "archived" && archivedCount === 0) app.chip = "all"; });
+  const chipLabel = $derived(app.chip === "vip" ? "VIP" : app.chip === "archived" ? "Archived" : chips.find((c) => c.id === app.chip)?.label);
   const chipCount = (c: Chip) => (c === "all" ? 0 : app.rooms.filter((r) => matchesChip(r, c, app.settings)).length);
 
   function menu(e: MouseEvent, room: RoomView) {
@@ -250,6 +254,15 @@
     </div>
   {/if}
 
+  {#if archivedCount > 0 || app.chip === "archived"}
+    <div class="chips" role="group" aria-label="Archive filter">
+      <button class="chip" class:on={app.chip === "archived"} aria-pressed={app.chip === "archived"} onclick={() => (app.chip = app.chip === "archived" ? "all" : "archived")} title="Archived spaces return with their next message">
+        <Icon name="inbox" size={11} />Archived<span class="n">{archivedCount}</span>
+      </button>
+      {#if app.chip === "archived"}<span class="muted arch-note">A new message brings a space back.</span>{/if}
+    </div>
+  {/if}
+
   {#if filters.folder}
     <div class="chips" role="group" aria-label="Folder filter">
       <button class="chip on" onclick={() => (filters.folder = null)} aria-label="Remove the folder filter {filters.folder}" title="Remove the folder filter">
@@ -326,6 +339,7 @@
                 class:manual={sort.mode === "manual" && g.rooms.length > 1}
                 class:selected={room.id === app.selectedId && app.view === "messaging"}
                 class:muted={room.muted}
+                class:low={roomLow(room.id)}
                 class:unread={room.unreadCount > 0}
                 aria-current={room.id === app.selectedId ? "true" : undefined}
                 onclick={() => openRoom(room.id)}
@@ -399,6 +413,8 @@
   .chip:hover { background: var(--bg-hover); color: var(--fg); }
   .chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
     .chips.saved { padding-top: 0; }
+  .arch-note { font-size: 11px; align-self: center; }
+  .room.low .title { opacity: 0.7; }
   .chip.sv { padding: 0; gap: 0; overflow: hidden; }
   .chip.sv:hover { background: var(--bg-hover); color: var(--fg); }
   .chip.sv .apply { padding: 2px 4px 2px 10px; color: inherit; font: inherit; }

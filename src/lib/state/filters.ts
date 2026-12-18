@@ -2,7 +2,7 @@
 import type { RoomView } from "../types";
 import { isVipRoom, type AttentionSettings } from "../attention";
 
-export type FilterChip = "all" | "unread" | "direct" | "spaces" | "mentions" | "vip";
+export type FilterChip = "all" | "unread" | "direct" | "spaces" | "mentions" | "vip" | "archived";
 
 /** The criteria of a room list filter. */
 export interface FilterCriteria {
@@ -46,7 +46,7 @@ export function roomMatches(r: RoomView, c: FilterCriteria, att: AttentionSettin
   return !q || r.title.toLowerCase().includes(q) || (r.teamName ?? "").toLowerCase().includes(q) || (r.folder ?? "").toLowerCase().includes(q);
 }
 
-const CHIP_LABEL: Record<FilterChip, string> = { all: "", unread: "Unread", direct: "Direct", spaces: "Spaces", mentions: "Mentions", vip: "VIP" };
+const CHIP_LABEL: Record<FilterChip, string> = { all: "", unread: "Unread", direct: "Direct", spaces: "Spaces", mentions: "Mentions", vip: "VIP", archived: "Archived" };
 
 /** A name for a new filter, built from its criteria. */
 export function suggestName(c: FilterCriteria): string {
@@ -63,7 +63,7 @@ export function cleanName(name: string, taken: string[], current: string | null 
   return n;
 }
 
-const CHIPS: FilterChip[] = ["all", "unread", "direct", "spaces", "mentions", "vip"];
+const CHIPS: FilterChip[] = ["all", "unread", "direct", "spaces", "mentions", "vip", "archived"];
 
 /** Reads stored filters. Drops entries that are broken. */
 export function parseFilters(json: string | null): SavedFilter[] {

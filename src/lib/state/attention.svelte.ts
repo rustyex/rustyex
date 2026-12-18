@@ -7,6 +7,8 @@ import { app, notify } from "./core.svelte";
 import { quietClock } from "./quiet.svelte";
 import { updateSettings } from "./settings.svelte";
 import { formatTime } from "../util";
+import { archivedList, spaceStates, unarchivedRooms } from "./spaceStates.svelte";
+import { quietCounts } from "../spaceStates";
 import {
   focusActive, focusEnd, focusLine, focusRooms, isVip, spaceSound, toggledVips, withSpaceSound, soundLabel,
 } from "../attention";
@@ -36,7 +38,10 @@ export function focusIsActive(): boolean {
 
 /** The rooms that the list, the badge and the tray count show. */
 export function listedRooms(): RoomView[] {
-  return focusRooms(app.rooms, app.settings, quietClock.now);
+  // The Archived filter lists the archived spaces. Everything else leaves them out.
+  if (app.chip === "archived") return archivedList();
+  // A low priority space shows no badge, so its counts are 0 in the copy.
+  return unarchivedRooms(focusRooms(app.rooms, app.settings, quietClock.now)).map((r) => quietCounts(spaceStates.s, r));
 }
 
 /** The banner text while focus mode is on, else null. */

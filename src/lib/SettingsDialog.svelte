@@ -24,6 +24,7 @@
   import LlmSettings from "./llm/LlmSettings.svelte";
   import { undoDelay } from "./state/undoSend";
   import RulesSettings from "./RulesSettings.svelte";
+  import SnippetsSettings from "./SnippetsSettings.svelte";
   import { linkPreviews, setLinkPreviews, clearLinkPreviews } from "./state/linkPreviews.svelte";
   import HotkeyField from "./HotkeyField.svelte";
   import LaunchSettings from "./LaunchSettings.svelte";
@@ -306,6 +307,7 @@
           <small class="muted">Turns on the GIF tab in the emoji picker. Search text goes to GIPHY. Get a free key at <a href="https://developers.giphy.com/" onclick={(e) => { e.preventDefault(); void openExternal("https://developers.giphy.com/"); }}>developers.giphy.com</a>.</small>
         </div>
         <RulesSettings />
+        <SnippetsSettings />
         {/if}
         {#if settingsNav.tab === "integrations"}
         <McpSettings />

@@ -6,11 +6,12 @@ import { app, notify } from "./core.svelte";
 import { visibleRooms } from "./sections.svelte";
 import { inTimeline } from "./views.svelte";
 import { openThread, closeThread } from "./threads.svelte";
+import { pruneSpaceStates } from "./spaceStates.svelte";
 
 // ---------- rooms and messages ----------
 
 export async function refreshRooms() {
-  try { app.rooms = await api.rooms(); } catch (e) { notify(errText(e)); }
+  try { app.rooms = await api.rooms(); pruneSpaceStates(app.rooms); } catch (e) { notify(errText(e)); }
 }
 
 /** Hides a direct space, or shows it again. The list refreshes after the call. */

@@ -9,6 +9,7 @@ import { barVisible, toggleBar } from "../state/bookmarks.svelte";
 import { scheduleForRoom } from "../state/meetings.svelte";
 import { openSplit } from "../state/split.svelte";
 import { exportSpace, openJumpToDate } from "../state/spaceTools.svelte";
+import { archiveSpace, roomArchived, roomLow, setSpaceLow, unarchiveSpace } from "../state/spaceStates.svelte";
 import { personalRoomItems } from "../personalRoom.svelte";
 import type { MenuItem } from "./types";
 
@@ -41,6 +42,8 @@ const coreItems: SpaceItemProvider = (r, { act, showFolders, showNotifications, 
     { label: "Notification sound", icon: "volume", sub: true, run: showSounds },
     { label: "Mark as read", icon: "check", run: () => act(() => void markRoomRead(r.id)) },
     { label: "Mark as unread", icon: "mark-unread", run: () => act(() => void markRoomUnread(r.id)) },
+    { label: roomArchived(r) ? "Unarchive" : "Archive until new activity", icon: "inbox", run: () => act(() => (roomArchived(r) ? unarchiveSpace(r.id) : archiveSpace(r.id))) },
+    { label: roomLow(r.id) ? "Normal priority" : "Low priority", icon: "chevron", run: () => act(() => setSpaceLow(r.id, !roomLow(r.id))) },
     { label: "Move to folder", icon: "folder", sub: true, run: showFolders },
     { label: "Share content", icon: "screen", sep: true, run: () => act(() => void shareContent(r)) },
     { label: "Schedule a meeting", icon: "calendar", run: () => act(() => void scheduleForRoom(r)) },

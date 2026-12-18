@@ -14,6 +14,8 @@
   import { sendHeld } from "./state/outbox.svelte";
   import { shouldHold, undoDelay } from "./state/undoSend";
   import { suggestName } from "./nameSuggest";
+  import { searchSnippets, snippetQuery, type Snippet } from "./snippets";
+  import { resolveSnippet, snippets } from "./state/snippets.svelte";
   import { DEVICE, keys, modDown } from "./platform";
   import VoiceRecorder from "./voice/VoiceRecorder.svelte";
   import Waveform from "./voice/Waveform.svelte";
@@ -256,6 +258,44 @@
     return list;
   });
 
+  // ---------- snippet popup ----------
+  // A semicolon at the start of a word searches the snippets. Enter or Tab inserts the chosen one.
+  let snipStart = $state(-1);
+  let snipQuery = $state("");
+  let snipIndex = $state(0);
+  let snipOff = false;
+
+  const snipCandidates = $derived(snipStart >= 0 ? searchSnippets(snippets.list, snipQuery) : ([] as Snippet[]));
+  const snipOpen = $derived(snipStart >= 0 && snipCandidates.length > 0);
+
+  function updateSnippet() {
+    if (!el) return;
+    const q = snippetQuery(el.value, el.selectionStart ?? 0);
+    if (!q) { snipStart = -1; snipOff = false; return; }
+    if (snipOff) return;
+    if (snipStart !== q.start || snipQuery !== q.query) snipIndex = 0;
+    snipStart = q.start;
+    snipQuery = q.query;
+  }
+
+  async function pickSnippet(s: Snippet) {
+    if (!el) return;
+    const start = snipStart;
+    const caret = el.selectionStart ?? 0;
+    snipStart = -1;
+    const insert = await resolveSnippet(s, room);
+    const cur = app.drafts[key] ?? "";
+    app.drafts[key] = cur.slice(0, start) + insert + cur.slice(caret);
+    const pos = start + insert.length;
+    tick().then(() => { el?.focus(); el?.setSelectionRange(pos, pos); });
+  }
+
+  /** The mention popup and the snippet popup follow the caret. */
+  function updateTriggers() {
+    updateMention();
+    updateSnippet();
+  }
+
   // Name suggestion. In a direct space, "Hi " offers the first name of the other person. Tab adds it.
   const nameRest = $derived(room?.isDirect && !parentId ? suggestName(text, room.title) : null);
 
@@ -380,6 +420,12 @@
 
   function keydown(e: KeyboardEvent) {
     const mod = modDown(e);
+    if (snipOpen) {
+      if (e.key === "ArrowDown") { snipIndex = (snipIndex + 1) % snipCandidates.length; e.preventDefault(); return; }
+      if (e.key === "ArrowUp") { snipIndex = (snipIndex - 1 + snipCandidates.length) % snipCandidates.length; e.preventDefault(); return; }
+      if ((e.key === "Enter" && !e.isComposing) || e.key === "Tab") { e.preventDefault(); void pickSnippet(snipCandidates[snipIndex]); return; }
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); snipStart = -1; snipOff = true; return; }
+    }
     if (mentionStart >= 0 && candidates.length > 0) {
       if (e.key === "ArrowDown") { mentionIndex = (mentionIndex + 1) % candidates.length; e.preventDefault(); return; }
       if (e.key === "ArrowUp") { mentionIndex = (mentionIndex - 1 + candidates.length) % candidates.length; e.preventDefault(); return; }
@@ -457,11 +503,11 @@
       {placeholder}
       aria-label={parentId ? "Reply in thread" : "Message"}
       value={text}
-      oninput={(e) => { app.drafts[key] = e.currentTarget.value; updateMention(); }}
+      oninput={(e) => { app.drafts[key] = e.currentTarget.value; updateTriggers(); }}
       onkeydown={keydown}
-      onkeyup={(e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "Home" || e.key === "End") updateMention(); }}
-      onclick={updateMention}
-      onblur={() => setTimeout(() => (mentionStart = -1), 150)}
+      onkeyup={(e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "Home" || e.key === "End") updateTriggers(); }}
+      onclick={updateTriggers}
+      onblur={() => setTimeout(() => { mentionStart = -1; snipStart = -1; }, 150)}
       {onpaste}
     ></textarea>
 
@@ -562,6 +608,19 @@
       </ul>
     {/if}
 
+    {#if snipOpen}
+      <ul class="glass mentions snips" role="listbox" aria-label="Snippets">
+        {#each snipCandidates as s, i (s.id)}
+          <li role="option" aria-selected={i === snipIndex}>
+            <button type="button" class:active={i === snipIndex} onmousedown={(e) => { e.preventDefault(); void pickSnippet(s); }} onpointermove={() => (snipIndex = i)} tabindex="-1">
+              <b>;{s.trigger}</b>
+              <span class="muted sp">{s.text.replace(/\s+/g, " ").slice(0, 60)}</span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
     {#if drag}<div class="drop" aria-hidden="true">Drop files to attach</div>{/if}
   </div>
   <input bind:this={fileInput} type="file" multiple hidden onchange={picked} />
@@ -608,6 +667,7 @@
   .mentions { list-style: none; margin: 0; padding: var(--s1); position: absolute; bottom: calc(100% + var(--s1)); left: var(--s2); min-width: 240px; max-width: 360px; border: 1px solid var(--border); border-radius: var(--radius-glass); z-index: 30; animation: pop 0.1s ease-out; }
   .mentions button { display: flex; align-items: center; gap: var(--s2); width: 100%; padding: 4px var(--s2); border-radius: var(--radius-sm); }
   .mentions button.active { background: var(--bg-active); }
+  .snips .sp { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; }
   .allav { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; }
   .drop { position: absolute; inset: 0; display: grid; place-items: center; border-radius: var(--radius-lg); background: color-mix(in srgb, var(--bg) 85%, var(--accent)); color: var(--accent); font-weight: 600; pointer-events: none; }
 </style>

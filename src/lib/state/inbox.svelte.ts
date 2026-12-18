@@ -4,6 +4,7 @@ import { errText } from "../util";
 import { app, notify } from "./core.svelte";
 import { inboxRooms, sortInbox, unreadOf, type InboxItem } from "./inbox";
 import { markRoomRead } from "./spaces.svelte";
+import { inboxSourceRooms } from "./spaceStates.svelte";
 
 export const inbox = $state({ items: [] as InboxItem[], loading: false, loaded: false });
 
@@ -14,7 +15,7 @@ export async function loadInbox() {
   const id = ++run;
   inbox.loading = true;
   try {
-    const rooms = inboxRooms(app.rooms);
+    const rooms = inboxRooms(inboxSourceRooms());
     const lists = await Promise.all(rooms.map(async (r) => unreadOf(r, await api.messages(r.id))));
     if (id !== run) return;
     inbox.items = sortInbox(lists.flat());

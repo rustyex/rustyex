@@ -7,6 +7,8 @@
   import { canDeleteMessage } from "./state/announce";
   import { isSaved, readLater, remindAt, remindPresets, toggleFlag } from "./state/saved.svelte";
   import { outboxMessage, pendingFor } from "./state/outbox.svelte";
+  import { cancelWatch, isWatched, watchForReply } from "./state/noReply.svelte";
+  import { noReplyPresets } from "./noReply";
   import { reactionsAvailable, toggleReaction } from "./state/reactions.svelte";
   import { openForward } from "./ForwardDialog.svelte";
   import Menu from "./Menu.svelte";
@@ -268,7 +270,7 @@
   // ---------- toolbar ----------
   const rxOn = $derived(reactionsAvailable());
   let pickerFor = $state<string | null>(null);
-  let menu = $state<{ kind: "remind" | "more"; m: MessageView; x: number; y: number } | null>(null);
+  let menu = $state<{ kind: "remind" | "noreply" | "more"; m: MessageView; x: number; y: number } | null>(null);
   let customOpen = $state(false);
   let customAt = $state("");
 
@@ -285,11 +287,17 @@
   const menuItems = $derived.by((): MenuItem[] => {
     if (!menu) return [];
     const m = menu.m;
+    if (menu.kind === "noreply") {
+      const items = noReplyPresets().map((p): MenuItem => ({ label: p.label, icon: "clock", run: () => act(() => watchForReply(m, p.at)) }));
+      if (isWatched(m.id)) items.push({ label: "Stop watching", icon: "close", sep: true, run: () => act(() => cancelWatch(m.id)) });
+      return items;
+    }
     if (menu.kind === "remind") {
       return [
         ...remindPresets().map((p): MenuItem => ({ label: p.label, icon: "clock", run: () => act(() => void remindAt(m, p.at)) })),
         { label: "Pick a date and time", icon: "calendar", sep: true, run: () => { customOpen = true; } },
         { label: "Read later", icon: "bookmark", run: () => act(() => void readLater(m)) },
+        ...(m.isMine ? [{ label: "If nobody replies", icon: "reply" as const, sep: true, sub: true, run: () => { if (menu) menu = { ...menu, kind: "noreply" }; } }] : []),
       ];
     }
     const out: MenuItem[] = [
@@ -395,7 +403,7 @@
 </div>
 
 {#if menu}
-  <Menu items={menuItems} x={menu.x} y={menu.y} align="right" width={menu.kind === "remind" ? 224 : 168} label={menu.kind === "remind" ? "Remind me" : "More actions"} onclose={closeMenu} focusKey={customOpen} rows={customOpen ? 3 : menuItems.length} panel={customOpen ? customPanel : undefined} />
+  <Menu items={menuItems} x={menu.x} y={menu.y} align="right" width={menu.kind === "more" ? 168 : 224} label={menu.kind === "remind" ? "Remind me" : menu.kind === "noreply" ? "Remind me if nobody replies" : "More actions"} onclose={closeMenu} focusKey={customOpen ? "custom" : menu.kind} rows={customOpen ? 3 : menuItems.length} panel={customOpen ? customPanel : undefined} />
 {/if}
 
 {#snippet customPanel()}
