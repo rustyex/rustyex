@@ -6,6 +6,7 @@
   import { railViews } from "./views";
   import { onMount } from "svelte";
   import { showConnDot } from "./connDot";
+  import { isMac } from "./platform";
 
   const builtIn: { view: View; label: string; icon: IconName }[] = [
     { view: "messaging", label: "Messaging", icon: "chat" },
@@ -30,7 +31,7 @@
   const badgeFor = (v: View) => (v === "messaging" ? unread : v === "mentions" ? mentions : v === "threads" ? threadUnread : (railViews().find((d) => d.id === v)?.badge?.() ?? 0));
 </script>
 
-<nav class="rail" aria-label="Main" data-tauri-drag-region>
+<nav class="rail" class:native-frame={!isMac} aria-label="Main" data-tauri-drag-region>
   <div class="me">
     <AvailabilityMenu
       extra={[
@@ -66,6 +67,8 @@
 <style>
   /* The rail sits on the shared surface of App.svelte. The top part clears the window buttons and drags the window. */
   .rail { flex: none; width: var(--rail-w); display: flex; flex-direction: column; align-items: center; gap: var(--s4); padding: calc(var(--titlebar-h) + var(--s1)) 0 var(--s3); height: 100%; }
+  /* Linux and Windows draw a native title bar, so no window buttons sit on the rail. */
+  .rail.native-frame { padding-top: var(--s3); }
   .me :global(.me-btn) { display: grid; border-radius: 50%; padding: 0; }
   .me :global(.me-btn:hover) { filter: brightness(1.08); }
   .items { display: flex; flex-direction: column; gap: var(--s1); flex: 1; width: 100%; padding: 0 4px; }

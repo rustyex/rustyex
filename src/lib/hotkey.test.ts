@@ -56,3 +56,17 @@ describe("hotkeySymbols", () => {
     expect(hotkeySymbols(undefined)).toBe("");
   });
 });
+
+describe("hotkey text off macOS", () => {
+  it("shows Ctrl for CommandOrControl", () => {
+    expect(hotkeySymbols("CommandOrControl+Shift+Space", "linux")).toBe("Ctrl+Shift+Space");
+    expect(hotkeySymbols("Command+Alt+K", "windows")).toBe("Super+Alt+K");
+    expect(hotkeyLabel("CommandOrControl+Shift+Space", "linux")).toBe("Ctrl+Shift+Space");
+    expect(hotkeyLabel("", "linux")).toBe("Off");
+    expect(hotkeySymbols("CommandOrControl+Shift+Space", "macos")).toBe("⇧⌘Space");
+  });
+  it("records the Meta key as Super", () => {
+    expect(acceleratorFromEvent(ev("KeyK", { metaKey: true }), "linux")).toBe("Super+K");
+    expect(acceleratorFromEvent(ev("KeyK", { ctrlKey: true, shiftKey: true }), "linux")).toBe("Control+Shift+K");
+  });
+});

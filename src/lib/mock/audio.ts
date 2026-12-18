@@ -1,5 +1,6 @@
 // Mock of the audio commands for demo mode. Same shape as ../api/audio.ts.
 import type { AudioApi } from "../api/audio";
+import { isMac } from "../platform";
 
 let input = 1;
 let output = 11;
@@ -17,6 +18,7 @@ export const audioMock: AudioApi = {
   listAudioDevices: async () => ({
     inputs: inputs.map((d) => ({ ...d, isDefault: d.id === input })),
     outputs: outputs.map((d) => ({ ...d, isDefault: d.id === output })),
+    canSwitch: isMac,
   }),
   setDefaultAudioDevice: async (id, isInput) => { if (isInput) input = id; else output = id; },
 };

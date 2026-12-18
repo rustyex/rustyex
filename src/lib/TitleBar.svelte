@@ -7,6 +7,7 @@
   import { canBack, canForward } from "./navHistory";
   import { nav, goBack, goForward } from "./state/navigation.svelte";
   import Icon from "./Icon.svelte";
+  import { keys } from "./platform";
 
   const hotkeyKeys = $derived(hotkeySymbols(app.settings.globalHotkey ?? DEFAULT_HOTKEY));
 
@@ -39,10 +40,10 @@
 
 <header class="bar" data-tauri-drag-region>
   <div class="left" data-tauri-drag-region>
-    <button class="icon" onclick={goBack} disabled={!canBack(nav)} title="Back (Cmd+[)" aria-label="Back">
+    <button class="icon" onclick={goBack} disabled={!canBack(nav)} title={"Back (" + keys("Mod+[") + ")"} aria-label="Back">
       <span class="flip"><Icon name="chevron" size={16} /></span>
     </button>
-    <button class="icon" onclick={goForward} disabled={!canForward(nav)} title="Forward (Cmd+])" aria-label="Forward">
+    <button class="icon" onclick={goForward} disabled={!canForward(nav)} title={"Forward (" + keys("Mod+]") + ")"} aria-label="Forward">
       <Icon name="chevron" size={16} />
     </button>
   </div>

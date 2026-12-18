@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clipFileName, demoToneWav, extForMime, formatClipTime, levelFromBytes, peaksFromSamples, pickMimeType, reducePeaks } from "./clip";
+import { clipFileName, demoToneWav, extForMime, formatClipTime, isPermissionError, levelFromBytes, peaksFromSamples, pickMimeType, pickRecorder, reducePeaks } from "./clip";
 
 describe("pickMimeType", () => {
   it("prefers mp4 over webm", () => {
@@ -58,5 +58,21 @@ describe("demoToneWav", () => {
     expect(text(0, 4)).toBe("RIFF");
     expect(text(8, 4)).toBe("WAVE");
     expect(wav.length).toBe(44 + 8000 * 2);
+  });
+});
+
+describe("pickRecorder", () => {
+  it("uses the demo outside the app", () => {
+    expect(pickRecorder({ tauri: false, os: "linux", webAudio: false })).toBe("demo");
+  });
+  it("prefers the webview and falls back to Rust on Linux only", () => {
+    expect(pickRecorder({ tauri: true, os: "linux", webAudio: true })).toBe("web");
+    expect(pickRecorder({ tauri: true, os: "linux", webAudio: false })).toBe("native");
+    expect(pickRecorder({ tauri: true, os: "macos", webAudio: false })).toBe("web");
+  });
+  it("keeps a denied permission", () => {
+    expect(isPermissionError({ name: "NotAllowedError" })).toBe(true);
+    expect(isPermissionError({ name: "NotSupportedError" })).toBe(false);
+    expect(isPermissionError(null)).toBe(false);
   });
 });

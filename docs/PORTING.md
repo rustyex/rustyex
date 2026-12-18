@@ -9,18 +9,25 @@ rustyex is built and tested on macOS. This file lists every macOS-only part, the
 - No Linux or Windows build has run yet. The first real build happens in CI.
 - Every macOS-only feature returns a clear error or does nothing on the other systems. No feature has a working replacement yet unless the table says so.
 
+## State after phase 2
+
+- Linux has working code for notifications with a Reply button, the audio device list, a microphone fallback for voice clips and the native window frame.
+- Shortcuts use Ctrl on Linux and Windows and Cmd on macOS. Hints, the palette, the shortcut sheet and the hotkey hint follow the platform.
+- tauri.linux.conf.json sets the bundle targets deb and AppImage.
+- The section Linux build in Docker has the result of the first Linux build.
+
 ## Inventory
 
 | Part | macOS today | Code | Linux plan | Windows plan | State |
 |---|---|---|---|---|---|
-| Secret store | Keychain through keyring with apple-native | crates/rustyex-core/src/auth.rs | Secret Service through keyring with async-secret-service, async-io and crypto-rust | Credential Manager through keyring with windows-native | Done in Cargo.toml. Untested on a real system |
-| Notifications | Tauri notification plugin, plus UNUserNotificationCenter for the inline reply | src-tauri/src/notify.rs, src-tauri/src/reply.rs | Tauri notification plugin. No inline reply | Tauri notification plugin. Inline reply needs toast actions later | Plugin path works on all systems. Reply is macOS only |
+| Secret store | Keychain through keyring with apple-native | crates/rustyex-core/src/auth.rs | Secret Service through keyring with async-secret-service, async-io and crypto-rust | Credential Manager through keyring with windows-native | Done in Cargo.toml. A failed Secret Service gets a hint on Linux. Untested on a real system |
+| Notifications | Tauri notification plugin, plus UNUserNotificationCenter for the inline reply | src-tauri/src/notify.rs, src-tauri/src/reply.rs | Tauri notification plugin with a Reply button. A click and Reply open the message. No text field | Same code as Linux through toast actions. Untested | Linux done in phase 2. Untested on a real desktop |
 | Calendar | EventKit through objc2-event-kit | src-tauri/src/calendar.rs | Not available. Returns Unsupported | Not available. Returns Unsupported | Stub in place |
-| Audio device switch | CoreAudio default devices | src-tauri/src/audio.rs | Not available. PipeWire or PulseAudio later | Not available. IMMDevice later | Stub returns an error |
-| Microphone capture | getUserMedia in the webview | src/lib/voice, src/lib/calls | WebKitGTK needs media stream support and GStreamer. cpal in Rust is the fallback | WebView2 supports getUserMedia | Unverified |
+| Audio device switch | CoreAudio default devices | src-tauri/src/audio.rs | cpal lists the ALSA devices. No switching. The settings show the list read only | Not available. IMMDevice later | Linux lists devices. Switching is an open problem |
+| Microphone capture | getUserMedia in the webview | src/lib/voice, src/lib/calls, src-tauri/src/mic.rs | Voice clips use getUserMedia when WebKitGTK has it. Otherwise cpal records in Rust. Calls still need WebKitGTK media support | WebView2 supports getUserMedia | Voice clip fallback done. Calls unverified |
 | Local language model | llama.cpp with Metal | crates/rustyex-llm | llama.cpp on the CPU. Vulkan as an opt-in feature later | llama.cpp on the CPU. Vulkan or CUDA as opt-in later | CPU build configured in Cargo.toml |
 | Transcription | transcribe-rs with ONNX Runtime | crates/rustyex-transcribe | ort downloads its Linux binary | ort downloads its Windows binary | Compiles. The macOS heap release call is gated |
-| Window decoration | titleBarStyle Overlay, hiddenTitle, trafficLightPosition, transparent window | src-tauri/tauri.conf.json, src/lib/Sidebar.svelte | Native title bar for now. A custom title bar with decorations off later | Same as Linux | Open problem |
+| Window decoration | titleBarStyle Overlay, hiddenTitle, trafficLightPosition, transparent window | src-tauri/tauri.conf.json, src-tauri/tauri.linux.conf.json, src/lib/Sidebar.svelte | Native title bar from tauri.linux.conf.json. Not transparent. The sidebar has no traffic light inset | Native title bar. No traffic light inset. transparent stays on | Linux done in phase 2 |
 | Window material | Liquid Glass and the sidebar material | src-tauri/src/window.rs | No material. The page paints an opaque background | Mica or Acrylic through Tauri effects later | The setting has no effect off macOS |
 | macOS private API | Tauri feature macos-private-api and macOSPrivateApi | src-tauri/Cargo.toml, tauri.conf.json | No effect | No effect | Kept as it is |
 | Dock reopen | RunEvent::Reopen | src-tauri/src/window.rs | Tray click shows the window | Tray click shows the window | Gated |
@@ -34,7 +41,7 @@ rustyex is built and tested on macOS. This file lists every macOS-only part, the
 | Data folder move | Moves dev.rustex.app folders | crates/rustyex-core/src/migrate.rs | Nothing to move | Nothing to move | Gated |
 | Launch at login | Tauri autostart plugin | src-tauri/src/lib.rs | XDG autostart entry | Registry run key | Plugin covers all systems. Untested |
 | Global shortcut | Tauri global shortcut plugin | src-tauri/src/lib.rs | Works on X11. Wayland does not allow global shortcuts | Works | Open problem on Wayland |
-| UI text and keys | Cmd shortcuts and "on this Mac" strings | src | Ctrl and neutral strings | Ctrl and neutral strings | Open problem |
+| UI text and keys | Cmd shortcuts and "on this Mac" strings | src/lib/platform.ts, src/lib/keymap.ts, src/lib/hotkey.ts | Ctrl shortcuts and Ctrl hints. Super chords never fire app shortcuts | Same as Linux | Keys done in phase 2. About 20 strings still say "this Mac" |
 
 ## Decisions
 
@@ -45,6 +52,16 @@ rustyex is built and tested on macOS. This file lists every macOS-only part, the
 - llama-cpp-2 has the metal feature on macOS only. Other systems build the CPU backend.
 - The Tauri feature macos-private-api stays on for all targets. It has no effect off macOS, and tauri-build compares the feature list with tauri.conf.json.
 - Pure helpers that only macOS code calls carry cfg_attr not(macos) allow(dead_code). This keeps clippy -D warnings clean on all targets without moving code.
+- Phase 2 code uses one trait per area with one type per platform. audio.rs has AudioBackend, mic.rs has Microphone and reply.rs has ReplyNotifier. A type alias Platform picks the implementation.
+- Notifications off macOS use the actions of tauri-plugin-notification 2.8. The plugin reports a click as the action tap and a button by its id. The notification carries its target in the extra data. Freedesktop servers have no text field, so Reply opens the message. KDE has an inline reply extension, but the plugin does not expose it.
+- cpal builds with its default features. On Linux that is ALSA only. PipeWire and PulseAudio show up through their ALSA plugins as default, pipewire or pulse. Raw hardware names such as hw: and plughw: are hidden, because the sound server holds the hardware.
+- The cpal stream lives on its own thread. The callback writes mono samples into a buffer and the level into an atomic. mic_stop joins the thread and returns a 16-bit mono WAV at about 16 kHz as raw IPC bytes.
+- Voice clips use the webview recorder first. Linux falls back to cpal when getUserMedia or MediaRecorder is missing, or when the webview fails with an error other than a denied permission.
+- tauri.linux.conf.json repeats the full window entry, because JSON merge patch replaces the windows array. A change to the window in tauri.conf.json must go into both files.
+- The bundle targets deb and appimage are in tauri.linux.conf.json. tauri.conf.json keeps the target all, so the macOS bundle does not change. tauri.conf.json has the Linux bundle options. The deb recommends gnome-keyring and the GStreamer plugins. The AppImage bundles the GStreamer media framework.
+- The nav rail and the sidebar header leave room for the window buttons on macOS only.
+- The frontend reads the platform from the user agent in src/lib/platform.ts. This needs no plugin and works in the browser demo. The query flag ?platform=linux or ?platform=windows shows the other layout in the demo.
+- On macOS the main modifier stays Cmd or Ctrl as before. On Linux and Windows it is Ctrl only. A chord with the Super key never runs an app shortcut there.
 
 ## Cross check
 
@@ -66,13 +83,30 @@ Both targets passed cargo clippy --workspace --all-targets -- -D warnings this w
 
 - llama.cpp on Linux and Windows is untested. CI must show that cmake and bindgen work. Windows may need LIBCLANG_PATH.
 - The secret store is untested on a real Linux desktop. Secret Service needs a running keyring daemon such as GNOME Keyring or KWallet. Headless CI has none, so tests must not touch the real store. Release builds call keyring from synchronous Tauri commands. A locked keyring prompt can block that thread.
-- The window has the native title bar and the custom top bar on Linux and Windows. The sidebar leaves room for traffic lights only on macOS. A later phase sets decorations off on these systems and draws window buttons, or keeps the native bar and hides the drag region.
-- transparent is true in tauri.conf.json. WebKitGTK without a compositor can draw a black window. A tauri.linux.conf.json can turn it off. Tauri merges the platform file with JSON merge patch, which replaces the whole windows array, so the file must repeat the full window entry.
+- Linux and Windows show the native title bar above the custom top bar. Windows still has transparent on. A tauri.windows.conf.json can turn it off in phase 3.
 - The webview on Linux is WebKitGTK. Camera, microphone and WebRTC for calls depend on its version and on GStreamer plugins. The Webex JS SDK is not tested there.
 - The tray title and the dock badge behave differently per system. Unread counts need another place on Windows.
-- Inline reply from a notification exists only on macOS.
+- Inline reply with a text field exists only on macOS. Linux has a Reply button that opens the message. GNOME shows the button only when the notification is expanded.
+- On Wayland the window may not come to the front after a notification click, because the app has no activation token.
+- Audio device switching on Linux needs PipeWire or PulseAudio. The settings show the devices read only.
+- About 20 UI strings say "this Mac", for example in Login, the pins tab, the rewrite button and the local model texts. They need a neutral word off macOS.
+- The cpal recorder covers voice clips only. Calls need getUserMedia in WebKitGTK. It always records the default input device and accepts the sample formats f32, i16, i32 and u16.
+- AppImage builds can need NO_STRIP=true on new distributions and APPIMAGE_EXTRACT_AND_RUN=1 without FUSE. Neither has run yet.
 - Export, Quick Look and Copy file return errors. Export should move to tauri-plugin-dialog on all systems.
-- No installer or signing exists for Linux or Windows. CI builds with --no-bundle only.
+- No signing exists for Linux or Windows. CI builds with --no-bundle only. The deb and AppImage targets are configured but not built yet.
+
+## Linux build in Docker
+
+Phase 2 built the workspace inside the image rust:latest on Docker Desktop on a Mac. The container is linux/arm64, so this is aarch64-unknown-linux-gnu. It installed the apt packages from the CI file plus libclang-dev.
+
+1. cargo clippy --workspace --locked -- -D warnings passed.
+2. cargo test --workspace --locked passed. This build linked WebKitGTK, ALSA through cpal and llama.cpp on the CPU.
+
+No window opened. Notifications, the Secret Service, the microphone and the bundles did not run.
+
+A bind mount from the external exFAT SSD kept every container in the state Created. The source copy and the target dir must be on an APFS disk. On exFAT, macOS also writes AppleDouble files that start with ._, and tauri-build fails to read them as permissions. The target dir and CARGO_HOME lived in Docker volumes. They and the image were removed afterwards. Docker Desktop keeps the freed space in its disk image until it reclaims it.
+
+The cross check from the section above also passed for x86_64-unknown-linux-gnu in debug and release and for x86_64-pc-windows-msvc. The fake archiver must accept the MSVC form -out:path.
 
 ## CI
 

@@ -6,6 +6,7 @@ mod commands;
 mod diag;
 mod linkpreview;
 mod mcp;
+mod mic;
 mod notify;
 mod reply;
 mod shell;
@@ -81,6 +82,10 @@ pub fn run() {
             diag::ui_log,
             audio::list_audio_devices,
             audio::set_default_audio_device,
+            mic::mic_start,
+            mic::mic_level,
+            mic::mic_stop,
+            mic::mic_cancel,
             diag::system_clock,
             diag::selftest_requested,
             // begin session

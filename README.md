@@ -63,7 +63,7 @@ All screenshots show demo mode with fake data.
 - Notification levels per space, a dock badge and Do not disturb.
 - Quiet hours. Pick days and a time range in Settings, Notifications. They mute notifications, reminders and the ring tone like Do not disturb, and a moon shows on your avatar. The schedule stays on your Mac.
 - A menu bar item with the unread count and the next meeting. Its menu has Open, Join, New message, a Quiet hours switch and Quit.
-- A global shortcut that brings rustyex to the front and opens the command palette. The default is Cmd+Shift+Space. Change it in Settings, General.
+- A global shortcut that brings rustyex to the front and opens the command palette. The default is Cmd+Shift+Space on macOS and Ctrl+Shift+Space on Linux and Windows. Change it in Settings, General.
 - Presence of your contacts and your own availability with a duration.
 - A line under the message list that shows who types. rustyex receives typing events and never sends them.
 - Name suggestion in direct spaces. After Hi, Hello or Hallo, Tab adds the first name of the other person.
@@ -80,7 +80,7 @@ All screenshots show demo mode with fake data.
 - Keep running after the window closes. The close button hides the window and rustyex stays in the menu bar. A click on the dock icon shows it again. Cmd+Q and Quit in the menu bar end the app. The setting is on by default and you can turn it off in Settings, General.
 - Repair local data. Settings, Advanced rebuilds the search index, counts unread again from the cache, compares the read state with Webex and shows the result of each step. A second action clears the message cache after a confirmation.
 - Sort options for the room list. A button next to New offers recent activity, unread first, name and manual order. In manual order you drag a space to a new place inside its group, or press Alt+Shift+Up or Down. rustyex remembers the choice.
-- A command palette and keyboard shortcuts.
+- A command palette and keyboard shortcuts. They use Cmd on macOS and Ctrl on Linux and Windows.
 - A split view to read two spaces side by side. Open it from the space menu, the command palette or Cmd+Backslash. Each pane has its own header, messages and composer. You can drag the divider, and the app remembers the split.
 - Undo send. A new text message waits a few seconds in the outbox. You can change the delay or turn it off in Settings.
 - Copy link in the message menu, jump to a date, and export of a space to Markdown or JSON from the space menu.
@@ -190,7 +190,7 @@ Run `pnpm dev` and open http://localhost:1420/?demo in a browser. The app then u
 ## FAQ
 
 **Does it work on Windows or Linux?**
-The app is built and tested on macOS only. The Rust code type checks for Linux and Windows in a cross check from a Mac. The CI workflow for both systems exists and has not run yet. No one has run the app on those systems. Calendar, inline reply, audio device switching, Quick Look and export are macOS only for now. See [docs/PORTING.md](docs/PORTING.md).
+The app is built and tested on macOS. Linux has native code for notifications with a Reply button, the audio device list, voice clips and the window frame, and bundle targets for deb and AppImage. cargo clippy and cargo test pass in a Linux container, see [docs/PORTING.md](docs/PORTING.md). No one has run the app on a Linux desktop or on Windows yet. Calendar, inline reply with a text field, audio device switching, Quick Look and export are macOS only for now.
 
 **Why do I need my own integration?**
 Webex requires a client secret for the login. A shared secret in an open source app would be public.

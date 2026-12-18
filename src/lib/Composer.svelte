@@ -14,6 +14,7 @@
   import { sendHeld } from "./state/outbox.svelte";
   import { shouldHold, undoDelay } from "./state/undoSend";
   import { suggestName } from "./nameSuggest";
+  import { keys, modDown } from "./platform";
   import VoiceRecorder from "./voice/VoiceRecorder.svelte";
   import Waveform from "./voice/Waveform.svelte";
   import { formatClipTime } from "./voice/clip";
@@ -378,7 +379,7 @@
   }
 
   function keydown(e: KeyboardEvent) {
-    const mod = e.metaKey || e.ctrlKey;
+    const mod = modDown(e);
     if (mentionStart >= 0 && candidates.length > 0) {
       if (e.key === "ArrowDown") { mentionIndex = (mentionIndex + 1) % candidates.length; e.preventDefault(); return; }
       if (e.key === "ArrowUp") { mentionIndex = (mentionIndex - 1 + candidates.length) % candidates.length; e.preventDefault(); return; }
@@ -496,11 +497,11 @@
     {#if nameRest}<div class="namehint muted" role="status">Press <kbd>Tab</kbd> to add {text.slice(text.lastIndexOf(" ") + 1) + nameRest}</div>{/if}
 
     <div class="toolbar" role="toolbar" aria-label="Formatting">
-      <button type="button" class="icon-btn sm" onclick={() => wrap("**", "**", "bold")} aria-label="Bold" title="Bold (Cmd+B)"><Icon name="bold" size={15} /></button>
-      <button type="button" class="icon-btn sm" onclick={() => wrap("*", "*", "italic")} aria-label="Italic" title="Italic (Cmd+I)"><Icon name="italic" size={15} /></button>
+      <button type="button" class="icon-btn sm" onclick={() => wrap("**", "**", "bold")} aria-label="Bold" title={"Bold (" + keys("Mod+B") + ")"}><Icon name="bold" size={15} /></button>
+      <button type="button" class="icon-btn sm" onclick={() => wrap("*", "*", "italic")} aria-label="Italic" title={"Italic (" + keys("Mod+I") + ")"}><Icon name="italic" size={15} /></button>
       <button type="button" class="icon-btn sm" onclick={code} aria-label="Code" title="Code"><Icon name="code" size={15} /></button>
-      <button type="button" class="icon-btn sm" onclick={codeBlock} aria-label="Code block" title="Code block (Cmd+Shift+C)"><Icon name="code-block" size={15} /></button>
-      <button type="button" class="icon-btn sm" onclick={link} aria-label="Link" title="Link (Cmd+K on a selection)"><Icon name="link" size={15} /></button>
+      <button type="button" class="icon-btn sm" onclick={codeBlock} aria-label="Code block" title={"Code block (" + keys("Mod+Shift+C") + ")"}><Icon name="code-block" size={15} /></button>
+      <button type="button" class="icon-btn sm" onclick={link} aria-label="Link" title={"Link (" + keys("Mod+K") + " on a selection)"}><Icon name="link" size={15} /></button>
       <button type="button" class="icon-btn sm" onclick={quote} aria-label="Quote" title="Quote"><Icon name="quote" size={15} /></button>
       <button type="button" class="icon-btn sm" onclick={bullets} aria-label="Bulleted list" title="Bulleted list"><Icon name="list" size={15} /></button>
       <span class="sep"></span>
@@ -511,7 +512,7 @@
       <button type="button" class="icon-btn sm" disabled={text.trim() === "" || rw?.status === "running"} onclick={() => (rewriteOpen = !rewriteOpen)} aria-label="Rewrite" title="Rewrite the draft on this Mac" aria-haspopup="menu" aria-expanded={rewriteOpen}><Icon name="sparkles" size={15} /></button>
       <span class="grow"></span>
       <span class="hint muted">
-        {#if app.settings.sendOnEnter}<kbd>Enter</kbd> sends{:else}<kbd>Cmd+Enter</kbd> sends{/if}
+        {#if app.settings.sendOnEnter}<kbd>Enter</kbd> sends{:else}<kbd>{keys("Mod+Enter")}</kbd> sends{/if}
       </span>
       <span class="sendgroup">
         <button class="btn primary send" type="submit" disabled={!canSend} aria-label={parentId ? "Reply" : "Send"}><Icon name="send" size={14} /></button>

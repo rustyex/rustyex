@@ -2,6 +2,7 @@
   import { api } from "./api";
   import { app, notify, updateSettings } from "./state.svelte";
   import { errText } from "./util";
+  import { isMac } from "./platform";
 
   // The system is the truth for launch at login. The switch reads it when the dialog opens.
   let autostart = $state(false);
@@ -21,14 +22,22 @@
   <input type="checkbox" checked={autostart} disabled={busy} onchange={(e) => setAutostart(e.currentTarget.checked)} />
   <span>
     Open rustyex at login
+    {#if isMac}
     <small class="muted">Starts rustyex when you log in to this Mac. You can also remove it in System Settings, General, Login Items.</small>
+    {:else}
+    <small class="muted">Starts rustyex when you log in to this computer.</small>
+    {/if}
   </span>
 </label>
 <label class="check">
   <input type="checkbox" checked={app.settings.keepRunning !== false} onchange={(e) => updateSettings({ keepRunning: e.currentTarget.checked })} />
   <span>
     Keep running after the window closes
+    {#if isMac}
     <small class="muted">The window hides and rustyex keeps running in the menu bar, so notifications still arrive. A click on the dock icon shows the window. Cmd+Q and Quit in the menu bar end the app.</small>
+    {:else}
+    <small class="muted">The window hides and rustyex keeps running in the tray, so notifications still arrive. Open rustyex in the tray menu shows the window. Quit rustyex in the tray menu ends the app.</small>
+    {/if}
   </span>
 </label>
 

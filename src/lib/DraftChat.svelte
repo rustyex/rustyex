@@ -3,6 +3,7 @@
   import Avatar from "./Avatar.svelte";
   import PersonLink from "./PersonLink.svelte";
   import Icon from "./Icon.svelte";
+  import { keys, modDown } from "./platform";
 
   // An empty chat with a person who has no direct room yet. Webex creates the room with the first message.
   let { person }: { person: DraftDirect } = $props();
@@ -35,7 +36,7 @@
 
   function onkey(e: KeyboardEvent) {
     if (e.key !== "Enter" || e.isComposing) return;
-    const mod = e.metaKey || e.ctrlKey;
+    const mod = modDown(e);
     if (app.settings.sendOnEnter ? !e.shiftKey && !mod : mod) {
       e.preventDefault();
       void send();
@@ -69,7 +70,7 @@
         disabled={busy}
       ></textarea>
       <div class="bar">
-        <span class="hint muted">{app.settings.sendOnEnter ? "Enter sends" : "Cmd+Enter sends"}</span>
+        <span class="hint muted">{app.settings.sendOnEnter ? "Enter sends" : keys("Mod+Enter") + " sends"}</span>
         <button class="send" onclick={send} disabled={!text.trim() || busy} aria-label="Send" title="Send"><Icon name="send" size={16} /></button>
       </div>
     </div>

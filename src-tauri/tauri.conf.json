@@ -45,6 +45,15 @@
       "minimumSystemVersion": "13.0",
       "entitlements": "Entitlements.plist",
       "hardenedRuntime": true
+    },
+    "linux": {
+      "deb": {
+        "section": "net",
+        "recommends": ["gnome-keyring", "gstreamer1.0-plugins-good", "gstreamer1.0-pipewire"]
+      },
+      "appimage": {
+        "bundleMediaFramework": true
+      }
     }
   }
 }

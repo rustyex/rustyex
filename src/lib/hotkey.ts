@@ -1,4 +1,5 @@
 // The global shortcut. These helpers turn a key event into a Tauri accelerator and back into text.
+import { OS, type Os } from "./platform";
 
 export interface KeyEventLike {
   key: string;
@@ -33,13 +34,14 @@ export function keyName(code: string): string | null {
 }
 
 /** Builds an accelerator such as "Command+Shift+Space". Returns null while the chord is incomplete.
- *  A global shortcut needs Command, Control or Alt, so that normal typing stays free. */
-export function acceleratorFromEvent(e: KeyEventLike): string | null {
+ *  A global shortcut needs Command, Control or Alt, so that normal typing stays free.
+ *  Off macOS the Meta key is the Super or Windows key. */
+export function acceleratorFromEvent(e: KeyEventLike, os: Os = OS): string | null {
   const key = keyName(e.code);
   if (!key) return null;
   if (!(e.metaKey || e.ctrlKey || e.altKey)) return null;
   const parts: string[] = [];
-  if (e.metaKey) parts.push("Command");
+  if (e.metaKey) parts.push(os === "macos" ? "Command" : "Super");
   if (e.ctrlKey) parts.push("Control");
   if (e.altKey) parts.push("Alt");
   if (e.shiftKey) parts.push("Shift");
@@ -52,24 +54,48 @@ const SYMBOLS: Record<string, string> = {
   Up: "↑", Down: "↓", Left: "←", Right: "→",
 };
 
-/** Mac key symbols, for example "⇧⌘Space". Modifiers come in the macOS order Ctrl, Alt, Shift, Cmd. An empty accelerator gives "". */
-export function hotkeySymbols(accelerator: string | null | undefined): string {
-  if (!accelerator?.trim()) return "";
-  const mods = { ctrl: false, alt: false, shift: false, cmd: false };
+type Mods = { ctrl: boolean; alt: boolean; shift: boolean; cmd: boolean; superKey: boolean };
+
+/** Splits an accelerator into modifiers and key. CommandOrControl is Cmd on macOS and Ctrl elsewhere. */
+function parse(accelerator: string, os: Os): { mods: Mods; key: string } {
+  const mods: Mods = { ctrl: false, alt: false, shift: false, cmd: false, superKey: false };
   let key = "";
   for (const p of accelerator.split("+")) {
-    if (p === "Command" || p === "CommandOrControl" || p === "CmdOrCtrl" || p === "Cmd" || p === "Super") mods.cmd = true;
+    if (p === "CommandOrControl" || p === "CmdOrCtrl") { if (os === "macos") mods.cmd = true; else mods.ctrl = true; }
+    else if (p === "Command" || p === "Cmd" || p === "Super" || p === "Meta") { if (os === "macos") mods.cmd = true; else mods.superKey = true; }
     else if (p === "Control" || p === "Ctrl") mods.ctrl = true;
     else if (p === "Alt" || p === "Option") mods.alt = true;
     else if (p === "Shift") mods.shift = true;
-    else key = SYMBOLS[p] ?? p;
+    else key = p;
   }
-  return (mods.ctrl ? "⌃" : "") + (mods.alt ? "⌥" : "") + (mods.shift ? "⇧" : "") + (mods.cmd ? "⌘" : "") + key;
+  return { mods, key };
 }
 
-/** Text for the settings, for example "Cmd+Shift+Space". An empty accelerator reads "Off". */
-export function hotkeyLabel(accelerator: string | null | undefined): string {
+/** Text in the order Ctrl, Super, Alt, Shift, key, for example "Ctrl+Shift+Space". */
+function plainText(mods: Mods, key: string): string {
+  const parts: string[] = [];
+  if (mods.ctrl) parts.push("Ctrl");
+  if (mods.superKey) parts.push("Super");
+  if (mods.cmd) parts.push("Cmd");
+  if (mods.alt) parts.push("Alt");
+  if (mods.shift) parts.push("Shift");
+  parts.push(key);
+  return parts.join("+");
+}
+
+/** Key symbols for a hint. macOS gets the Mac symbols, for example "⇧⌘Space", in the order Ctrl, Alt, Shift, Cmd.
+ *  Linux and Windows get text such as "Ctrl+Shift+Space". An empty accelerator gives "". */
+export function hotkeySymbols(accelerator: string | null | undefined, os: Os = OS): string {
+  if (!accelerator?.trim()) return "";
+  const { mods, key } = parse(accelerator, os);
+  if (os !== "macos") return plainText(mods, key);
+  return (mods.ctrl ? "⌃" : "") + (mods.alt ? "⌥" : "") + (mods.shift ? "⇧" : "") + (mods.cmd ? "⌘" : "") + (SYMBOLS[key] ?? key);
+}
+
+/** Text for the settings, for example "Cmd+Shift+Space" on macOS and "Ctrl+Shift+Space" elsewhere. An empty accelerator reads "Off". */
+export function hotkeyLabel(accelerator: string | null | undefined, os: Os = OS): string {
   if (!accelerator?.trim()) return "Off";
+  if (os !== "macos") { const { mods, key } = parse(accelerator, os); return plainText(mods, key); }
   return accelerator
     .split("+")
     .map((p) => (p === "Command" || p === "CommandOrControl" || p === "CmdOrCtrl" || p === "Super" ? "Cmd" : p === "Control" ? "Ctrl" : p === "Alt" || p === "Option" ? "Alt" : p))

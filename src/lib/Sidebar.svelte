@@ -4,12 +4,12 @@
   import { moveRoom, setRoomSort, stepRoom } from "./state/roomOrder.svelte";
   import { openPersonMenu, refFromRoom } from "./personActions";
   import type { RoomView } from "./types";
+  import { isMac } from "./platform";
   import Icon from "./Icon.svelte";
   import Avatar from "./Avatar.svelte";
   import TeamIcon from "./TeamIcon.svelte";
   import { displayTitle, isGeneralSpace } from "./state/spaceTitle";
   import { roomAvatar, teamAvatar } from "./state/avatars.svelte";
-  import { isTauri } from "./api";
   import PersonLink from "./PersonLink.svelte";
   import Dropdown from "./Dropdown.svelte";
   import { slidePill } from "./pill";
@@ -174,7 +174,8 @@
     return !r.isDirect && r.lastAuthor ? r.lastAuthor.split(" ")[0] + ": " + text : text;
   }
   // The macOS window buttons cover the left of this row. The first control starts to their right.
-  const trafficInset = !isTauri || /Mac/.test(navigator.userAgent);
+  // Linux and Windows have a native title bar, so the row needs no room.
+  const trafficInset = isMac;
 </script>
 
 <aside class="side" aria-label="Rooms">

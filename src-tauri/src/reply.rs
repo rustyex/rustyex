@@ -8,8 +8,11 @@
 //! The target is part of the notification identifier. The pure functions at the top run on every platform.
 //! The native part runs on macOS only and only inside an app bundle. A plain `cargo run` has no bundle,
 //! so `show` returns false and the caller falls back to the plugin.
+//!
+//! On Linux and Windows the plugin shows the notification with a Reply button and reports clicks.
+//! These systems have no text field in a notification, so Reply opens the message in rustyex.
 
-// Only the macOS bridge calls the pure functions outside the tests.
+// Only the macOS bridge calls some pure functions outside the tests.
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]
 
 use std::sync::OnceLock;
@@ -97,6 +100,28 @@ pub(crate) fn classify(action: &str, text: Option<&str>, identifier: &str) -> Op
     (action == "com.apple.UNNotificationDefaultActionIdentifier").then_some(Response::Open { target })
 }
 
+/// The action that the notification plugin reports for a click on the notification itself.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub(crate) const TAP_ACTION: &str = "tap";
+/// The key in the extra data of a plugin notification that holds the identifier.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub(crate) const TARGET_KEY: &str = "rustyexTarget";
+
+/// Maps an action that the notification plugin reports to what rustyex does.
+/// Reply without text opens the message, because the notification had no text field.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub(crate) fn classify_plugin(action: &str, text: Option<&str>, identifier: &str) -> Option<Response> {
+    let target = decode_target(identifier)?;
+    match action {
+        REPLY_ACTION => Some(match text.and_then(clean_reply) {
+            Some(text) => Response::Reply { target, text },
+            None => Response::Open { target },
+        }),
+        TAP_ACTION => Some(Response::Open { target }),
+        _ => None,
+    }
+}
+
 /// Queues the reply in the outbox of the logged in account.
 async fn deliver(app: &AppHandle, target: &Target, text: &str) -> Result<(), String> {
     use tauri::Manager;
@@ -147,8 +172,95 @@ fn handle(response: Response) {
     }
 }
 
+/// The notification functions of one platform.
+trait ReplyNotifier {
+    /// Shows a message notification with a Reply action. Returns false when it cannot.
+    fn show(
+        app: &AppHandle,
+        title: &str,
+        body: &str,
+        identifier: &str,
+        fallback: impl Fn() + Send + Sync + 'static,
+    ) -> bool;
+}
+
+/// Posts the notification with UNUserNotificationCenter. It has a text field for the reply.
+#[cfg(target_os = "macos")]
+struct UserNotifications;
+
+#[cfg(target_os = "macos")]
+impl ReplyNotifier for UserNotifications {
+    fn show(
+        _app: &AppHandle,
+        title: &str,
+        body: &str,
+        identifier: &str,
+        fallback: impl Fn() + Send + Sync + 'static,
+    ) -> bool {
+        mac::show(title, body, identifier, fallback)
+    }
+}
+
+/// Posts the notification with the Tauri plugin. On Linux the plugin talks to the notification
+/// server over D-Bus. Servers that show no buttons still report a click.
+#[cfg(not(target_os = "macos"))]
+struct PluginNotifier;
+
+#[cfg(not(target_os = "macos"))]
+impl ReplyNotifier for PluginNotifier {
+    fn show(
+        app: &AppHandle,
+        title: &str,
+        body: &str,
+        identifier: &str,
+        _fallback: impl Fn() + Send + Sync + 'static,
+    ) -> bool {
+        use tauri_plugin_notification::{Action, ActionType, NotificationExt};
+        static INSTALL: std::sync::Once = std::sync::Once::new();
+        INSTALL.call_once(|| {
+            let n = app.notification();
+            let reply = Action::builder(REPLY_ACTION, "Reply").build();
+            let kind = ActionType::builder(CATEGORY).actions(vec![reply]).build();
+            if let Err(e) = n.register_action_types(vec![kind]) {
+                tracing::warn!("could not register the notification actions: {e}");
+            }
+            let _ = n.on_action(|performed| {
+                let id = performed
+                    .notification()
+                    .and_then(|n| n.extra().get(TARGET_KEY))
+                    .and_then(|v| v.as_str());
+                if let Some(r) =
+                    id.and_then(|id| classify_plugin(performed.action_id(), performed.input_value(), id))
+                {
+                    handle(r);
+                }
+            });
+        });
+        match app
+            .notification()
+            .builder()
+            .title(title)
+            .body(body)
+            .action_type_id(CATEGORY)
+            .extra(TARGET_KEY, identifier)
+            .show()
+        {
+            Ok(()) => true,
+            Err(e) => {
+                tracing::warn!("could not show notification: {e}");
+                false
+            }
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
+type Platform = UserNotifications;
+#[cfg(not(target_os = "macos"))]
+type Platform = PluginNotifier;
+
 /// Shows a message notification with a Reply action. Returns false when the native path is not available.
-/// The caller then uses the plugin. `fallback` runs when the system refuses the notification later.
+/// The caller then uses the plugin without actions. `fallback` runs when the system refuses the notification later.
 pub(crate) fn show(
     app: &AppHandle,
     title: &str,
@@ -157,15 +269,7 @@ pub(crate) fn show(
     fallback: impl Fn() + Send + Sync + 'static,
 ) -> bool {
     let _ = APP.set(app.clone());
-    #[cfg(target_os = "macos")]
-    {
-        mac::show(title, body, &encode_target(target), fallback)
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        let _ = (title, body, target, fallback);
-        false
-    }
+    Platform::show(app, title, body, &encode_target(target), fallback)
 }
 
 #[cfg(target_os = "macos")]
@@ -356,6 +460,21 @@ mod tests {
             classify("com.apple.UNNotificationDefaultActionIdentifier", None, &id),
             Some(Response::Open { target: target(None) })
         );
+    }
+
+    #[test]
+    fn plugin_tap_and_reply_open_the_message() {
+        let id = encode_target(&target(Some("p")));
+        let open = Some(Response::Open { target: target(Some("p")) });
+        assert_eq!(classify_plugin(TAP_ACTION, None, &id), open);
+        assert_eq!(classify_plugin(REPLY_ACTION, None, &id), open);
+        assert_eq!(classify_plugin(REPLY_ACTION, Some("  "), &id), open);
+        assert_eq!(
+            classify_plugin(REPLY_ACTION, Some(" ok "), &id),
+            Some(Response::Reply { target: target(Some("p")), text: "ok".into() })
+        );
+        assert_eq!(classify_plugin("dismiss", None, &id), None);
+        assert_eq!(classify_plugin(TAP_ACTION, None, "other|a|b|"), None);
     }
 
     #[test]

@@ -3,6 +3,7 @@
   import { BINDINGS, chordLabel } from "./keymap";
   import { app } from "./state.svelte";
   import { DEFAULT_HOTKEY, hotkeySymbols } from "./hotkey";
+  import { keys } from "./platform";
 
   const hotkeyKeys = $derived(hotkeySymbols(app.settings.globalHotkey ?? DEFAULT_HOTKEY));
 
@@ -12,7 +13,7 @@
   const groups = ["General", "Navigation", "Messages", "View"] as const;
   const extra: Record<string, { chord: string; label: string }[]> = {
     General: [{ chord: "Esc", label: "Close the top overlay" }],
-    Navigation: [{ chord: "Cmd+[ and Cmd+]", label: "Back and forward through spaces (planned)" }],
+    Navigation: [{ chord: keys("Mod+[ and Mod+]"), label: "Back and forward through spaces (planned)" }],
     Messages: [{ chord: "T", label: "Open the thread of the focused message" }],
   };
 </script>

@@ -7,6 +7,7 @@ import { setPrefs, openDetails, openPersonalRoom } from "./spaces.svelte";
 import { split, toggleSplit } from "./split.svelte";
 import { updateSettings, toggleTheme, toggleDensity, toggleSendOnEnter } from "./settings.svelte";
 import { toggleQuietHours, quietEnabled } from "./quiet.svelte";
+import { keys } from "../platform";
 
 // ---------- overlays ----------
 
@@ -40,7 +41,7 @@ export function actions(): Action[] {
     { id: "threads", title: "Go to Threads", run: () => setView("threads") },
     { id: "meet", title: "Go to Meetings", run: () => setView("meetings") },
     { id: "ment", title: "Go to Mentions", run: () => setView("mentions") },
-    { id: "split", title: split.roomId ? "Close split view" : "Open split view", hint: "Cmd+\\", run: toggleSplit },
+    { id: "split", title: split.roomId ? "Close split view" : "Open split view", hint: keys("Mod+\\"), run: toggleSplit },
     { id: "personal", title: "My personal room", run: openPersonalRoom },
     { id: "create", title: "Create a space", run: () => openDialog("createSpace") },
     { id: "direct", title: "Message a person", run: () => openDialog("direct") },
@@ -50,7 +51,7 @@ export function actions(): Action[] {
     { id: "replies", title: "Toggle thread replies in timeline", hint: app.settings.showThreadReplies ? "On" : "Off", run: () => void updateSettings({ showThreadReplies: !app.settings.showThreadReplies }) },
     { id: "enter", title: "Toggle send on Enter", hint: app.settings.sendOnEnter ? "On" : "Off", run: toggleSendOnEnter },
     { id: "quiet", title: "Toggle quiet hours", hint: quietEnabled() ? "On" : "Off", run: toggleQuietHours },
-    { id: "search", title: "Search messages", hint: "Cmd+Shift+F", run: openSearch },
+    { id: "search", title: "Search messages", hint: keys("Mod+Shift+F"), run: openSearch },
     { id: "logout", title: "Log out", run: () => void logout() },
   ];
   if (room) {

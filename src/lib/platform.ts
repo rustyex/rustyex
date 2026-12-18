@@ -1,0 +1,36 @@
+// The operating system of the app. Shortcuts, key hints and the window chrome depend on it.
+// The query flag ?platform=linux or ?platform=windows shows another layout in the demo.
+
+export type Os = "macos" | "linux" | "windows";
+
+/** Reads the system from a user agent. A query flag wins. Unknown agents count as macOS. */
+export function detectOs(userAgent: string, search = ""): Os {
+  const flag = /[?&]platform=(macos|linux|windows)\b/.exec(search)?.[1];
+  if (flag) return flag as Os;
+  if (/Windows/i.test(userAgent)) return "windows";
+  if (/Linux|X11|CrOS/i.test(userAgent) && !/Android/i.test(userAgent)) return "linux";
+  return "macos";
+}
+
+const nav = (globalThis as { navigator?: { userAgent?: string } }).navigator;
+const loc = (globalThis as { location?: { search?: string } }).location;
+
+/** The system this window runs on. */
+export const OS: Os = detectOs(nav?.userAgent ?? "", loc?.search ?? "");
+export const isMac = OS === "macos";
+
+/** The name of the main modifier, "Cmd" on macOS and "Ctrl" elsewhere. */
+export function modName(os: Os = OS): string {
+  return os === "macos" ? "Cmd" : "Ctrl";
+}
+
+/** True when the main modifier is down. macOS takes Cmd or Ctrl as before. Linux and Windows
+ *  take Ctrl only, because Meta is the Super or Windows key there. */
+export function modDown(e: { metaKey: boolean; ctrlKey: boolean }, os: Os = OS): boolean {
+  return os === "macos" ? e.metaKey || e.ctrlKey : e.ctrlKey && !e.metaKey;
+}
+
+/** Replaces the token Mod in a chord such as "Mod+Shift+F" with Cmd or Ctrl. */
+export function keys(chord: string, os: Os = OS): string {
+  return chord.replace(/\bMod\b/g, modName(os));
+}

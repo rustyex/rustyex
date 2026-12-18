@@ -160,12 +160,35 @@ pub fn clear_token() -> Result<()> {
     store::clear()
 }
 
+/// The hint for a secret store that does not answer. Linux needs a Secret Service daemon.
+const LINUX_STORE_HINT: &str =
+    "Start a Secret Service such as GNOME Keyring or KWallet, or log in with an access token.";
+
+/// Adds the Linux hint to an error of the secret store when the store itself failed.
+#[cfg_attr(debug_assertions, allow(dead_code))]
+fn store_error_text(message: String, store_failed: bool) -> String {
+    if cfg!(all(unix, not(target_os = "macos"))) && store_failed {
+        format!("{message}. {LINUX_STORE_HINT}")
+    } else {
+        message
+    }
+}
+
 #[cfg(not(debug_assertions))]
 mod store {
     use super::*;
 
+    /// Maps a keyring error. A missing or locked store gets a hint on Linux.
+    fn store_error(e: keyring::Error) -> Error {
+        let failed = matches!(
+            e,
+            keyring::Error::PlatformFailure(_) | keyring::Error::NoStorageAccess(_)
+        );
+        Error::Keyring(store_error_text(e.to_string(), failed))
+    }
+
     fn entry(name: &str) -> Result<keyring::Entry> {
-        keyring::Entry::new(KEYRING_SERVICE, name).map_err(|e| Error::Keyring(e.to_string()))
+        keyring::Entry::new(KEYRING_SERVICE, name).map_err(store_error)
     }
 
     pub fn load() -> Result<Option<String>> {
@@ -184,7 +207,7 @@ mod store {
         match entry.get_password() {
             Ok(t) if !t.trim().is_empty() => Ok(Some(t)),
             Ok(_) | Err(keyring::Error::NoEntry) => Ok(None),
-            Err(e) => Err(Error::Keyring(e.to_string())),
+            Err(e) => Err(store_error(e)),
         }
     }
 
@@ -194,8 +217,7 @@ mod store {
         if let Some(v) = read(&entry(name)?)? {
             return Ok(Some(v));
         }
-        let old = keyring::Entry::new(LEGACY_KEYRING_SERVICE, name)
-            .map_err(|e| Error::Keyring(e.to_string()))?;
+        let old = keyring::Entry::new(LEGACY_KEYRING_SERVICE, name).map_err(store_error)?;
         let Some(v) = read(&old)? else {
             return Ok(None);
         };
@@ -214,13 +236,13 @@ mod store {
     pub fn save_named(name: &str, value: &str) -> Result<()> {
         entry(name)?
             .set_password(value)
-            .map_err(|e| Error::Keyring(e.to_string()))
+            .map_err(store_error)
     }
 
     pub fn clear_named(name: &str) -> Result<()> {
         match entry(name)?.delete_credential() {
             Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-            Err(e) => Err(Error::Keyring(e.to_string())),
+            Err(e) => Err(store_error(e)),
         }
     }
 }
@@ -300,6 +322,14 @@ mod store {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn store_hint_only_on_linux_and_only_for_store_failures() {
+        let linux = cfg!(all(unix, not(target_os = "macos")));
+        let failed = store_error_text("no service".into(), true);
+        assert_eq!(failed.contains("GNOME Keyring"), linux);
+        assert_eq!(store_error_text("bad".into(), false), "bad");
+    }
 
     fn oauth() -> Credentials {
         Credentials {

@@ -2,7 +2,8 @@
 import { invoke } from "@tauri-apps/api/core";
 
 export interface AudioDevice { id: number; name: string; isDefault: boolean }
-export interface AudioDevices { inputs: AudioDevice[]; outputs: AudioDevice[] }
+/** canSwitch is true when rustyex can change the system default devices. Only macOS can. */
+export interface AudioDevices { inputs: AudioDevice[]; outputs: AudioDevice[]; canSwitch: boolean }
 
 export const audioApi = {
   listAudioDevices: () => invoke<AudioDevices>("list_audio_devices"),

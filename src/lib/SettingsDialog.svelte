@@ -31,6 +31,7 @@
   import McpSettings from "./McpSettings.svelte";
   import { isTauri } from "./api";
   import { DEFAULT_HOTKEY } from "./hotkey";
+  import { keys } from "./platform";
   import { DAY_NAMES, DAY_ORDER, quietConfigOf, toggleDay } from "./quietHours";
   import { errText } from "./util";
 
@@ -51,9 +52,9 @@
   const size = $derived(ext.fontSize ?? (app.settings.density === "compact" ? 13 : 14));
   const setSize = (n: number | null) => updateSettings({ fontSize: n === null ? null : clampFont(n) } as never);
 
-  let devices: AudioDevices = $state({ inputs: [], outputs: [] });
+  let devices: AudioDevices = $state({ inputs: [], outputs: [], canSwitch: false });
   async function loadDevices() {
-    try { devices = await api.listAudioDevices(); } catch { devices = { inputs: [], outputs: [] }; }
+    try { devices = await api.listAudioDevices(); } catch { devices = { inputs: [], outputs: [], canSwitch: false }; }
   }
   async function pickDevice(id: string, input: boolean) {
     try { await api.setDefaultAudioDevice(Number(id), input); } catch (e) { notify(String(e)); }
@@ -218,17 +219,21 @@
         {#if settingsNav.tab === "av"}
         <div class="row">
           <label for="set-mic">Microphone</label>
-          <select id="set-mic" value={devices.inputs.find((d) => d.isDefault)?.id ?? ""} onchange={(e) => pickDevice(e.currentTarget.value, true)}>
+          <select id="set-mic" disabled={!devices.canSwitch} value={devices.inputs.find((d) => d.isDefault)?.id ?? ""} onchange={(e) => pickDevice(e.currentTarget.value, true)}>
             {#each devices.inputs as d (d.id)}<option value={d.id}>{d.name}</option>{/each}
           </select>
         </div>
         <div class="row">
           <label for="set-speaker">Speaker</label>
-          <select id="set-speaker" value={devices.outputs.find((d) => d.isDefault)?.id ?? ""} onchange={(e) => pickDevice(e.currentTarget.value, false)}>
+          <select id="set-speaker" disabled={!devices.canSwitch} value={devices.outputs.find((d) => d.isDefault)?.id ?? ""} onchange={(e) => pickDevice(e.currentTarget.value, false)}>
             {#each devices.outputs as d (d.id)}<option value={d.id}>{d.name}</option>{/each}
           </select>
         </div>
+        {#if devices.canSwitch}
         <small class="muted">rustyex uses the macOS default devices. This changes them for all apps.</small>
+        {:else}
+        <small class="muted">rustyex uses the default devices of the system. Change them in the sound settings of the system.</small>
+        {/if}
             {#if inAppCallsAvailable()}
             <div class="bgset">
               <span class="bglabel">Video background</span>
@@ -257,7 +262,7 @@
           <input type="checkbox" checked={app.settings.sendOnEnter} onchange={(e) => updateSettings({ sendOnEnter: e.currentTarget.checked })} />
           <span>
             Send with Enter
-            <small class="muted">Shift+Enter adds a line. When this is off, Cmd+Enter sends.</small>
+            <small class="muted">Shift+Enter adds a line. When this is off, {keys("Mod+Enter")} sends.</small>
           </span>
         </label>
         <label class="check">

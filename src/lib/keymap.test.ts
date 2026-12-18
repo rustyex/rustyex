@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampZoom, resolveKey } from "./keymap";
+import { BINDINGS, chordLabel, clampZoom, resolveKey } from "./keymap";
 
 const ev = (key: string, o: Partial<Record<"metaKey" | "ctrlKey" | "altKey" | "shiftKey", boolean>> = {}) => ({ key, metaKey: false, ctrlKey: false, altKey: false, shiftKey: false, ...o });
 const idle = { typing: false, composerEmpty: false };
@@ -44,5 +44,19 @@ describe("resolveKey", () => {
     expect(clampZoom(0.1)).toBe(0.5);
     expect(clampZoom(1.1 + 0.1)).toBe(1.2);
     expect(clampZoom(9)).toBe(2);
+  });
+});
+
+describe("Linux and Windows chords", () => {
+  it("take Ctrl and ignore the Super key", () => {
+    expect(resolveKey(ev("k", { ctrlKey: true }), idle, BINDINGS, "linux")).toBe("palette");
+    expect(resolveKey(ev("k", { metaKey: true }), idle, BINDINGS, "linux")).toBeNull();
+    expect(resolveKey(ev("F", { ctrlKey: true, shiftKey: true }), typing, BINDINGS, "windows")).toBe("search");
+    expect(resolveKey(ev("k", { metaKey: true }), idle, BINDINGS, "macos")).toBe("palette");
+  });
+  it("show Ctrl in the labels", () => {
+    const search = BINDINGS.find((b) => b.id === "search")!;
+    expect(chordLabel(search, "linux")).toBe("Ctrl+Shift+F");
+    expect(chordLabel(search, "macos")).toBe("Cmd+Shift+F");
   });
 });

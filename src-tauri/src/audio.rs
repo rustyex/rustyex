@@ -1,5 +1,6 @@
-//! Lists audio devices and sets the macOS default devices through CoreAudio.
+//! Lists audio devices. On macOS it also sets the default devices through CoreAudio.
 //! The WKWebView only offers the system default devices to getUserMedia.
+//! Linux lists the ALSA devices through cpal and cannot switch them.
 
 use serde::Serialize;
 
@@ -16,6 +17,16 @@ pub struct AudioDevice {
 pub struct AudioDevices {
     pub inputs: Vec<AudioDevice>,
     pub outputs: Vec<AudioDevice>,
+    /// True when rustyex can change the default devices of the system.
+    pub can_switch: bool,
+}
+
+/// The audio device functions of one platform.
+trait AudioBackend {
+    /// True when `set_default` can change the system default devices.
+    const CAN_SWITCH: bool;
+    fn list() -> AudioDevices;
+    fn set_default(id: u32, input: bool) -> Result<(), String>;
 }
 
 #[cfg(target_os = "macos")]
@@ -263,14 +274,124 @@ mod mac {
     }
 }
 
-fn list_devices() -> AudioDevices {
-    #[cfg(target_os = "macos")]
-    {
+#[cfg(target_os = "macos")]
+struct CoreAudio;
+
+#[cfg(target_os = "macos")]
+impl AudioBackend for CoreAudio {
+    const CAN_SWITCH: bool = true;
+    fn list() -> AudioDevices {
         mac::list()
     }
-    #[cfg(not(target_os = "macos"))]
-    {
+    fn set_default(id: u32, input: bool) -> Result<(), String> {
+        mac::set_default(id, input)
+    }
+}
+
+/// Lists the ALSA devices through cpal. With PipeWire or PulseAudio the ALSA plugins of the
+/// sound server show up as devices too. The id is the position in the list.
+#[cfg(target_os = "linux")]
+mod linux {
+    use super::{AudioBackend, AudioDevice, AudioDevices};
+    use cpal::traits::{DeviceTrait, HostTrait};
+
+    pub(super) struct Cpal;
+
+    fn name(device: &cpal::Device) -> Option<String> {
+        device.description().ok().map(|d| d.name().to_owned())
+    }
+
+    fn collect(
+        devices: Option<impl Iterator<Item = cpal::Device>>,
+        default: Option<String>,
+    ) -> Vec<AudioDevice> {
+        let names: Vec<String> = devices
+            .map(|it| it.filter_map(|d| name(&d)).collect())
+            .unwrap_or_default();
+        super::number_devices(names, default.as_deref())
+    }
+
+    impl AudioBackend for Cpal {
+        const CAN_SWITCH: bool = false;
+        fn list() -> AudioDevices {
+            let host = cpal::default_host();
+            AudioDevices {
+                inputs: collect(
+                    host.input_devices().ok(),
+                    host.default_input_device().as_ref().and_then(name),
+                ),
+                outputs: collect(
+                    host.output_devices().ok(),
+                    host.default_output_device().as_ref().and_then(name),
+                ),
+                can_switch: false,
+            }
+        }
+        fn set_default(_id: u32, _input: bool) -> Result<(), String> {
+            Err("rustyex cannot change the audio devices on Linux. Use the sound settings of the system.".into())
+        }
+    }
+}
+
+/// The platforms without an audio backend list nothing.
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+struct NoAudio;
+
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+impl AudioBackend for NoAudio {
+    const CAN_SWITCH: bool = false;
+    fn list() -> AudioDevices {
         AudioDevices::default()
+    }
+    fn set_default(_id: u32, _input: bool) -> Result<(), String> {
+        Err("Changing audio devices is not supported on this system".into())
+    }
+}
+
+#[cfg(target_os = "macos")]
+type Platform = CoreAudio;
+#[cfg(target_os = "linux")]
+type Platform = linux::Cpal;
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+type Platform = NoAudio;
+
+/// ALSA plugin and raw hardware names that a user does not pick. Raw hardware is busy while
+/// PipeWire or PulseAudio runs. The sound server shows up as "default", "pipewire" or "pulse".
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn is_alsa_noise(name: &str) -> bool {
+    const PREFIXES: [&str; 14] = [
+        "null", "hw:", "plughw:", "front:", "rear:", "side:", "center_lfe:", "surround", "dmix",
+        "dsnoop", "iec958", "hdmi:", "usbstream", "upmix",
+    ];
+    PREFIXES.iter().any(|p| name.starts_with(p))
+}
+
+/// Gives each name its position as id. The first name equal to `default` is the default device.
+/// Names that repeat are dropped, because ALSA lists some devices twice. ALSA noise is dropped too.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn number_devices(names: Vec<String>, default: Option<&str>) -> Vec<AudioDevice> {
+    let mut seen = std::collections::HashSet::new();
+    let mut default_taken = false;
+    names
+        .into_iter()
+        .filter(|n| !is_alsa_noise(n) && seen.insert(n.clone()))
+        .enumerate()
+        .map(|(i, name)| {
+            let is_default = !default_taken && default == Some(name.as_str());
+            default_taken |= is_default;
+            AudioDevice {
+                id: i as u32,
+                name,
+                is_default,
+            }
+        })
+        .collect()
+}
+
+fn list_devices() -> AudioDevices {
+    AudioDevices {
+        can_switch: Platform::CAN_SWITCH,
+        ..Platform::list()
     }
 }
 
@@ -281,15 +402,7 @@ pub fn list_audio_devices() -> AudioDevices {
 
 #[tauri::command]
 pub fn set_default_audio_device(id: u32, input: bool) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
-    {
-        mac::set_default(id, input)
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        let _ = (id, input);
-        Err("Changing audio devices is only supported on macOS".into())
-    }
+    Platform::set_default(id, input)
 }
 
 #[cfg(test)]
@@ -301,6 +414,22 @@ mod tests {
         let d = list_devices();
         assert!(d.inputs.iter().filter(|x| x.is_default).count() <= 1);
         assert!(d.outputs.iter().filter(|x| x.is_default).count() <= 1);
+    }
+
+    #[test]
+    fn numbering_drops_repeats_and_marks_one_default() {
+        let names = ["pipewire", "default", "pipewire", "hw:0", "null", "pulse"].map(String::from).to_vec();
+        let d = number_devices(names, Some("pipewire"));
+        assert_eq!(d.len(), 3);
+        assert_eq!(d.iter().map(|x| x.id).collect::<Vec<_>>(), vec![0, 1, 2]);
+        assert!(d[0].is_default);
+        assert_eq!(d.iter().filter(|x| x.is_default).count(), 1);
+        assert!(number_devices(vec!["a".into()], None).iter().all(|x| !x.is_default));
+    }
+
+    #[test]
+    fn switch_flag_matches_the_platform() {
+        assert_eq!(list_devices().can_switch, cfg!(target_os = "macos"));
     }
 
     #[test]

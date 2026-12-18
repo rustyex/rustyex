@@ -2,6 +2,7 @@
   import { onMount, tick, untrack } from "svelte";
   import { app, escape, init, isTauri, openDialog, openPalette, openSearch, openThreadOf, selectRelative, selectRoom, setView, updateSettings, notify } from "./lib/state.svelte";
   import { resolveKey, clampFont, clampZoom, type ActionId } from "./lib/keymap";
+  import { keys, modDown } from "./lib/platform";
   import ShortcutSheet from "./lib/ShortcutSheet.svelte";
   import OfflineBanner from "./lib/OfflineBanner.svelte";
   import ReloginDialog from "./lib/ReloginDialog.svelte";
@@ -278,7 +279,7 @@
     }
     // The file viewer handles its own keys. App shortcuts wait until it closes.
     if (app.viewer) return;
-    const mod = e.metaKey || e.ctrlKey;
+    const mod = modDown(e);
     if (mod && !e.altKey && !e.shiftKey && (e.code === "BracketLeft" || e.code === "BracketRight")) {
       if (e.code === "BracketLeft") goBack(); else goForward();
       e.preventDefault();
@@ -326,7 +327,7 @@
             {:else if app.draftDirect}
               <DraftChat person={app.draftDirect} />
             {:else}
-              <div class="empty muted">Select a room, or press <kbd>Cmd+K</kbd> to find one.</div>
+              <div class="empty muted">Select a room, or press <kbd>{keys("Mod+K")}</kbd> to find one.</div>
             {/if}
           {:else if app.view === "meetings"}<MeetingsView />{:else if app.view === "threads"}<ThreadsView />{:else if app.view === "mentions"}<MentionsView />{:else}
             {@const ext = railViews().find((v) => v.id === app.view)}

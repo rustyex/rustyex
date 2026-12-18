@@ -1,4 +1,5 @@
 // Pure helpers for voice clips. The recorder and the player use them.
+import type { Os } from "../platform";
 
 /** Longest clip in seconds. The recorder stops by itself at this length. */
 export const MAX_CLIP_SECONDS = 600;
@@ -112,4 +113,18 @@ export function demoToneWav(seconds: number, sampleRate = 8000, freq = 330): Uin
     v.setInt16(44 + i * 2, Math.round(Math.sin((2 * Math.PI * freq * i) / sampleRate) * env * 32767), true);
   }
   return new Uint8Array(buf);
+}
+
+export type RecorderWay = "demo" | "web" | "native";
+
+/** Which recorder to use. The demo has no microphone. Linux records in Rust when the webview cannot. */
+export function pickRecorder(o: { tauri: boolean; os: Os; webAudio: boolean }): RecorderWay {
+  if (!o.tauri) return "demo";
+  if (o.webAudio) return "web";
+  return o.os === "linux" ? "native" : "web";
+}
+
+/** A denied permission must reach the user. Other errors may mean the webview cannot record. */
+export function isPermissionError(e: unknown): boolean {
+  return (e as { name?: string } | null)?.name === "NotAllowedError";
 }

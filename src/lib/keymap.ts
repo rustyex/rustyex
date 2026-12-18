@@ -1,4 +1,5 @@
 // Keyboard shortcuts. The resolver is pure, so unit tests can call it without a DOM.
+import { OS, modDown, modName, type Os } from "./platform";
 
 export type ActionId =
   | "palette" | "search" | "shortcuts"
@@ -72,9 +73,12 @@ function norm(key: string): string {
   return k === "=" ? "+" : k === "_" ? "-" : k;
 }
 
-/** Returns the action for a key event, or null. Cmd+H, Cmd+Q and other OS chords never match. */
-export function resolveKey(e: KeyLike, ctx: KeyContext, bindings: Binding[] = BINDINGS): ActionId | null {
-  const mod = e.metaKey || e.ctrlKey;
+/** Returns the action for a key event, or null. Cmd+H, Cmd+Q and other OS chords never match.
+ *  The main modifier is Cmd on macOS and Ctrl on Linux and Windows. */
+export function resolveKey(e: KeyLike, ctx: KeyContext, bindings: Binding[] = BINDINGS, os: Os = OS): ActionId | null {
+  // Off macOS the Meta key is the Super or Windows key. Its chords belong to the desktop.
+  if (os !== "macos" && e.metaKey) return null;
+  const mod = modDown(e, os);
   const key = norm(e.key);
   const isPlus = key === "+";
   for (const b of bindings) {
@@ -90,11 +94,11 @@ export function resolveKey(e: KeyLike, ctx: KeyContext, bindings: Binding[] = BI
   return null;
 }
 
-/** Text for a chord, for example "Cmd+Shift+N". */
-export function chordLabel(b: Binding): string {
+/** Text for a chord, for example "Cmd+Shift+N" on macOS and "Ctrl+Shift+N" elsewhere. */
+export function chordLabel(b: Binding, os: Os = OS): string {
   const keyName: Record<string, string> = { arrowup: "Up", arrowdown: "Down", "/": "/", "+": "Plus", "-": "Minus" };
   const parts: string[] = [];
-  if (b.mod) parts.push("Cmd");
+  if (b.mod) parts.push(modName(os));
   if (b.alt) parts.push("Alt");
   if (b.shift) parts.push("Shift");
   parts.push(keyName[b.key] ?? b.key.toUpperCase());

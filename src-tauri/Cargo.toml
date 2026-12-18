@@ -43,5 +43,9 @@ objc2-event-kit = "0.3"
 block2 = "0.6"
 objc2-user-notifications = "0.3"
 
+# Lists audio devices and records the microphone through ALSA. Needs libasound2-dev to build.
+[target.'cfg(target_os = "linux")'.dependencies]
+cpal = "0.18"
+
 [dev-dependencies]
 wiremock = "0.6"

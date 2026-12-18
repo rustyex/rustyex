@@ -1,6 +1,9 @@
 // Records a voice clip with MediaRecorder. In demo mode it makes a short tone instead of using the microphone.
+// On Linux WebKitGTK may lack getUserMedia or MediaRecorder. rustyex then records in Rust through cpal.
+import { invoke } from "@tauri-apps/api/core";
 import { isTauri } from "../api";
-import { MAX_CLIP_SECONDS, clipFileName, demoToneWav, levelFromBytes, pickMimeType, reducePeaks } from "./clip";
+import { OS } from "../platform";
+import { MAX_CLIP_SECONDS, clipFileName, demoToneWav, isPermissionError, levelFromBytes, pickMimeType, pickRecorder, reducePeaks } from "./clip";
 
 export interface RecordedClip {
   file: File;
@@ -28,7 +31,60 @@ export async function startRecording(
   onLimit: () => void,
   micDeviceId: string | null = null,
 ): Promise<ActiveRecording> {
-  return isTauri ? startReal(onLevel, onLimit, micDeviceId) : startDemo(onLevel, onLimit);
+  const way = pickRecorder({ tauri: isTauri, os: OS, webAudio: hasWebRecorder() });
+  if (way === "demo") return startDemo(onLevel, onLimit);
+  if (way === "native") return startNative(onLevel, onLimit);
+  try {
+    return await startReal(onLevel, onLimit, micDeviceId);
+  } catch (e) {
+    // WebKitGTK can offer the API and still fail to capture. Linux then tries the Rust recorder.
+    if (OS === "linux" && !isPermissionError(e)) return startNative(onLevel, onLimit);
+    throw e;
+  }
+}
+
+function hasWebRecorder(): boolean {
+  return !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined";
+}
+
+/** The last cancel of the Rust recorder. A new start waits for it, so a late cancel cannot stop the new clip. */
+let lastCancel: Promise<unknown> = Promise.resolve();
+
+/** Records with cpal in Rust. The level comes from the command mic_level. The clip is a WAV file.
+ *  It always uses the default input device of the system. */
+async function startNative(onLevel: (level: number) => void, onLimit: () => void): Promise<ActiveRecording> {
+  await lastCancel;
+  await invoke("mic_start");
+  const levels: number[] = [];
+  const started = performance.now();
+  let limitHit = false;
+  let busy = false;
+  let done = false;
+  const timer = setInterval(() => {
+    if (!limitHit && (performance.now() - started) / 1000 >= MAX_CLIP_SECONDS) { limitHit = true; onLimit(); }
+    if (busy || done) return;
+    busy = true;
+    void invoke<number>("mic_level").then((level) => {
+      if (done) return;
+      levels.push(level);
+      onLevel(level);
+    }).catch(() => {}).finally(() => { busy = false; });
+  }, TICK_MS);
+  return {
+    stop: async () => {
+      done = true;
+      clearInterval(timer);
+      const seconds = (performance.now() - started) / 1000;
+      const bytes = await invoke<ArrayBuffer>("mic_stop");
+      const file = new File([bytes], clipFileName(new Date(), "audio/wav"), { type: "audio/wav" });
+      return { file, seconds, peaks: reducePeaks(levels) };
+    },
+    cancel: () => {
+      done = true;
+      clearInterval(timer);
+      lastCancel = invoke("mic_cancel").catch(() => {});
+    },
+  };
 }
 
 async function startReal(onLevel: (level: number) => void, onLimit: () => void, micDeviceId: string | null): Promise<ActiveRecording> {
