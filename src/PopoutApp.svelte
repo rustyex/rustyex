@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "./lib/i18n.svelte";
   import { onMount } from "svelte";
   import { app } from "./lib/state/core.svelte";
   import { escape } from "./lib/state/overlays.svelte";
@@ -42,9 +43,9 @@
 <svelte:window {onkeydown} />
 
 {#if app.phase === "loading"}
-  <div class="boot muted" role="status">Loading...</div>
+  <div class="boot muted" role="status">{t("common.loading")}</div>
 {:else if app.phase === "login"}
-  <div class="boot muted" role="status">{app.loginError || "Log in with the main window of rustyex first."}</div>
+  <div class="boot muted" role="status">{app.loginError || t("popout.login")}</div>
 {:else}
   <div class="pop">
     <OfflineBanner />
@@ -54,7 +55,7 @@
         {#if room}
           <RoomPane {room} popout />
         {:else}
-          <div class="boot muted">This space is no longer available.</div>
+          <div class="boot muted">{t("popout.gone")}</div>
         {/if}
       </main>
       {#if showThread}<ThreadPanel />{/if}

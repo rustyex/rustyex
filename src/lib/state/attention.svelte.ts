@@ -7,6 +7,7 @@ import { app, notify } from "./core.svelte";
 import { quietClock } from "./quiet.svelte";
 import { updateSettings } from "./settings.svelte";
 import { formatTime } from "../util";
+import { t } from "../i18n.svelte";
 import { archivedList, spaceStates, unarchivedRooms } from "./spaceStates.svelte";
 import { quietCounts } from "../spaceStates";
 import {
@@ -19,10 +20,10 @@ export const isVipPerson = (id: string | null | undefined): boolean => isVip(app
 
 /** Marks a person as VIP or removes the mark. A person without an id cannot be VIP. */
 export function toggleVip(person: Pick<PersonRef, "id" | "name">) {
-  if (!person.id) { notify("This person has no id, so rustyex cannot mark them."); return; }
+  if (!person.id) { notify(t("vip.noId")); return; }
   const was = isVip(app.settings, person.id);
   void updateSettings({ vips: toggledVips(app.settings, person.id, person.name) });
-  notify(was ? person.name + " is no longer a VIP." : person.name + " is a VIP now.");
+  notify(t(was ? "vip.removed" : "vip.added", { name: person.name }));
 }
 
 export function setVipThroughQuiet(on: boolean) {
@@ -60,13 +61,13 @@ export function focusBanner(): string | null {
 export function startFocus(minutes: number | "today" | null = null) {
   const folders = app.settings.focusFolders ?? [];
   void updateSettings({ focusEnabled: true, focusUntil: focusEnd(minutes, Date.now()) });
-  if (folders.length === 0 && app.settings.focusVips === false) notify("Focus mode is on, but you chose no folders and no VIPs. Pick them in Settings, Notifications.");
-  else notify("Focus mode on.");
+  if (folders.length === 0 && app.settings.focusVips === false) notify(t("focus.onNoChoice"));
+  else notify(t("focus.onShort"));
 }
 
 export function stopFocus() {
   void updateSettings({ focusEnabled: false, focusUntil: null });
-  notify("Focus mode off.");
+  notify(t("focus.offShort"));
 }
 
 export function toggleFocus() {
@@ -97,5 +98,5 @@ export function setSpaceSound(roomId: string, sound: string) {
 /** Plays a sound once. A system without playback shows a note. */
 export async function previewSound(sound: string) {
   if (sound === "default" || sound === "none") return;
-  try { await api.previewSound(sound); } catch { notify("This sound cannot play here."); }
+  try { await api.previewSound(sound); } catch { notify(t("sound.cannotPlay")); }
 }

@@ -1,6 +1,7 @@
 // VIP people, focus mode and notification sounds. The logic is pure, so unit tests can call it without a DOM.
 // The Rust twin is crates/rustyex-core/src/attention.rs. Change both together.
 import type { RoomView } from "./types";
+import { t } from "./i18n.svelte";
 
 /** The settings fields that this file reads. */
 export interface AttentionSettings {
@@ -85,7 +86,7 @@ export function focusEnd(minutes: number | "today" | null, now: number): number 
 
 /** A short line for the room list banner. */
 export function focusLine(s: AttentionSettings, now: number, format: (ms: number) => string): string {
-  return s.focusUntil == null ? "Focus mode is on." : "Focus mode is on until " + format(s.focusUntil) + ".";
+  return s.focusUntil == null ? t("focus.on") : t("focus.onUntil", { time: format(s.focusUntil) });
 }
 
 // ---------- notification sounds ----------

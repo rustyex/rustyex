@@ -1,6 +1,7 @@
 <script lang="ts">
   import { app, dismissToast } from "./state.svelte";
   import Icon from "./Icon.svelte";
+  import { t as tr } from "./i18n.svelte";
 </script>
 
 <div class="toasts" aria-live="polite">
@@ -13,7 +14,7 @@
       {#each t.more ?? [] as a (a.label)}
         <button class="btn small" onclick={() => { a.run(); dismissToast(t.id); }}>{a.label}</button>
       {/each}
-      <button class="icon-btn sm" onclick={() => dismissToast(t.id)} aria-label="Dismiss"><Icon name="close" size={14} /></button>
+      <button class="icon-btn sm" onclick={() => dismissToast(t.id)} aria-label={tr("common.dismiss")}><Icon name="close" size={14} /></button>
     </div>
   {/each}
 </div>

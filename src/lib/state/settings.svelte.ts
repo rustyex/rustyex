@@ -7,6 +7,7 @@ import { startReadBridge, stopReadBridge } from "./read.svelte";
 import { startAvatars } from "./avatars.svelte";
 import { detectSystemClock, timePref, type TimeFormat } from "../timefmt.svelte";
 import { materialWanted, transparencyReduced } from "../glass";
+import { t, type MessageKey } from "../i18n.svelte";
 
 // ---------- settings ----------
 
@@ -77,7 +78,7 @@ export function toggleTheme() {
   const order = ["light", "dark", "system"];
   const next = order[(order.indexOf(app.settings.theme) + 1) % order.length];
   void updateSettings({ theme: next });
-  notify("Theme: " + next);
+  notify(t("notify.theme", { theme: t(("theme.word." + next) as MessageKey) }));
 }
 
 export function toggleDensity() {

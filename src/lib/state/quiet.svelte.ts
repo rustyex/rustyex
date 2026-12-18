@@ -3,6 +3,7 @@ import { app, notify } from "./core.svelte";
 import { dndActive } from "./presence.svelte";
 import { updateSettings } from "./settings.svelte";
 import { formatTime } from "../util";
+import { t } from "../i18n.svelte";
 import { isQuietAt, quietConfigOf, quietEnd } from "../quietHours";
 
 /** The time of the last tick in ms. Reading it makes a derived value follow the clock. */
@@ -25,7 +26,7 @@ export function quietActive(): boolean {
 /** "until 07:00" while it is quiet, else null. */
 export function quietUntil(): string | null {
   const end = quietEnd(quietConfigOf(app.settings), new Date(quietClock.now));
-  return end ? "until " + formatTime(end.toISOString()) : null;
+  return end ? t("status.quietUntil", { time: formatTime(end.toISOString()) }) : null;
 }
 
 /** True when notifications and sounds stay off. Do not disturb and quiet hours both count. */
@@ -36,5 +37,5 @@ export function muted(): boolean {
 export function toggleQuietHours() {
   const on = !quietEnabled();
   void updateSettings({ quietHoursEnabled: on });
-  notify(on ? "Quiet hours on" : "Quiet hours off");
+  notify(on ? t("notify.quietOn") : t("notify.quietOff"));
 }

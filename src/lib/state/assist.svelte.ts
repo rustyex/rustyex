@@ -2,6 +2,7 @@
 import { api } from "../api";
 import { REWRITE_PRESETS, TRANSLATE_LANGUAGES, targetLanguage, translationKey, type RewritePreset } from "../llm/assistLogic";
 import { openSettings } from "../settingsTabs.svelte";
+import { i18n } from "../i18n.svelte";
 import { errText } from "../util";
 import { app, notify } from "./core.svelte";
 import { refreshLlmModel, llm } from "./llm.svelte";
@@ -31,9 +32,9 @@ export function setTranslateLanguage(language: string) {
 /** The language names of the picker. */
 export const languageChoices = TRANSLATE_LANGUAGES;
 
-/** The language that a translation uses now. */
+/** The language that a translation uses now. "auto" follows the UI language. */
 export function currentTranslateLanguage(): string {
-  return targetLanguage(translatePref.language, typeof navigator !== "undefined" ? navigator.language : "en");
+  return targetLanguage(translatePref.language, i18n.locale);
 }
 
 let counter = 0;

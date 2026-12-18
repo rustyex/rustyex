@@ -16,15 +16,16 @@
   import { suggestName } from "./nameSuggest";
   import { searchSnippets, snippetQuery, type Snippet } from "./snippets";
   import { resolveSnippet, snippets } from "./state/snippets.svelte";
-  import { DEVICE, keys, modDown } from "./platform";
+  import { keys, modDown } from "./platform";
   import VoiceRecorder from "./voice/VoiceRecorder.svelte";
   import Waveform from "./voice/Waveform.svelte";
   import { formatClipTime } from "./voice/clip";
   import type { RecordedClip } from "./voice/recorder";
   import { REWRITE_PRESETS } from "./llm/assistLogic";
+  import { t, tOr, device } from "./i18n.svelte";
   import { acceptRewrite, clearRewriteUndo, discardRewrite, rewrite, startRewrite, undoRewrite } from "./state/assist.svelte";
 
-  let { roomId, parentId = null, placeholder = "Write a message" }: { roomId: string; parentId?: string | null; placeholder?: string } = $props();
+  let { roomId, parentId = null, placeholder }: { roomId: string; parentId?: string | null; placeholder?: string } = $props();
 
   // TODO: Check the Webex upload limit. The docs name 100 MB for one file.
   const MAX_BYTES = 100 * 1024 * 1024;
@@ -41,7 +42,7 @@
 
   const rw = $derived(rewrite.current?.key === key ? rewrite.current : null);
   const rwUndo = $derived(rewrite.undo?.key === key ? rewrite.undo : null);
-  const rwLabel = $derived(REWRITE_PRESETS.find((p) => p.id === rw?.preset)?.label ?? "");
+  const rwLabel = $derived(rw ? tOr("rewrite." + rw.preset, REWRITE_PRESETS.find((p) => p.id === rw?.preset)?.label ?? "") : "");
   // An empty draft after a send drops the undo of a rewrite.
   $effect(() => { if (text === "" && rewrite.undo?.key === key) clearRewriteUndo(); });
 
@@ -82,7 +83,7 @@
 
   export function addFiles(files: File[]) {
     for (const f of files) {
-      if (f.size > MAX_BYTES) { notify(f.name + " is larger than 100 MB."); continue; }
+      if (f.size > MAX_BYTES) { notify(t("composer.tooLarge", { name: f.name })); continue; }
       pending.push({ id: pendingId++, file: f, thumb: f.type.startsWith("image/") ? URL.createObjectURL(f) : null });
     }
   }
@@ -90,7 +91,7 @@
   /** A voice clip waits as an attachment until the user sends it. */
   function addClip(clip: RecordedClip) {
     recordingVoice = false;
-    if (clip.file.size > MAX_BYTES) { notify("The voice clip is larger than 100 MB."); return; }
+    if (clip.file.size > MAX_BYTES) { notify(t("composer.clipTooLarge")); return; }
     pending.push({ id: pendingId++, file: clip.file, thumb: null, clip: { seconds: clip.seconds, peaks: clip.peaks } });
   }
 
@@ -140,7 +141,7 @@
     try {
       return await Promise.all(pending.map(async (p) => ({ fileName: p.file.name, mimeType: p.file.type || "application/octet-stream", dataBase64: await toBase64(p.file) })));
     } catch {
-      notify("Could not read the file.");
+      notify(t("composer.readFail"));
       return null;
     }
   }
@@ -166,7 +167,7 @@
       const file = await downloadGif(g);
       await sendFiles(roomId, [file], "", parentId);
     } catch (e) {
-      notify("Could not send the GIF. " + (e instanceof Error ? e.message : ""));
+      notify(t("composer.gifFail", { error: e instanceof Error ? e.message : "" }));
     }
     sending = false;
     el?.focus();
@@ -195,14 +196,14 @@
   /** Puts the message into the outbox for a later time. */
   async function submitLater(due: Date) {
     if (!canSend) return;
-    if (!(due.getTime() > Date.now())) { notify("Pick a time in the future."); return; }
+    if (!(due.getTime() > Date.now())) { notify(t("composer.future")); return; }
     const body = applyMentions(text.trim(), chosen.get(key) ?? []);
     sending = true;
     laterOpen = false;
     const uploads = pending.length > 0 ? await readUploads() : [];
     if (!uploads) { sending = false; return; }
     const ok = await sendLater(roomId, parentId, body, uploads, due);
-    if (ok) notify("Scheduled for " + due.toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit", hour12: hour12() }));
+    if (ok) notify(t("composer.scheduled", { when: due.toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit", hour12: hour12() }) }));
     await finish(ok);
   }
 
@@ -216,12 +217,12 @@
   const presets = $derived.by(() => {
     if (!laterOpen) return [] as { label: string; when: Date }[];
     const now = new Date();
-    const list: { label: string; when: Date }[] = [{ label: "In 1 hour", when: new Date(now.getTime() + 3_600_000) }];
+    const list: { label: string; when: Date }[] = [{ label: t("later.hour"), when: new Date(now.getTime() + 3_600_000) }];
     const evening = at(now, 0, 17);
-    if (evening.getTime() > now.getTime() + 15 * 60_000) list.push({ label: "Today at 5 PM", when: evening });
-    list.push({ label: "Tomorrow at 9 AM", when: at(now, 1, 9) });
+    if (evening.getTime() > now.getTime() + 15 * 60_000) list.push({ label: t("later.today"), when: evening });
+    list.push({ label: t("later.tomorrow"), when: at(now, 1, 9) });
     const toMonday = ((8 - now.getDay()) % 7) || 7;
-    if (toMonday > 1) list.push({ label: "Monday at 9 AM", when: at(now, toMonday, 9) });
+    if (toMonday > 1) list.push({ label: t("later.monday"), when: at(now, toMonday, 9) });
     return list;
   });
 
@@ -237,7 +238,7 @@
 
   function pickCustom() {
     const d = new Date(laterCustom);
-    if (Number.isNaN(d.getTime())) { notify("Pick a date and time."); return; }
+    if (Number.isNaN(d.getTime())) { notify(t("composer.pickDate")); return; }
     void submitLater(d);
   }
 
@@ -482,7 +483,7 @@
       <VoiceRecorder ondone={addClip} oncancel={() => (recordingVoice = false)} onerror={voiceFailed} />
     {/if}
     {#if pending.length > 0}
-      <ul class="chips" aria-label="Attachments">
+      <ul class="chips" aria-label={t("composer.attachments")}>
         {#each pending as p (p.id)}
           <li class="chip" class:clip={!!p.clip}>
             {#if p.clip}
@@ -492,7 +493,7 @@
             {:else if p.thumb}<img src={p.thumb} alt="" />{:else}<span class="ci"><Icon name="file" size={14} /></span>{/if}
             {#if !p.clip}<span class="cn" title={p.file.name}>{p.file.name}</span>
             <span class="cs">{formatBytes(p.file.size)}</span>{/if}
-            <button type="button" class="icon-btn sm" onclick={() => removePending(p.id)} aria-label="Remove {p.file.name}"><Icon name="close" size={12} /></button>
+            <button type="button" class="icon-btn sm" onclick={() => removePending(p.id)} aria-label={t("composer.removeNamed", { name: p.file.name })}><Icon name="close" size={12} /></button>
           </li>
         {/each}
       </ul>
@@ -500,8 +501,8 @@
     <textarea
       bind:this={el}
       rows="1"
-      {placeholder}
-      aria-label={parentId ? "Reply in thread" : "Message"}
+      placeholder={placeholder ?? t("composer.write")}
+      aria-label={parentId ? t("composer.replyInThread") : t("composer.message")}
       value={text}
       oninput={(e) => { app.drafts[key] = e.currentTarget.value; updateTriggers(); }}
       onkeydown={keydown}
@@ -512,63 +513,63 @@
     ></textarea>
 
     {#if rw}
-      <div class="rewrite" role="region" aria-label="Rewrite of the draft">
+      <div class="rewrite" role="region" aria-label={t("rewrite.region")}>
         {#if rw.status === "running"}
-          <span class="muted" role="status">Rewriting on this {DEVICE}...</span>
-          <button type="button" class="btn" onclick={discardRewrite}>Cancel</button>
+          <span class="muted" role="status">{t("rewrite.running", { device: device() })}</span>
+          <button type="button" class="btn" onclick={discardRewrite}>{t("common.cancel")}</button>
         {:else if rw.status === "error"}
-          <span class="err" role="alert">The rewrite failed. {rw.error}</span>
-          <button type="button" class="btn" onclick={discardRewrite}>Close</button>
+          <span class="err" role="alert">{t("rewrite.failed", { error: rw.error })}</span>
+          <button type="button" class="btn" onclick={discardRewrite}>{t("common.close")}</button>
         {:else}
           <div class="rw-body">
-            <div class="rw-label muted">{rwLabel}. Review the text before it replaces your draft.</div>
+            <div class="rw-label muted">{t("rewrite.review", { label: rwLabel })}</div>
             <div class="rw-text">{rw.result}</div>
           </div>
           <div class="rw-actions">
-            <button type="button" class="btn" onclick={discardRewrite}>Discard</button>
-            <button type="button" class="btn primary" onclick={replaceDraft}>Replace draft</button>
+            <button type="button" class="btn" onclick={discardRewrite}>{t("rewrite.discard")}</button>
+            <button type="button" class="btn primary" onclick={replaceDraft}>{t("rewrite.replace")}</button>
           </div>
         {/if}
       </div>
     {:else if rwUndo}
       <div class="rewrite" role="status">
-        <span class="muted">The draft is rewritten.</span>
+        <span class="muted">{t("rewrite.done")}</span>
         <span class="rw-actions">
-          <button type="button" class="btn" onclick={undoDraft}>Undo</button>
-          <button type="button" class="icon-btn sm" onclick={clearRewriteUndo} aria-label="Dismiss"><Icon name="close" size={12} /></button>
+          <button type="button" class="btn" onclick={undoDraft}>{t("common.undo")}</button>
+          <button type="button" class="icon-btn sm" onclick={clearRewriteUndo} aria-label={t("common.dismiss")}><Icon name="close" size={12} /></button>
         </span>
       </div>
     {/if}
 
-    {#if nameRest}<div class="namehint muted" role="status">Press <kbd>Tab</kbd> to add {text.slice(text.lastIndexOf(" ") + 1) + nameRest}</div>{/if}
+    {#if nameRest}<div class="namehint muted" role="status">{t("composer.tabBefore")} <kbd>Tab</kbd>{t("composer.tabAfter", { name: text.slice(text.lastIndexOf(" ") + 1) + nameRest })}</div>{/if}
 
-    <div class="toolbar" role="toolbar" aria-label="Formatting">
-      <button type="button" class="icon-btn sm" onclick={() => wrap("**", "**", "bold")} aria-label="Bold" title={"Bold (" + keys("Mod+B") + ")"}><Icon name="bold" size={15} /></button>
-      <button type="button" class="icon-btn sm" onclick={() => wrap("*", "*", "italic")} aria-label="Italic" title={"Italic (" + keys("Mod+I") + ")"}><Icon name="italic" size={15} /></button>
-      <button type="button" class="icon-btn sm" onclick={code} aria-label="Code" title="Code"><Icon name="code" size={15} /></button>
-      <button type="button" class="icon-btn sm" onclick={codeBlock} aria-label="Code block" title={"Code block (" + keys("Mod+Shift+C") + ")"}><Icon name="code-block" size={15} /></button>
-      <button type="button" class="icon-btn sm" onclick={link} aria-label="Link" title={"Link (" + keys("Mod+K") + " on a selection)"}><Icon name="link" size={15} /></button>
-      <button type="button" class="icon-btn sm" onclick={quote} aria-label="Quote" title="Quote"><Icon name="quote" size={15} /></button>
-      <button type="button" class="icon-btn sm" onclick={bullets} aria-label="Bulleted list" title="Bulleted list"><Icon name="list" size={15} /></button>
+    <div class="toolbar" role="toolbar" aria-label={t("fmt.toolbar")}>
+      <button type="button" class="icon-btn sm" onclick={() => wrap("**", "**", "bold")} aria-label={t("fmt.bold")} title={t("fmt.boldTip", { keys: keys("Mod+B") })}><Icon name="bold" size={15} /></button>
+      <button type="button" class="icon-btn sm" onclick={() => wrap("*", "*", "italic")} aria-label={t("fmt.italic")} title={t("fmt.italicTip", { keys: keys("Mod+I") })}><Icon name="italic" size={15} /></button>
+      <button type="button" class="icon-btn sm" onclick={code} aria-label={t("fmt.code")} title={t("fmt.code")}><Icon name="code" size={15} /></button>
+      <button type="button" class="icon-btn sm" onclick={codeBlock} aria-label={t("fmt.codeBlock")} title={t("fmt.codeBlockTip", { keys: keys("Mod+Shift+C") })}><Icon name="code-block" size={15} /></button>
+      <button type="button" class="icon-btn sm" onclick={link} aria-label={t("fmt.link")} title={t("fmt.linkTip", { keys: keys("Mod+K") })}><Icon name="link" size={15} /></button>
+      <button type="button" class="icon-btn sm" onclick={quote} aria-label={t("fmt.quote")} title={t("fmt.quote")}><Icon name="quote" size={15} /></button>
+      <button type="button" class="icon-btn sm" onclick={bullets} aria-label={t("fmt.bullets")} title={t("fmt.bullets")}><Icon name="list" size={15} /></button>
       <span class="sep"></span>
-      <button type="button" class="icon-btn sm" onclick={() => fileInput?.click()} aria-label="Attach file" title="Attach file"><Icon name="paperclip" size={15} /></button>
-      <button type="button" class="icon-btn sm" onclick={() => (recordingVoice = !recordingVoice)} aria-pressed={recordingVoice} aria-label="Record a voice clip" title="Record a voice clip"><Icon name="mic" size={15} /></button>
-      <button type="button" class="icon-btn sm" onclick={() => (emojiOpen = !emojiOpen)} aria-label="Emoji" title="Emoji" aria-expanded={emojiOpen}><Icon name="smile" size={15} /></button>
-      <button type="button" class="icon-btn sm" onclick={startMention} aria-label="Mention" title="Mention"><Icon name="at" size={15} /></button>
-      <button type="button" class="icon-btn sm" disabled={text.trim() === "" || rw?.status === "running"} onclick={() => (rewriteOpen = !rewriteOpen)} aria-label="Rewrite" title={"Rewrite the draft on this " + DEVICE} aria-haspopup="menu" aria-expanded={rewriteOpen}><Icon name="sparkles" size={15} /></button>
+      <button type="button" class="icon-btn sm" onclick={() => fileInput?.click()} aria-label={t("composer.attach")} title={t("composer.attach")}><Icon name="paperclip" size={15} /></button>
+      <button type="button" class="icon-btn sm" onclick={() => (recordingVoice = !recordingVoice)} aria-pressed={recordingVoice} aria-label={t("composer.voice")} title={t("composer.voice")}><Icon name="mic" size={15} /></button>
+      <button type="button" class="icon-btn sm" onclick={() => (emojiOpen = !emojiOpen)} aria-label={t("composer.emoji")} title={t("composer.emoji")} aria-expanded={emojiOpen}><Icon name="smile" size={15} /></button>
+      <button type="button" class="icon-btn sm" onclick={startMention} aria-label={t("composer.mention")} title={t("composer.mention")}><Icon name="at" size={15} /></button>
+      <button type="button" class="icon-btn sm" disabled={text.trim() === "" || rw?.status === "running"} onclick={() => (rewriteOpen = !rewriteOpen)} aria-label={t("rewrite.title")} title={t("rewrite.tip", { device: device() })} aria-haspopup="menu" aria-expanded={rewriteOpen}><Icon name="sparkles" size={15} /></button>
       <span class="grow"></span>
       <span class="hint muted">
-        {#if app.settings.sendOnEnter}<kbd>Enter</kbd> sends{:else}<kbd>{keys("Mod+Enter")}</kbd> sends{/if}
+        {#if app.settings.sendOnEnter}<kbd>Enter</kbd> {t("composer.sends")}{:else}<kbd>{keys("Mod+Enter")}</kbd> {t("composer.sends")}{/if}
       </span>
       <span class="sendgroup">
-        <button class="btn primary send" type="submit" disabled={!canSend} aria-label={parentId ? "Reply" : "Send"}><Icon name="send" size={14} /></button>
-        <button class="btn primary later" type="button" disabled={!canSend} onclick={openLater} aria-label="Send later" title="Send later" aria-haspopup="menu" aria-expanded={laterOpen}><Icon name="chevron-down" size={13} /></button>
+        <button class="btn primary send" type="submit" disabled={!canSend} aria-label={parentId ? t("composer.reply") : t("composer.send")}><Icon name="send" size={14} /></button>
+        <button class="btn primary later" type="button" disabled={!canSend} onclick={openLater} aria-label={t("composer.later")} title={t("composer.later")} aria-haspopup="menu" aria-expanded={laterOpen}><Icon name="chevron-down" size={13} /></button>
       </span>
     </div>
 
     {#if laterOpen}
-      <div class="glass laterpop" role="menu" aria-label="Send later">
-        <div class="lh">Send later</div>
+      <div class="glass laterpop" role="menu" aria-label={t("composer.later")}>
+        <div class="lh">{t("composer.later")}</div>
         {#each presets as p (p.label)}
           <button type="button" role="menuitem" class="li" onclick={() => submitLater(p.when)}>
             <span>{p.label}</span>
@@ -576,17 +577,17 @@
           </button>
         {/each}
         <div class="lc">
-          <input type="datetime-local" bind:value={laterCustom} aria-label="Pick a date and time" />
-          <button type="button" class="btn primary" onclick={pickCustom}>Schedule</button>
+          <input type="datetime-local" bind:value={laterCustom} aria-label={t("composer.pickDateLabel")} />
+          <button type="button" class="btn primary" onclick={pickCustom}>{t("composer.schedule")}</button>
         </div>
       </div>
     {/if}
 
     {#if rewriteOpen}
-      <div class="glass laterpop rwpop" role="menu" aria-label="Rewrite">
-        <div class="lh">Rewrite</div>
+      <div class="glass laterpop rwpop" role="menu" aria-label={t("rewrite.title")}>
+        <div class="lh">{t("rewrite.title")}</div>
         {#each REWRITE_PRESETS as p (p.id)}
-          <button type="button" role="menuitem" class="li" onclick={() => pickRewrite(p.id)}>{p.label}</button>
+          <button type="button" role="menuitem" class="li" onclick={() => pickRewrite(p.id)}>{tOr("rewrite." + p.id, p.label)}</button>
         {/each}
       </div>
     {/if}
@@ -596,7 +597,7 @@
     {/if}
 
     {#if mentionStart >= 0 && candidates.length > 0}
-      <ul class="glass mentions" role="listbox" aria-label="Mention a person">
+      <ul class="glass mentions" role="listbox" aria-label={t("composer.mentionPerson")}>
         {#each candidates as c, i (c.id)}
           <li role="option" aria-selected={i === mentionIndex}>
             <button type="button" class:active={i === mentionIndex} onmousedown={(e) => { e.preventDefault(); pickMention(c); }} onpointermove={() => (mentionIndex = i)} tabindex="-1">
@@ -609,7 +610,7 @@
     {/if}
 
     {#if snipOpen}
-      <ul class="glass mentions snips" role="listbox" aria-label="Snippets">
+      <ul class="glass mentions snips" role="listbox" aria-label={t("composer.snippets")}>
         {#each snipCandidates as s, i (s.id)}
           <li role="option" aria-selected={i === snipIndex}>
             <button type="button" class:active={i === snipIndex} onmousedown={(e) => { e.preventDefault(); void pickSnippet(s); }} onpointermove={() => (snipIndex = i)} tabindex="-1">
@@ -621,7 +622,7 @@
       </ul>
     {/if}
 
-    {#if drag}<div class="drop" aria-hidden="true">Drop files to attach</div>{/if}
+    {#if drag}<div class="drop" aria-hidden="true">{t("composer.drop")}</div>{/if}
   </div>
   <input bind:this={fileInput} type="file" multiple hidden onchange={picked} />
 </form>

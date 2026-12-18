@@ -4,6 +4,7 @@
   import { errText } from "./util";
   import { isMac } from "./platform";
   import { setSpotlightEnabled, spotlight, spotlightSupported } from "./state/spotlight.svelte";
+  import { t } from "./i18n.svelte";
 
   // The system is the truth for launch at login. The switch reads it when the dialog opens.
   let autostart = $state(false);
@@ -22,22 +23,22 @@
 <label class="check">
   <input type="checkbox" checked={autostart} disabled={busy} onchange={(e) => setAutostart(e.currentTarget.checked)} />
   <span>
-    Open rustyex at login
+    {t("launch.atLogin")}
     {#if isMac}
-    <small class="muted">Starts rustyex when you log in to this Mac. You can also remove it in System Settings, General, Login Items.</small>
+    <small class="muted">{t("launch.atLoginMac")}</small>
     {:else}
-    <small class="muted">Starts rustyex when you log in to this computer.</small>
+    <small class="muted">{t("launch.atLoginOther")}</small>
     {/if}
   </span>
 </label>
 <label class="check">
   <input type="checkbox" checked={app.settings.keepRunning !== false} onchange={(e) => updateSettings({ keepRunning: e.currentTarget.checked })} />
   <span>
-    Keep running after the window closes
+    {t("launch.keep")}
     {#if isMac}
-    <small class="muted">The window hides and rustyex keeps running in the menu bar, so notifications still arrive. A click on the dock icon shows the window. Cmd+Q and Quit in the menu bar end the app.</small>
+    <small class="muted">{t("launch.keepMac")}</small>
     {:else}
-    <small class="muted">The window hides and rustyex keeps running in the tray, so notifications still arrive. Open rustyex in the tray menu shows the window. Quit rustyex in the tray menu ends the app.</small>
+    <small class="muted">{t("launch.keepOther")}</small>
     {/if}
   </span>
 </label>
@@ -46,8 +47,8 @@
 <label class="check">
   <input type="checkbox" checked={spotlight.enabled} onchange={(e) => setSpotlightEnabled(e.currentTarget.checked)} />
   <span>
-    Show spaces and people in Spotlight
-    <small class="muted">Adds the names of your spaces and people to Spotlight. A click on a result opens it in rustyex. The index stays on this Mac and holds no message text. Logging out removes it.</small>
+    {t("launch.spotlight")}
+    <small class="muted">{t("launch.spotlightNote")}</small>
   </span>
 </label>
 {/if}

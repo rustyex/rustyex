@@ -5,6 +5,7 @@ import { app, notify, askConfirm } from "./core.svelte";
 import { refreshThreadsSoon, inTimeline } from "./views.svelte";
 import { mergeById } from "./rooms.svelte";
 import { markThreadReadLocal, closeThread } from "./threads.svelte";
+import { t } from "../i18n.svelte";
 
 // ---------- sending, editing, deleting ----------
 
@@ -14,7 +15,7 @@ export async function send(roomId: string, text: string, parentId: string | null
     addMessage(msg);
     return true;
   } catch (e) {
-    notify("Send failed. " + errText(e));
+    notify(t("err.send", { error: errText(e) }));
     return false;
   }
 }
@@ -26,7 +27,7 @@ export async function sendFiles(roomId: string, files: UploadFile[], text: strin
       const msg = await api.sendFile(roomId, files[i], i === 0 ? text : "", parentId);
       addMessage(msg);
     } catch (e) {
-      notify("Upload of " + files[i].fileName + " failed. " + errText(e));
+      notify(t("err.upload", { name: files[i].fileName, error: errText(e) }));
       ok = false;
       break;
     }
@@ -40,23 +41,23 @@ export async function editMessage(m: MessageView, text: string): Promise<boolean
     applyUpdate(updated);
     return true;
   } catch (e) {
-    notify("Edit failed. " + errText(e));
+    notify(t("err.edit", { error: errText(e) }));
     return false;
   }
 }
 
 export function requestDelete(m: MessageView) {
   askConfirm({
-    title: "Delete message",
-    body: "This message will be removed for everyone in the space. You cannot undo this.",
-    label: "Delete",
+    title: t("confirm.deleteMsg.title"),
+    body: t("confirm.deleteMsg.body"),
+    label: t("common.delete"),
     danger: true,
     run: async () => {
       try {
         await api.deleteMessage(m.id);
         removeMessage(m.roomId, m.id);
       } catch (e) {
-        notify("Delete failed. " + errText(e));
+        notify(t("err.delete", { error: errText(e) }));
       }
     },
   });

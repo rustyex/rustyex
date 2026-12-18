@@ -27,6 +27,7 @@
   import BookmarksBar from "./BookmarksBar.svelte";
   import { postingBlocked } from "./state/announce";
   import MeetingSuggestion from "./MeetingSuggestion.svelte";
+  import { t as tr } from "./i18n.svelte";
 
   /** secondary marks the right pane of the split view. It has its own tab and its own loading state. */
   let { room, secondary = false, popout = false, onclose }: { room: RoomView; secondary?: boolean; /** A window of its own. It has the messages and the composer. Calls stay in the main window. */ popout?: boolean; onclose?: () => void } = $props();
@@ -43,16 +44,16 @@
 
   const messages = $derived(app.messages[room.id] ?? []);
   const blocked = $derived(postingBlocked(room, app.details[room.id]));
-  const tabs: { id: Tab; label: string; icon: IconName }[] = [
-    { id: "messages", label: "Messages", icon: "chat" },
-    { id: "people", label: "People", icon: "users" },
-    { id: "pins", label: "Pinned", icon: "pin" },
-    { id: "files", label: "Files", icon: "file" },
-  ];
+  const tabs = $derived<{ id: Tab; label: string; icon: IconName }[]>([
+    { id: "messages", label: tr("room.messages"), icon: "chat" },
+    { id: "people", label: tr("room.people"), icon: "users" },
+    { id: "pins", label: tr("room.pinned"), icon: "pin" },
+    { id: "files", label: tr("room.files"), icon: "file" },
+  ]);
   const inCall = $derived(call.status !== "idle");
   const meetItems = $derived<MenuItem[]>([
-    { label: "Share content", icon: "screen", disabled: inCall, run: () => void shareContent(room) },
-    { label: "Schedule a meeting", icon: "calendar", run: () => void scheduleForRoom(room) },
+    { label: tr("menu.share"), icon: "screen", disabled: inCall, run: () => void shareContent(room) },
+    { label: tr("menu.schedule"), icon: "calendar", run: () => void scheduleForRoom(room) },
   ]);
   const subtitle = $derived([room.teamName, room.description].filter(Boolean).join(" · "));
 
@@ -88,14 +89,14 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<section class="pane" class:secondary style:--list-top="calc(var(--header-h) + {barH}px)" style:--list-bottom="{dockH}px" aria-label="Conversation" ondragover={dragover} ondragleave={(e) => { if (e.currentTarget === e.target) dragFiles = false; }} ondrop={drop}>
+<section class="pane" class:secondary style:--list-top="calc(var(--header-h) + {barH}px)" style:--list-bottom="{dockH}px" aria-label={tr("room.conversation")} ondragover={dragover} ondragleave={(e) => { if (e.currentTarget === e.target) dragFiles = false; }} ondrop={drop}>
   <header class="glass bar" class:scrolled>
     <span class="av"><PersonLink person={room.isDirect ? refFromRoom(room) : null} kind="avatar">{#if isGeneralSpace(room)}<TeamIcon name={room.teamName} id={room.teamId} size={36} src={roomAvatar(room)} />{:else}<Avatar name={displayTitle(room)} id={room.id} src={roomAvatar(room)} square={!room.isDirect} size={36} status={room.isDirect ? statusOf(room.personId) : null} />{/if}</PersonLink></span>
     <div class="titles">
       <h1><PersonLink person={room.isDirect ? refFromRoom(room) : null}>{displayTitle(room)}</PersonLink></h1>
       {#if subtitle}<span class="team muted" title={subtitle}>{#if room.teamId}<TeamIcon name={room.teamName} id={room.teamId} size={14} src={teamAvatar(room.teamId)} />{/if}<span class="tt">{subtitle}</span></span>{/if}
     </div>
-    <div class="tabs" role="tablist" aria-label="Room sections" use:slidePill>
+    <div class="tabs" role="tablist" aria-label={tr("room.sections")} use:slidePill>
       {#each tabs as t (t.id)}
         <button role="tab" class="tab" class:on={tab === t.id} aria-selected={tab === t.id} onclick={() => setTab(t.id)} title={t.label} aria-label={t.label}><span class="ti"><Icon name={t.icon} size={16} /></span><span class="lbl">{t.label}{#if t.id === "pins" && pinsOf(room.id).length > 0}<span class="cnt">{pinsOf(room.id).length}</span>{/if}</span></button>
       {/each}
@@ -103,22 +104,22 @@
     <div class="right">
       {#if !popout}
       {#if room.isDirect}
-        <button class="btn" onclick={() => callPerson(room, false)} disabled={inCall} title="Audio call" aria-label="Audio call"><Icon name="phone" size={16} /><span class="ml">Audio call</span></button>
+        <button class="btn" onclick={() => callPerson(room, false)} disabled={inCall} title={tr("menu.audioCall")} aria-label={tr("menu.audioCall")}><Icon name="phone" size={16} /><span class="ml">{tr("menu.audioCall")}</span></button>
       {/if}
       <span class="split">
         {#if room.isDirect}
-          <button class="btn meet" onclick={() => callPerson(room, true)} disabled={inCall} title="Video call" aria-label="Video call"><Icon name="video" size={16} /><span class="ml">Video call</span></button>
+          <button class="btn meet" onclick={() => callPerson(room, true)} disabled={inCall} title={tr("menu.videoCall")} aria-label={tr("menu.videoCall")}><Icon name="video" size={16} /><span class="ml">{tr("menu.videoCall")}</span></button>
         {:else}
-          <button class="btn meet" onclick={() => joinSpaceMeeting(room)} disabled={inCall} title={callsExternal() ? "Open the meeting of this space in the Webex app" : "Join the meeting of this space in rustyex"} aria-label="Meet"><Icon name="video" size={16} /><span class="ml">Meet</span></button>
+          <button class="btn meet" onclick={() => joinSpaceMeeting(room)} disabled={inCall} title={callsExternal() ? tr("room.meetExternal") : tr("room.meetInApp")} aria-label={tr("room.meet")}><Icon name="video" size={16} /><span class="ml">{tr("room.meet")}</span></button>
         {/if}
-        <Dropdown items={meetItems} label="More meeting options" triggerClass="btn meet chev"><Icon name="chevron-down" size={14} /></Dropdown>
+        <Dropdown items={meetItems} label={tr("room.moreMeeting")} triggerClass="btn meet chev"><Icon name="chevron-down" size={14} /></Dropdown>
       </span>
       {/if}
       {#if secondary}
-        <Dropdown items={switchItems} label="Change the space of this pane" icon="columns" />
-        <button class="icon-btn" onclick={onclose ?? closeSplit} aria-label="Close split view" title="Close split view"><Icon name="close" /></button>
+        <Dropdown items={switchItems} label={tr("room.switchPane")} icon="columns" />
+        <button class="icon-btn" onclick={onclose ?? closeSplit} aria-label={tr("room.closeSplit")} title={tr("room.closeSplit")}><Icon name="close" /></button>
       {/if}
-      <button class="icon-btn" onclick={openMenu} aria-label="Space actions" title="Space actions" aria-haspopup="menu"><Icon name="more" /></button>
+      <button class="icon-btn" onclick={openMenu} aria-label={tr("room.actions")} title={tr("room.actions")} aria-haspopup="menu"><Icon name="more" /></button>
     </div>
   </header>
 
@@ -139,13 +140,13 @@
     <div class="dock" bind:clientHeight={dockH}>
       {#if typingLine(room.id)}<p class="typing muted" role="status" aria-live="polite">{typingLine(room.id)}…</p>{/if}
       {#if blocked}
-        <p class="notice glass" role="status"><Icon name="flag" size={14} /> Only moderators can post in this space.</p>
+        <p class="notice glass" role="status"><Icon name="flag" size={14} /> {tr("room.announceNotice")}</p>
       {:else}
         <MeetingSuggestion {room} />
-        <Composer bind:this={composer} roomId={room.id} placeholder="Message {room.title}" />
+        <Composer bind:this={composer} roomId={room.id} placeholder={tr("composer.messageTo", { title: room.title })} />
       {/if}
     </div>
-    {#if dragFiles}<div class="drop" aria-hidden="true">Drop files to attach</div>{/if}
+    {#if dragFiles}<div class="drop" aria-hidden="true">{tr("composer.drop")}</div>{/if}
   {:else if tab === "people"}
     <PeopleTab {room} />
   {:else if tab === "pins"}

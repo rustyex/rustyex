@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { DEVICE } from "./platform";
+  import { device, t, tOr } from "./i18n.svelte";
   import { app, folderNames, loadDetails, setPrefs } from "./state.svelte";
   import { spaceMenuItems } from "./menus/space";
   import "./menus/favorites";
@@ -21,8 +21,8 @@
   // The sounds load the first time that the sound panel opens.
   let soundOptions = $state<SoundOptions | null>(null);
   const soundList = $derived<SoundOption[]>([
-    { id: DEFAULT_SOUND, label: "Default" },
-    { id: NO_SOUND, label: "No sound" },
+    { id: DEFAULT_SOUND, label: t("sound.default") },
+    { id: NO_SOUND, label: t("sound.none") },
     ...(soundOptions?.builtin.map((b) => ({ id: "builtin:" + b.id, label: b.label })) ?? BUILTIN_SOUNDS),
     ...(soundOptions?.system.map((n) => ({ id: systemSoundId(n), label: n })) ?? []),
   ]);
@@ -30,11 +30,11 @@
     view = "sound";
     if (!soundOptions) void api.soundOptions().then((o) => (soundOptions = o)).catch(() => {});
   }
-  const LEVELS: { level: NotifyLevel; label: string }[] = [
-    { level: "all", label: "All messages" },
-    { level: "mentions", label: "Mentions only" },
-    { level: "off", label: "Nothing" },
-  ];
+  const LEVELS = $derived<{ level: NotifyLevel; label: string }[]>([
+    { level: "all", label: t("notify.all") },
+    { level: "mentions", label: t("notify.mentions") },
+    { level: "off", label: t("notify.off") },
+  ]);
   let newFolder = $state("");
 
   const items = $derived(room ? spaceMenuItems(room, { close, act, showFolders: () => (view = "folder"), showNotifications: () => (view = "notify"), showSounds, showSummary: () => (view = "summary") }) : []);
@@ -53,35 +53,35 @@
 </script>
 
 {#if menu && room}
-  <Menu {items} x={menu.x} y={menu.y} label="Actions for {displayTitle(room)}" onclose={close} focusKey={view} rows={view === "main" ? items.length : view === "notify" ? 5 : view === "summary" ? 5 : view === "sound" ? Math.min(soundList.length, 12) + 3 : folderNames().length + 4} panel={view === "folder" ? folderPanel : view === "notify" ? notifyPanel : view === "summary" ? summaryPanel : view === "sound" ? soundPanel : undefined} />
+  <Menu {items} x={menu.x} y={menu.y} label={t("side.actionsFor", { title: displayTitle(room) })} onclose={close} focusKey={view} rows={view === "main" ? items.length : view === "notify" ? 5 : view === "summary" ? 5 : view === "sound" ? Math.min(soundList.length, 12) + 3 : folderNames().length + 4} panel={view === "folder" ? folderPanel : view === "notify" ? notifyPanel : view === "summary" ? summaryPanel : view === "sound" ? soundPanel : undefined} />
 {/if}
 
 {#snippet summaryPanel()}
   {#if room}
-    <div class="title">Summarize on this {DEVICE}</div>
-    <button role="menuitem" disabled={room.unreadCount === 0} onclick={() => act(() => void summarizeUnreadOfRoom(room))}><Icon name="mark-unread" size={14} /> Unread messages</button>
+    <div class="title">{t("menu.summarizeTitle", { device: device() })}</div>
+    <button role="menuitem" disabled={room.unreadCount === 0} onclick={() => act(() => void summarizeUnreadOfRoom(room))}><Icon name="mark-unread" size={14} /> {t("summary.unread")}</button>
     {#each SUMMARY_RANGES as r (r.id)}
-      <button role="menuitem" onclick={() => act(() => void summarizeRangeOfRoom(room, r))}><Icon name="clock" size={14} /> {r.label}</button>
+      <button role="menuitem" onclick={() => act(() => void summarizeRangeOfRoom(room, r))}><Icon name="clock" size={14} /> {tOr("summary." + r.id, r.label)}</button>
     {/each}
-    <button role="menuitem" onclick={() => (view = "main")}>Back</button>
+    <button role="menuitem" onclick={() => (view = "main")}>{t("top.back")}</button>
   {/if}
 {/snippet}
 
 {#snippet notifyPanel()}
   {#if room}
-    <div class="title">Notifications</div>
+    <div class="title">{t("menu.notifications")}</div>
     {#each LEVELS as l (l.level)}
       <button role="menuitem" class:current={notifyLevelOf(room.id) === l.level} onclick={() => act(() => void setNotifyLevel(room.id, l.level))}>
         <Icon name={notifyLevelOf(room.id) === l.level ? "check" : "bell"} size={14} /> {l.label}
       </button>
     {/each}
-    <button role="menuitem" onclick={() => (view = "main")}>Back</button>
+    <button role="menuitem" onclick={() => (view = "main")}>{t("top.back")}</button>
   {/if}
 {/snippet}
 
 {#snippet soundPanel()}
   {#if room}
-    <div class="title">Notification sound</div>
+    <div class="title">{t("menu.sound")}</div>
     <div class="sound-list">
       {#each soundList as s (s.id)}
         <button role="menuitem" class:current={soundOf(room.id) === s.id} onclick={() => { setSpaceSound(room.id, s.id); void previewSound(s.id); }}>
@@ -89,26 +89,26 @@
         </button>
       {/each}
     </div>
-    {#if soundOptions && !soundOptions.canPlay}<div class="title">This system plays no custom sounds.</div>{/if}
-    <button role="menuitem" onclick={() => (view = "main")}>Back</button>
+    {#if soundOptions && !soundOptions.canPlay}<div class="title">{t("sound.noCustom")}</div>{/if}
+    <button role="menuitem" onclick={() => (view = "main")}>{t("top.back")}</button>
   {/if}
 {/snippet}
 
 {#snippet folderPanel()}
   {#if room}
-    <div class="title">Move to folder</div>
+    <div class="title">{t("menu.moveFolder")}</div>
     {#each folderNames() as f (f)}
       <button role="menuitem" class:current={room.folder === f} onclick={() => act(() => void setPrefs(room.id, { folder: f }))}>
         <Icon name="folder" size={14} /> {f}
       </button>
     {/each}
     {#if room.folder}
-      <button role="menuitem" onclick={() => act(() => void setPrefs(room.id, { folder: null }))}>Remove from folder</button>
+      <button role="menuitem" onclick={() => act(() => void setPrefs(room.id, { folder: null }))}>{t("menu.removeFromFolder")}</button>
     {/if}
     <form onsubmit={(e) => { e.preventDefault(); const n = newFolder.trim(); if (n) act(() => void setPrefs(room.id, { folder: n })); }}>
-      <input placeholder="New folder name" aria-label="New folder name" bind:value={newFolder} />
+      <input placeholder={t("side.newFolderName")} aria-label={t("side.newFolderName")} bind:value={newFolder} />
     </form>
-    <button role="menuitem" onclick={() => (view = "main")}>Back</button>
+    <button role="menuitem" onclick={() => (view = "main")}>{t("top.back")}</button>
   {/if}
 {/snippet}
 

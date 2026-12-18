@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "./i18n.svelte";
   import { tick, untrack } from "svelte";
   import { actions, app, selectRoom } from "./state.svelte";
   import { messagePerson, refFromPerson } from "./personActions";
@@ -88,8 +89,8 @@
 
 {#if app.paletteOpen}
   <div class="backdrop" role="presentation" onpointerdown={() => (app.paletteOpen = false)}>
-    <div class="glass panel" role="dialog" aria-modal="true" aria-label="Command palette" tabindex="-1" onpointerdown={(e) => e.stopPropagation()} onkeydown={keydown}>
-      <input bind:this={input} bind:value={query} oninput={() => dir.set(query)} placeholder="Type a room, a person or an action" aria-label="Command" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-activedescendant={total ? "cmd-" + active : undefined} />
+    <div class="glass panel" role="dialog" aria-modal="true" aria-label={t("palette.label")} tabindex="-1" onpointerdown={(e) => e.stopPropagation()} onkeydown={keydown}>
+      <input bind:this={input} bind:value={query} oninput={() => dir.set(query)} placeholder={t("palette.ph")} aria-label={t("palette.command")} role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-activedescendant={total ? "cmd-" + active : undefined} />
       <ul id="cmd-list" role="listbox">
         {#each items as it, i (it.id)}
           <li id="cmd-{i}" role="option" aria-selected={i === active}>
@@ -108,11 +109,11 @@
             <PersonResult {person} id="cmd-{i}" active={i === active} onhover={() => (active = i)} />
           </li>
         {/each}
-        {#if total === 0}<li class="none muted">{dir.busy ? "Searching..." : "No matches."}</li>
-        {:else if dir.busy}<li class="none muted">Searching people...</li>{/if}
+        {#if total === 0}<li class="none muted">{dir.busy ? t("palette.searching") : t("palette.none")}</li>
+        {:else if dir.busy}<li class="none muted">{t("palette.people")}</li>{/if}
         {#if !dir.busy && people.length === 0 && query.trim().length >= PEOPLE_MIN_CHARS}<li class="none muted">{PEOPLE_EMPTY_TEXT}</li>{/if}
       </ul>
-      {#if hotkeyKeys}<p class="foot muted">Open from any app with <kbd>{hotkeyKeys}</kbd></p>{/if}
+      {#if hotkeyKeys}<p class="foot muted">{t("palette.footBefore")} <kbd>{hotkeyKeys}</kbd></p>{/if}
     </div>
   </div>
 {/if}

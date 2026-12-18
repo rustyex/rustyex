@@ -8,15 +8,17 @@
   import { onMount } from "svelte";
   import { showConnDot } from "./connDot";
   import { isMac } from "./platform";
+  import { t, tOr, type MessageKey } from "./i18n.svelte";
 
-  const builtIn: { view: View; label: string; icon: IconName }[] = [
-    { view: "messaging", label: "Messaging", icon: "chat" },
-    { view: "threads", label: "Threads", icon: "thread" },
-    { view: "meetings", label: "Meetings", icon: "video" },
-    { view: "mentions", label: "Mentions", icon: "at" },
+  const builtIn: { view: View; label: MessageKey; icon: IconName }[] = [
+    { view: "messaging", label: "nav.messaging", icon: "chat" },
+    { view: "threads", label: "nav.threads", icon: "thread" },
+    { view: "meetings", label: "nav.meetings", icon: "video" },
+    { view: "mentions", label: "nav.mentions", icon: "at" },
   ];
   // Views that the registry enables come after the built-in ones, in registry order.
-  const items = $derived([...builtIn, ...railViews().map((v) => ({ view: v.id, label: v.label, icon: v.icon }))]);
+  // A registry view without a catalog key keeps its own label.
+  const items = $derived([...builtIn.map((b) => ({ ...b, label: t(b.label) })), ...railViews().map((v) => ({ view: v.id, label: tOr("nav." + v.id, v.label), icon: v.icon }))]);
 
   const unread = $derived(countedRooms().reduce((n, r) => n + (r.unreadCount > 0 && !r.muted ? 1 : 0), 0));
   const mentions = $derived(totalMentions());
@@ -27,18 +29,18 @@
   $effect(() => { void app.conn; connSince = Date.now(); });
   onMount(() => { const t = setInterval(() => (now = Date.now()), 1000); return () => clearInterval(t); });
   const connShown = $derived(showConnDot(app.conn, connSince, startedAt, now));
-  const connLabel = $derived({ online: "Connected", connecting: "Connecting", offline: "Offline" }[app.conn]);
+  const connLabel = $derived(t(("conn." + app.conn) as MessageKey));
   const threadUnread = $derived(totalThreadUnread());
   const badgeFor = (v: View) => (v === "messaging" ? unread : v === "mentions" ? mentions : v === "threads" ? threadUnread : (railViews().find((d) => d.id === v)?.badge?.() ?? 0));
 </script>
 
-<nav class="rail" class:native-frame={!isMac} aria-label="Main" data-tauri-drag-region>
+<nav class="rail" class:native-frame={!isMac} aria-label={t("nav.main")} data-tauri-drag-region>
   <div class="me">
     <AvailabilityMenu
       extra={[
-        { label: "Personal room", icon: "video", run: openPersonalRoom },
-        { label: "Settings", icon: "settings", run: () => openDialog("settings") },
-        { label: "Log out", icon: "logout", run: () => void logout() },
+        { label: t("nav.personalRoom"), icon: "video", run: openPersonalRoom },
+        { label: t("common.settings"), icon: "settings", run: () => openDialog("settings") },
+        { label: t("nav.logOut"), icon: "logout", run: () => void logout() },
       ]}
     />
   </div>
@@ -46,7 +48,7 @@
   <div class="items">
     {#each items as it (it.view)}
       {@const n = badgeFor(it.view)}
-      <button class="item" class:active={app.view === it.view} aria-current={app.view === it.view ? "page" : undefined} onclick={() => setView(it.view)} aria-label={n > 0 ? it.label + " " + (n > 99 ? "99+" : n) + " new" : it.label}>
+      <button class="item" class:active={app.view === it.view} aria-current={app.view === it.view ? "page" : undefined} onclick={() => setView(it.view)} aria-label={n > 0 ? t("nav.newCount", { label: it.label, count: n > 99 ? "99+" : n }) : it.label}>
         <span class="ico">
           <Icon name={it.icon} size={20} />
           {#if n > 0}<span class="badge" aria-hidden="true">{n > 99 ? "99+" : n}</span>{/if}
@@ -57,9 +59,9 @@
   </div>
 
   <div class="bottom">
-    <button class="item" onclick={() => openDialog("settings")} aria-label="Settings">
+    <button class="item" onclick={() => openDialog("settings")} aria-label={t("common.settings")}>
       <span class="ico"><Icon name="settings" size={20} /></span>
-      <span class="lbl" aria-hidden="true">Settings</span>
+      <span class="lbl" aria-hidden="true">{t("common.settings")}</span>
     </button>
     {#if connShown}<span class="conn" title={connLabel}><span class="dot {app.conn}" role="img" aria-label={connLabel}></span></span>{/if}
   </div>

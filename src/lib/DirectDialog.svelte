@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "./i18n.svelte";
   import { app, notify, openDraftDirect } from "./state.svelte";
   import type { PersonView } from "./types";
   import Modal from "./Modal.svelte";
@@ -20,7 +21,7 @@
 </script>
 
 {#if app.dialog === "direct"}
-  <Modal title="Message a person" onclose={() => (app.dialog = null)}>
-    <PersonPicker onpick={pick} label="To" />
+  <Modal title={t("dlg.messagePerson")} onclose={() => (app.dialog = null)}>
+    <PersonPicker onpick={pick} label={t("dlg.to")} />
   </Modal>
 {/if}

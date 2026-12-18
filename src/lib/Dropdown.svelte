@@ -8,6 +8,7 @@
 </script>
 
 <script lang="ts">
+  import { t } from "./i18n.svelte";
   import { tick, type Snippet } from "svelte";
   import Icon from "./Icon.svelte";
 
@@ -77,7 +78,7 @@
       {#if sub}
         <button role="menuitem" class="back" onclick={back}>
           <span class="flip"><Icon name="chevron" size={12} /></span>
-          <span><span class="sr-only">Back from</span> {sub.label}</span>
+          <span><span class="sr-only">{t("dropdown.backFrom")}</span> {sub.label}</span>
         </button>
         <hr />
       {/if}

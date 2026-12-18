@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "./i18n.svelte";
   import { app } from "./state.svelte";
   import { closeSplit, dragSplit, split } from "./state/split.svelte";
   import type { RoomView } from "./types";
@@ -14,7 +15,7 @@
 <div class="split" bind:clientWidth={width} style:grid-template-columns={second ? "minmax(0, " + split.ratio + "fr) 1px minmax(0, " + (1 - split.ratio) + "fr)" : "minmax(0, 1fr)"}>
   <div class="cell"><RoomPane bind:this={pane} {room} /></div>
   {#if second}
-    <Resizer label="Resize split view" value={split.ratio * 100} min={25} max={75} onresize={(d) => dragSplit(d, width)} />
+    <Resizer label={t("app.resizeSplit")} value={split.ratio * 100} min={25} max={75} onresize={(d) => dragSplit(d, width)} />
     {#key second.id}
       <div class="cell"><RoomPane room={second} secondary onclose={closeSplit} /></div>
     {/key}

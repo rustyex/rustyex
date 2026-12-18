@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "./i18n.svelte";
   import { app, createSpace, notify } from "./state.svelte";
   import type { PersonView } from "./types";
   import Modal from "./Modal.svelte";
@@ -27,19 +28,19 @@
 </script>
 
 {#if app.dialog === "createSpace"}
-  <Modal title="Create a space" onclose={() => (app.dialog = null)}>
+  <Modal title={t("dlg.createSpace")} onclose={() => (app.dialog = null)}>
     <form id="create-form" onsubmit={submit}>
-      <label for="cs-title">Space name</label>
-      <input id="cs-title" bind:value={title} placeholder="Name your space" maxlength="140" autocomplete="off" />
-      <span class="lab">Add people</span>
-      <PersonPicker onpick={add} label="Add people" exclude={people.map((p) => p.id)} />
+      <label for="cs-title">{t("dlg.spaceName")}</label>
+      <input id="cs-title" bind:value={title} placeholder={t("dlg.nameYourSpace")} maxlength="140" autocomplete="off" />
+      <span class="lab">{t("menu.addPeople")}</span>
+      <PersonPicker onpick={add} label={t("menu.addPeople")} exclude={people.map((p) => p.id)} />
       {#if people.length > 0}
         <ul>
           {#each people as p (p.id)}
             <li>
               <Avatar name={p.displayName} id={p.id} src={p.avatar} size={24} />
               <span class="n">{p.displayName}</span>
-              <button type="button" class="icon-btn sm" onclick={() => (people = people.filter((x) => x.id !== p.id))} aria-label="Remove {p.displayName}"><Icon name="close" size={12} /></button>
+              <button type="button" class="icon-btn sm" onclick={() => (people = people.filter((x) => x.id !== p.id))} aria-label={t("composer.removeNamed", { name: p.displayName })}><Icon name="close" size={12} /></button>
             </li>
           {/each}
         </ul>

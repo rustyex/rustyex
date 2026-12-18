@@ -7,6 +7,7 @@ import { setPresence } from "./presence.svelte";
 import { refreshRooms, selectRoom } from "./rooms.svelte";
 import { closeThread } from "./threads.svelte";
 import { openDialog } from "./overlays.svelte";
+import { t } from "../i18n.svelte";
 
 export async function loadMembers(roomId: string, force = false): Promise<MemberView[]> {
   if (!force && app.members[roomId]) return app.members[roomId];
@@ -16,7 +17,7 @@ export async function loadMembers(roomId: string, force = false): Promise<Member
     setPresence(list.filter((m) => m.status).map((m) => ({ id: m.personId, status: m.status })));
     return list;
   } catch (e) {
-    notify("Could not load members. " + errText(e));
+    notify(t("err.loadMembers", { error: errText(e) }));
     return app.members[roomId] ?? [];
   }
 }
@@ -43,7 +44,7 @@ export async function markRoomRead(roomId: string) {
 
 export async function markRoomUnread(roomId: string) {
   try {
-    if (!(await api.markUnread(roomId))) { notify("There is no message from another person to mark."); return; }
+    if (!(await api.markUnread(roomId))) { notify(t("err.noMarkUnread")); return; }
     await refreshRooms();
   } catch (e) { notify(errText(e)); }
 }
@@ -56,7 +57,7 @@ export async function loadDetails(roomId: string, force = false): Promise<SpaceD
     app.details[roomId] = d;
     return d;
   } catch (e) {
-    notify("Could not load the space details. " + errText(e));
+    notify(t("err.loadDetails", { error: errText(e) }));
     return null;
   }
 }
@@ -80,23 +81,23 @@ export async function saveSpace(roomId: string, title: string, description: stri
     if (app.details[roomId]) app.details[roomId] = { ...app.details[roomId], title, description: description || null };
     return true;
   } catch (e) {
-    notify("Could not save the space. " + errText(e));
+    notify(t("err.saveSpace", { error: errText(e) }));
     return false;
   }
 }
 
 export function requestDeleteSpace(room: RoomView) {
   askConfirm({
-    title: "Delete space",
-    body: "Delete " + room.title + " for everybody? All messages are lost. You cannot undo this.",
-    label: "Delete",
+    title: t("confirm.deleteSpace.title"),
+    body: t("confirm.deleteSpace.body", { title: room.title }),
+    label: t("common.delete"),
     danger: true,
     run: async () => {
       try {
         await api.deleteSpace(room.id);
         dropRoom(room.id);
       } catch (e) {
-        notify("Could not delete the space. " + errText(e));
+        notify(t("err.deleteSpace", { error: errText(e) }));
       }
     },
   });
@@ -141,7 +142,7 @@ export async function createSpace(title: string, emails: string[]): Promise<bool
     await selectRoom(room.id);
     return true;
   } catch (e) {
-    notify("Could not create the space. " + errText(e));
+    notify(t("err.createSpace", { error: errText(e) }));
     return false;
   }
 }
@@ -165,7 +166,7 @@ export async function startDirect(email: string, text: string): Promise<boolean>
     await selectRoom(room.id);
     return true;
   } catch (e) {
-    notify("Could not start the conversation. " + errText(e));
+    notify(t("err.startConversation", { error: errText(e) }));
     return false;
   }
 }
@@ -177,16 +178,16 @@ export async function renameSpace(roomId: string, title: string): Promise<boolea
     if (room) room.title = title;
     return true;
   } catch (e) {
-    notify("Rename failed. " + errText(e));
+    notify(t("err.rename", { error: errText(e) }));
     return false;
   }
 }
 
 export function requestLeave(room: RoomView) {
   askConfirm({
-    title: "Leave space",
-    body: "You will leave " + room.title + " and lose access to its messages.",
-    label: "Leave",
+    title: t("confirm.leave.title"),
+    body: t("confirm.leave.body", { title: room.title }),
+    label: t("common.leave"),
     danger: true,
     run: async () => {
       try {
@@ -199,7 +200,7 @@ export function requestLeave(room: RoomView) {
           if (next) await selectRoom(next.id);
         }
       } catch (e) {
-        notify("Could not leave the space. " + errText(e));
+        notify(t("err.leave", { error: errText(e) }));
       }
     },
   });
@@ -211,23 +212,23 @@ export async function addPerson(roomId: string, email: string): Promise<boolean>
     await loadMembers(roomId, true);
     return true;
   } catch (e) {
-    notify("Could not add the person. " + errText(e));
+    notify(t("err.addPerson", { error: errText(e) }));
     return false;
   }
 }
 
 export function requestRemoveMember(roomId: string, member: MemberView) {
   askConfirm({
-    title: "Remove person",
-    body: "Remove " + member.displayName + " from this space?",
-    label: "Remove",
+    title: t("confirm.remove.title"),
+    body: t("confirm.remove.body", { name: member.displayName }),
+    label: t("common.remove"),
     danger: true,
     run: async () => {
       try {
         await api.removeMember(member.membershipId);
         app.members[roomId] = (app.members[roomId] ?? []).filter((m) => m.membershipId !== member.membershipId);
       } catch (e) {
-        notify("Could not remove the person. " + errText(e));
+        notify(t("err.removePerson", { error: errText(e) }));
       }
     },
   });

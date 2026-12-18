@@ -7,6 +7,7 @@ import { visibleRooms } from "./sections.svelte";
 import { inTimeline } from "./views.svelte";
 import { openThread, closeThread } from "./threads.svelte";
 import { pruneSpaceStates } from "./spaceStates.svelte";
+import { t } from "../i18n.svelte";
 
 // ---------- rooms and messages ----------
 
@@ -20,7 +21,7 @@ export async function hideDirectRoom(roomId: string, hidden: boolean) {
     await api.hideDirect(roomId, hidden);
     if (hidden && app.selectedId === roomId) app.selectedId = null;
     await refreshRooms();
-  } catch (e) { notify("Could not hide the conversation. " + errText(e)); }
+  } catch (e) { notify(t("err.hide", { error: errText(e) })); }
 }
 
 /** Gives or takes the moderator role. The member list of the space updates in place. */
@@ -31,7 +32,7 @@ export async function setMemberModerator(roomId: string, membershipId: string, m
     if (list) app.members[roomId] = list.map((m) => (m.membershipId === membershipId ? { ...m, isModerator: updated.isModerator } : m));
     if (app.details[roomId] && updated.personId === app.me?.id) app.details[roomId] = { ...app.details[roomId], isModerator: updated.isModerator };
     void refreshRooms();
-  } catch (e) { notify("Could not change the moderator role. " + errText(e)); }
+  } catch (e) { notify(t("err.moderator", { error: errText(e) })); }
 }
 
 /** Locks a space so that only moderators change its members, or unlocks it. */
@@ -42,7 +43,7 @@ export async function setSpaceLocked(roomId: string, locked: boolean) {
     if (room) room.isLocked = locked;
     if (app.details[roomId]) app.details[roomId] = { ...app.details[roomId], isLocked: locked };
     await refreshRooms();
-  } catch (e) { notify("Could not " + (locked ? "lock" : "unlock") + " the space. " + errText(e)); }
+  } catch (e) { notify(t(locked ? "err.lock" : "err.unlock", { error: errText(e) })); }
 }
 
 /** Turns announcement mode on or off. Only moderators can post while it is on. */
@@ -53,7 +54,7 @@ export async function setSpaceAnnouncementOnly(roomId: string, on: boolean) {
     if (room) room.isAnnouncementOnly = on;
     if (app.details[roomId]) app.details[roomId] = { ...app.details[roomId], isAnnouncementOnly: on };
     await refreshRooms();
-  } catch (e) { notify("Could not change the announcement mode. " + errText(e)); }
+  } catch (e) { notify(t("err.announce", { error: errText(e) })); }
 }
 
 export function mergeById(existing: MessageView[], incoming: MessageView[]): MessageView[] {
@@ -154,7 +155,7 @@ export async function jumpToMessage(roomId: string, messageId: string, parentId:
     app.loadingOlder = false;
   }
   const top = has();
-  if (!top) { notify("The message is too far back. Scroll up to load more history."); return; }
+  if (!top) { notify(t("err.tooFarBack")); return; }
   if (parentId) {
     await openThread(top);
     await tick();

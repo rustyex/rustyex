@@ -7,6 +7,7 @@
   import { formatTime } from "./util";
   import { keys } from "./platform";
   import Avatar from "./Avatar.svelte";
+  import { t, tOr } from "./i18n.svelte";
 
   const vips = $derived(vipList(app.settings));
   const folders = $derived(folderNames());
@@ -16,50 +17,50 @@
   let duration = $state("4");
 </script>
 
-<h3>VIP people</h3>
+<h3>{t("att.vipTitle")}</h3>
 <label class="check">
   <input type="checkbox" checked={app.settings.vipThroughQuiet !== false} onchange={(e) => setVipThroughQuiet(e.currentTarget.checked)} />
   <span>
-    VIP messages get through quiet hours and Do not disturb
-    <small class="muted">A VIP message still follows the mute switch and the notification level of its space.</small>
+    {t("att.vipThrough")}
+    <small class="muted">{t("att.vipThroughNote")}</small>
   </span>
 </label>
 {#if vips.length === 0}
-  <small class="muted">No VIP people yet. Open the menu of a person or their profile and choose Mark as VIP.</small>
+  <small class="muted">{t("att.noVips")}</small>
 {:else}
   <ul class="vips">
     {#each vips as v (v.id)}
       <li>
         <Avatar name={v.name} id={v.id} size={22} />
         <span class="name">{v.name}</span>
-        <button class="btn small ghost" onclick={() => toggleVip({ id: v.id, name: v.name })}>Remove</button>
+        <button class="btn small ghost" onclick={() => toggleVip({ id: v.id, name: v.name })}>{t("common.remove")}</button>
       </li>
     {/each}
   </ul>
 {/if}
 
-<h3>Focus mode</h3>
-<small class="muted">While on, the room list, the badge, the menu bar count and notifications show only the chosen folders and VIP people. Toggle it from the menu bar, the command palette or {keys("Mod+Shift+M")}.</small>
-<div class="folders" role="group" aria-label="Folders in focus mode">
+<h3>{t("att.focusTitle")}</h3>
+<small class="muted">{t("att.focusNote", { keys: keys("Mod+Shift+M") })}</small>
+<div class="folders" role="group" aria-label={t("att.focusFolders")}>
   {#each folders as f (f)}
     <label class="check small"><input type="checkbox" checked={chosen.includes(f)} onchange={() => toggleFocusFolder(f)} /><span>{f}</span></label>
   {:else}
-    <small class="muted">You have no folders yet. Move a space to a folder from its menu.</small>
+    <small class="muted">{t("att.noFolders")}</small>
   {/each}
 </div>
 <label class="check">
   <input type="checkbox" checked={app.settings.focusVips !== false} onchange={(e) => updateSettings({ focusVips: e.currentTarget.checked })} />
-  <span>Keep VIP people <small class="muted">Their direct spaces and their messages stay visible.</small></span>
+  <span>{t("att.keepVips")} <small class="muted">{t("att.keepVipsNote")}</small></span>
 </label>
 <div class="row">
   {#if active}
-    <span class="muted">{app.settings.focusUntil ? "On until " + formatTime(new Date(app.settings.focusUntil).toISOString()) : "On until you turn it off"}</span>
-    <button class="btn" onclick={stopFocus}>Turn off</button>
+    <span class="muted">{app.settings.focusUntil ? t("att.onUntil", { time: formatTime(new Date(app.settings.focusUntil).toISOString()) }) : t("att.onForever")}</span>
+    <button class="btn" onclick={stopFocus}>{t("side.turnOff")}</button>
   {:else}
-    <select aria-label="End time of focus mode" bind:value={duration}>
-      {#each FOCUS_DURATIONS as d, i (d.label)}<option value={String(i)}>{d.label}</option>{/each}
+    <select aria-label={t("att.endTime")} bind:value={duration}>
+      {#each FOCUS_DURATIONS as d, i (d.label)}<option value={String(i)}>{tOr("focus.dur." + i, d.label)}</option>{/each}
     </select>
-    <button class="btn primary" onclick={() => startFocus(FOCUS_DURATIONS[Number(duration)].minutes)}>Turn on</button>
+    <button class="btn primary" onclick={() => startFocus(FOCUS_DURATIONS[Number(duration)].minutes)}>{t("att.turnOn")}</button>
   {/if}
 </div>
 

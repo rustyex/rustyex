@@ -2,6 +2,7 @@
   import { onMount, tick, type Snippet } from "svelte";
   import Icon from "./Icon.svelte";
   import type { MenuItem } from "./menus/types";
+  import { localeWidth } from "./i18n.svelte";
 
   interface Props {
     items: MenuItem[];
@@ -24,7 +25,8 @@
     /** A change of this value moves the focus to the first row. */
     focusKey?: unknown;
   }
-  let { items, x, y, align = "left", width = 232, label, onclose, header, panel, rows, extra = 24, focusKey }: Props = $props();
+  let { items, x, y, align = "left", width: baseWidth = 232, label, onclose, header, panel, rows, extra = 24, focusKey }: Props = $props();
+  const width = $derived(localeWidth(baseWidth));
 
   let el = $state<HTMLElement>();
   // The focus returns to the element that opened the menu when the menu closes.

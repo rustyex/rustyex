@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { DEVICE } from "./platform";
+  import { device, t, tn, tOr } from "./i18n.svelte";
   import { tick } from "svelte";
   import type { MessageView } from "./types";
   import { renderMessage } from "./markdown";
@@ -58,7 +58,7 @@
   }
   let {
     messages, scopeKey, loading = false, loadingOlder = false, hasMore = false, onLoadOlder, onOpenThread, onFollowUp,
-    emptyText = "No messages yet.", pinned = null, threadCards = true, showContext = false, unreadCount, scrolled = $bindable(false),
+    emptyText, pinned = null, threadCards = true, showContext = false, unreadCount, scrolled = $bindable(false),
   }: Props = $props();
 
   // A new space starts at the top of its own scroll position.
@@ -252,7 +252,7 @@
   async function saveEdit(m: MessageView) {
     const text = editText.trim();
     if (saving) return;
-    if (!text) { notify("A message cannot be empty. Delete it instead."); return; }
+    if (!text) { notify(t("ml.emptyEdit")); return; }
     if (text === m.text.trim()) { editingId = null; return; }
     saving = true;
     const ok = await editMessage(m, text);
@@ -288,34 +288,34 @@
     if (!menu) return [];
     const m = menu.m;
     if (menu.kind === "noreply") {
-      const items = noReplyPresets().map((p): MenuItem => ({ label: p.label, icon: "clock", run: () => act(() => watchForReply(m, p.at)) }));
-      if (isWatched(m.id)) items.push({ label: "Stop watching", icon: "close", sep: true, run: () => act(() => cancelWatch(m.id)) });
+      const items = noReplyPresets().map((p): MenuItem => ({ label: tOr("noreply." + p.id, p.label), icon: "clock", run: () => act(() => watchForReply(m, p.at)) }));
+      if (isWatched(m.id)) items.push({ label: t("ml.stopWatching"), icon: "close", sep: true, run: () => act(() => cancelWatch(m.id)) });
       return items;
     }
     if (menu.kind === "remind") {
       return [
-        ...remindPresets().map((p): MenuItem => ({ label: p.label, icon: "clock", run: () => act(() => void remindAt(m, p.at)) })),
-        { label: "Pick a date and time", icon: "calendar", sep: true, run: () => { customOpen = true; } },
-        { label: "Read later", icon: "bookmark", run: () => act(() => void readLater(m)) },
-        ...(m.isMine ? [{ label: "If nobody replies", icon: "reply" as const, sep: true, sub: true, run: () => { if (menu) menu = { ...menu, kind: "noreply" }; } }] : []),
+        ...remindPresets().map((p): MenuItem => ({ label: tOr("remind." + p.id, p.label), icon: "clock", run: () => act(() => void remindAt(m, p.at)) })),
+        { label: t("composer.pickDateLabel"), icon: "calendar", sep: true, run: () => { customOpen = true; } },
+        { label: t("ml.readLater"), icon: "bookmark", run: () => act(() => void readLater(m)) },
+        ...(m.isMine ? [{ label: t("ml.ifNoReply"), icon: "reply" as const, sep: true, sub: true, run: () => { if (menu) menu = { ...menu, kind: "noreply" }; } }] : []),
       ];
     }
     const out: MenuItem[] = [
-      { label: "Quote", icon: "quote", run: () => act(() => quoteInto(scopeKey, m.text)) },
-      { label: "Copy link", icon: "link", run: () => act(() => void copyText(messageLinkText(spaceDeepLink(m.roomId), m.text))) },
+      { label: t("menu.quote"), icon: "quote", run: () => act(() => quoteInto(scopeKey, m.text)) },
+      { label: t("menu.copyLink"), icon: "link", run: () => act(() => void copyText(messageLinkText(spaceDeepLink(m.roomId), m.text))) },
     ];
     out.push(messageIsPinned(m.roomId, m.id)
-      ? { label: "Unpin", icon: "pin", run: () => act(() => unpinMessage(m.roomId, m.id)) }
-      : { label: "Pin on this " + DEVICE, icon: "pin", run: () => act(() => pinMessage(m)) });
+      ? { label: t("menu.unpin"), icon: "pin", run: () => act(() => unpinMessage(m.roomId, m.id)) }
+      : { label: t("menu.pinOn", { device: device() }), icon: "pin", run: () => act(() => pinMessage(m)) });
     if (m.text.trim()) {
       out.push(shown[m.id]
-        ? { label: "Hide translation", icon: "sparkles", run: () => act(() => hideTranslation(m.id)) }
-        : { label: "Translate", icon: "sparkles", run: () => act(() => void translateMessage(m.id, m.text)) });
+        ? { label: t("menu.hideTranslation"), icon: "sparkles", run: () => act(() => hideTranslation(m.id)) }
+        : { label: t("menu.translate"), icon: "sparkles", run: () => act(() => void translateMessage(m.id, m.text)) });
     }
-    if (m.isMine) out.push({ label: "Edit", icon: "edit", run: () => act(() => void startEdit(m)) });
+    if (m.isMine) out.push({ label: t("menu.edit"), icon: "edit", run: () => act(() => void startEdit(m)) });
     // A moderator can try to delete the message of another person. Webex decides if it allows it.
     if (canDeleteMessage(m.isMine, app.rooms.find((r) => r.id === m.roomId), app.details[m.roomId])) {
-      out.push({ label: m.isMine ? "Delete" : "Delete as moderator", icon: "trash", danger: true, sep: true, run: () => act(() => requestDelete(m)) });
+      out.push({ label: m.isMine ? t("common.delete") : t("menu.deleteAsMod"), icon: "trash", danger: true, sep: true, run: () => act(() => requestDelete(m)) });
     }
     return out;
   });
@@ -371,29 +371,29 @@
   <button class="pill" onclick={jumpToUnread}>↑ Jump to first unread</button>
 {/if}
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events -->
-<div class="list" bind:this={el} {onscroll} {onclick} onwheel={markUser} ontouchmove={markUser} onpointerdown={markUser} onkeydown={(e) => { markKey(e); const mn = e.key === "Enter" || e.key === " " ? mentionOf(e.target) : null; if (mn) { e.preventDefault(); openMention(mn); } }} role="log" aria-live="polite" aria-label="Messages" tabindex="-1">
+<div class="list" bind:this={el} {onscroll} {onclick} onwheel={markUser} ontouchmove={markUser} onpointerdown={markUser} onkeydown={(e) => { markKey(e); const mn = e.key === "Enter" || e.key === " " ? mentionOf(e.target) : null; if (mn) { e.preventDefault(); openMention(mn); } }} role="log" aria-live="polite" aria-label={t("ml.messages")} data-msglist tabindex="-1">
   <div class="inner" bind:this={inner}>
   {#if hasMore && onLoadOlder}
-    <button class="older" onclick={onLoadOlder} disabled={loadingOlder}>{loadingOlder ? "Loading older messages..." : "Load older messages"}</button>
+    <button class="older" onclick={onLoadOlder} disabled={loadingOlder}>{loadingOlder ? t("ml.loadingOlder") : t("ml.loadOlder")}</button>
   {:else if all.length > 0 && !pinned}
-    <p class="start muted">Start of conversation</p>
+    <p class="start muted">{t("ml.start")}</p>
   {/if}
   {#if loading && all.length === 0}
-    <p class="empty muted">Loading...</p>
+    <p class="empty muted">{t("common.loading")}</p>
   {:else if all.length === 0}
-    <p class="empty muted">{emptyText}</p>
+    <p class="empty muted">{emptyText ?? t("ml.empty")}</p>
   {/if}
 
   {#if pinned}
     {@render article(pinned, true, true)}
-    <div class="divider"><span>{messages.length} {messages.length === 1 ? "reply" : "replies"}</span></div>
+    <div class="divider"><span>{tn("replies", messages.length)}</span></div>
   {/if}
 
   {#each rows as row (row.key)}
     {#if row.kind === "day"}
       <div class="day"><span>{row.label}</span></div>
     {:else if row.kind === "new"}
-      <div class="newline" role="separator" aria-label="New messages"><span>New</span></div>
+      <div class="newline" role="separator" aria-label={t("ml.newMessages")}><span>{t("ml.new")}</span></div>
     {:else}
       {@render article(row.msg, row.first, false)}
     {/if}
@@ -403,16 +403,16 @@
 </div>
 
 {#if menu}
-  <Menu items={menuItems} x={menu.x} y={menu.y} align="right" width={menu.kind === "more" ? 168 : 224} label={menu.kind === "remind" ? "Remind me" : menu.kind === "noreply" ? "Remind me if nobody replies" : "More actions"} onclose={closeMenu} focusKey={customOpen ? "custom" : menu.kind} rows={customOpen ? 3 : menuItems.length} panel={customOpen ? customPanel : undefined} />
+  <Menu items={menuItems} x={menu.x} y={menu.y} align="right" width={menu.kind === "more" ? 168 : 224} label={menu.kind === "remind" ? t("ml.remindMe") : menu.kind === "noreply" ? t("ml.remindNoReply") : t("ml.moreActions")} onclose={closeMenu} focusKey={customOpen ? "custom" : menu.kind} rows={customOpen ? 3 : menuItems.length} panel={customOpen ? customPanel : undefined} />
 {/if}
 
 {#snippet customPanel()}
   <form class="remind-form" onsubmit={setCustom}>
-    <label for="remind-at" class="muted">Remind me at</label>
+    <label for="remind-at" class="muted">{t("ml.remindAt")}</label>
     <input id="remind-at" type="datetime-local" bind:value={customAt} min={new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16)} />
     <div class="row">
-      <button type="button" class="btn sm" onclick={() => (customOpen = false)}>Back</button>
-      <button type="submit" class="btn sm primary" disabled={!customAt}>Set reminder</button>
+      <button type="button" class="btn sm" onclick={() => (customOpen = false)}>{t("top.back")}</button>
+      <button type="submit" class="btn sm primary" disabled={!customAt}>{t("ml.setReminder")}</button>
     </div>
   </form>
 {/snippet}
@@ -429,7 +429,7 @@
     <div class="body">
       {#if first}
         {#if showContext && m.parentId}
-          <button class="ctx" onclick={() => openThreadOf(m)} title="Open the thread">
+          <button class="ctx" onclick={() => openThreadOf(m)} title={t("ml.openThread")}>
             <Icon name="reply" size={11} /><span class="ctx-line">replied to <b>{m.parentAuthor ?? "a message"}</b>{#if m.parentPreview}<span class="ctx-text">{": " + plainText(m.parentPreview)}</span>{/if}</span>
           </button>
         {/if}
@@ -440,11 +440,11 @@
         </header>
       {/if}
       {#if editingId === m.id}
-        <textarea class="edit" bind:this={editEl} bind:value={editText} onkeydown={(e) => editKey(e, m)} rows={Math.min(8, Math.max(2, editText.split("\n").length))} aria-label="Edit message"></textarea>
-        <p class="edit-hint muted"><kbd>Enter</kbd> saves, <kbd>Esc</kbd> cancels, <kbd>Shift+Enter</kbd> adds a line.</p>
+        <textarea class="edit" bind:this={editEl} bind:value={editText} onkeydown={(e) => editKey(e, m)} rows={Math.min(8, Math.max(2, editText.split("\n").length))} aria-label={t("ml.editMessage")}></textarea>
+        <p class="edit-hint muted"><kbd>Enter</kbd> {t("edit.saves")} <kbd>Esc</kbd> {t("edit.cancels")} <kbd>Shift+Enter</kbd> {t("edit.addsLine")}</p>
       {:else}
         {#if m.text || m.html}
-          <div class="md" class:ed={m.edited}>{@html renderMessage(m, app.me?.id ?? null)}{#if m.edited}<span class="edited" title="This message was edited">edited</span>{/if}</div>
+          <div class="md" class:ed={m.edited}>{@html renderMessage(m, app.me?.id ?? null)}{#if m.edited}<span class="edited" title={t("ml.editedTip")}>{t("ml.edited")}</span>{/if}</div>
         {:else if m.edited}
           <span class="edited">edited</span>
         {/if}
@@ -471,23 +471,23 @@
     </div>
     {#if editingId !== m.id && !isPending(m)}
       {@const flagged = isSaved(m.id, "flag")}
-      <div class="glass actions" class:open={pickerFor === m.id || menu?.m.id === m.id} role="toolbar" aria-label="Message actions">
+      <div class="glass actions" class:open={pickerFor === m.id || menu?.m.id === m.id} role="toolbar" aria-label={t("ml.actions")}>
         {#if rxOn}
           <span class="anchor">
-            <button class="icon-btn sm" onclick={() => { menu = null; pickerFor = pickerFor === m.id ? null : m.id; }} aria-label="React" title="React" aria-expanded={pickerFor === m.id}><Icon name="smile" size={15} /></button>
+            <button class="icon-btn sm" onclick={() => { menu = null; pickerFor = pickerFor === m.id ? null : m.id; }} aria-label={t("ml.react")} title={t("ml.react")} aria-expanded={pickerFor === m.id}><Icon name="smile" size={15} /></button>
             {#if pickerFor === m.id}
               <QuickReactions placement="below" onpick={(e) => { pickerFor = null; void toggleReaction(m, e); }} onclose={() => (pickerFor = null)} />
             {/if}
           </span>
         {/if}
         {#if onFollowUp ?? onOpenThread}
-          <button class="icon-btn sm" onclick={() => (onFollowUp ?? onOpenThread)?.(m)} aria-label="Reply in thread" title="Reply in thread"><Icon name="thread" size={15} /></button>
+          <button class="icon-btn sm" onclick={() => (onFollowUp ?? onOpenThread)?.(m)} aria-label={t("composer.replyInThread")} title={t("composer.replyInThread")}><Icon name="thread" size={15} /></button>
         {/if}
-        <button class="icon-btn sm flag" class:on={flagged} onclick={() => void toggleFlag(m)} aria-pressed={flagged} aria-label={flagged ? "Remove flag" : "Flag"} title={flagged ? "Remove flag" : "Flag"}><Icon name="flag" size={15} /></button>
-        <button class="icon-btn sm" onclick={(e) => openMenu(e, "remind", m)} aria-haspopup="menu" aria-label="Remind me" title="Remind me"><Icon name="clock" size={15} /></button>
-        <button class="icon-btn sm" onclick={() => openForward(m)} aria-label="Forward" title="Forward"><Icon name="forward" size={15} /></button>
-        <button class="icon-btn sm" onclick={() => copy(m)} aria-label="Copy text" title="Copy text"><Icon name="copy" size={15} /></button>
-        <button class="icon-btn sm" onclick={(e) => openMenu(e, "more", m)} aria-haspopup="menu" aria-label="More" title="More"><Icon name="more" size={15} /></button>
+        <button class="icon-btn sm flag" class:on={flagged} onclick={() => void toggleFlag(m)} aria-pressed={flagged} aria-label={flagged ? t("ml.unflag") : t("ml.flag")} title={flagged ? t("ml.unflag") : t("ml.flag")}><Icon name="flag" size={15} /></button>
+        <button class="icon-btn sm" onclick={(e) => openMenu(e, "remind", m)} aria-haspopup="menu" aria-label={t("ml.remindMe")} title={t("ml.remindMe")}><Icon name="clock" size={15} /></button>
+        <button class="icon-btn sm" onclick={() => openForward(m)} aria-label={t("ml.forward")} title={t("ml.forward")}><Icon name="forward" size={15} /></button>
+        <button class="icon-btn sm" onclick={() => copy(m)} aria-label={t("ml.copyText")} title={t("ml.copyText")}><Icon name="copy" size={15} /></button>
+        <button class="icon-btn sm" onclick={(e) => openMenu(e, "more", m)} aria-haspopup="menu" aria-label={t("ml.more")} title={t("ml.more")}><Icon name="more" size={15} /></button>
       </div>
     {/if}
   </article>

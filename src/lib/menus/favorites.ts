@@ -4,13 +4,14 @@ import { favoritesAvailable, isFavorite, toggleFavorite } from "../state/favorit
 import { app } from "../state/core.svelte";
 import type { RoomView } from "../types";
 import type { MenuItem } from "./types";
+import { t } from "../i18n.svelte";
 import { registerPersonItems } from "./person";
 import { registerSpaceItems } from "./space";
 
 function favoriteItem(room: RoomView, run: (fn: () => void) => void): MenuItem[] {
   if (!favoritesAvailable()) return [];
   const on = isFavorite(room.id);
-  return [{ label: on ? "Remove from favorites" : "Add to favorites", icon: "star", run: () => run(() => void toggleFavorite(room.id)) }];
+  return [{ label: on ? t("menu.unfavorite") : t("menu.favorite"), icon: "star", run: () => run(() => void toggleFavorite(room.id)) }];
 }
 
 // A negative order puts the item above Pin, as in Webex.

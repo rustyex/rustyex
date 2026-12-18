@@ -26,6 +26,7 @@
 
   onMount(() => { void loadDrafts(); });
   import { formatShort, plainText } from "./util";
+  import { t, tn, type MessageKey } from "./i18n.svelte";
 
   const sort = $derived(currentSort());
   const sections = $derived(buildSections(listedRooms(), app.roomFilter, app.chip, filters.folder, filters.emptyFolders, sort, app.settings, lowIds(), favoriteIds()));
@@ -103,7 +104,8 @@
   });
   // Favorites load once the SDK state is known. They stay hidden without the SDK.
   $effect(() => { if (app.phase === "ready" && favoritesAvailable()) void startFavorites(); });
-  const sortItems = $derived(ROOM_SORTS.map((m) => ({ label: m.label, icon: sort.mode === m.id ? ("check" as const) : undefined, run: () => setRoomSort(m.id) })));
+  const sortLabel = (id: string) => t(("sort." + id) as MessageKey);
+  const sortItems = $derived(ROOM_SORTS.map((m) => ({ label: sortLabel(m.id), icon: sort.mode === m.id ? ("check" as const) : undefined, run: () => setRoomSort(m.id) })));
 
   // Drag and drop in the manual order. Pointer events work in the webview whatever the window does with file drops.
   let pending: { id: string; group: string[]; x: number; y: number } | null = null;
@@ -202,19 +204,20 @@
   }
   export function focusFilter() { openFilter(); }
 
-  const chips: { id: Chip; label: string }[] = [
-    { id: "all", label: "All" },
-    { id: "unread", label: "Unread" },
-    { id: "direct", label: "Direct" },
-    { id: "spaces", label: "Spaces" },
+  const chipKeys: { id: Chip; key: MessageKey }[] = [
+    { id: "all", key: "side.all" },
+    { id: "unread", key: "side.unread" },
+    { id: "direct", key: "side.direct" },
+    { id: "spaces", key: "side.spaces" },
   ];
+  const chips = $derived(chipKeys.map((c) => ({ id: c.id, label: t(c.key) })));
   // The VIP chip sits in its own row. It shows once you have a VIP, or while it is the active filter.
   const hasVip = $derived(app.rooms.some((r) => isVipRoom(app.settings, r)) || app.chip === "vip");
   const vipUnread = $derived(app.rooms.filter((r) => isVipRoom(app.settings, r)).reduce((n, r) => n + (r.muted ? 0 : r.unreadCount), 0));
   const archivedCount = $derived(archivedList().length);
   // The Archived filter ends when no archived space is left.
   $effect(() => { if (app.chip === "archived" && archivedCount === 0) app.chip = "all"; });
-  const chipLabel = $derived(app.chip === "vip" ? "VIP" : app.chip === "archived" ? "Archived" : chips.find((c) => c.id === app.chip)?.label);
+  const chipLabel = $derived(app.chip === "vip" ? t("side.vip") : app.chip === "archived" ? t("side.archived") : chips.find((c) => c.id === app.chip)?.label);
   const chipCount = (c: Chip) => (c === "all" ? 0 : app.rooms.filter((r) => matchesChip(r, c, app.settings)).length);
 
   function menu(e: MouseEvent, room: RoomView) {
@@ -264,9 +267,9 @@
   const trafficInset = isMac;
 </script>
 
-<aside class="side" aria-label="Rooms">
+<aside class="side" aria-label={t("side.rooms")}>
   <header data-tauri-drag-region class:inset={trafficInset}>
-    <div class="seg" role="group" aria-label="Room filters" use:slidePill>
+    <div class="seg" role="group" aria-label={t("side.roomFilters")} use:slidePill>
       {#each chips as c (c.id)}
         <button class="seg-b" class:on={app.chip === c.id} aria-pressed={app.chip === c.id} onclick={() => (app.chip = c.id)}>
           {c.label}{#if c.id === "unread" && chipCount(c.id) > 0}<span class="n">{chipCount(c.id)}</span>{/if}
@@ -275,7 +278,7 @@
     </div>
     <span class="seg-compact">
       <Dropdown
-        label="Room filter: {chipLabel}"
+        label={t("side.roomFilter", { chip: chipLabel ?? "" })}
         placement="down-left"
         triggerClass="seg-trigger"
         items={chips.map((c) => ({ label: c.label, run: () => (app.chip = c.id) }))}
@@ -284,18 +287,18 @@
       </Dropdown>
     </span>
     <div class="tools" data-tauri-drag-region>
-      <button class="icon-btn sm" class:on={filterShown} onpointerdown={(e) => e.preventDefault()} onclick={toggleFilter} aria-pressed={filterShown} aria-label="Filter rooms by name" title="Filter rooms by name"><Icon name="filter" size={15} /></button>
+      <button class="icon-btn sm" class:on={filterShown} onpointerdown={(e) => e.preventDefault()} onclick={toggleFilter} aria-pressed={filterShown} aria-label={t("side.filterByName")} title={t("side.filterByName")}><Icon name="filter" size={15} /></button>
       <Dropdown
-        label="New"
+        label={t("side.new")}
         icon="plus"
         triggerClass="icon-btn sm add"
         items={[
-          { label: "Create a space", icon: "users", run: () => openDialog("createSpace") },
-          { label: "Message a person", icon: "chat", run: () => openDialog("direct") },
-          { label: "Create a folder", icon: "folder", run: startNewFolder },
+          { label: t("side.createSpace"), icon: "users", run: () => openDialog("createSpace") },
+          { label: t("side.messagePerson"), icon: "chat", run: () => openDialog("direct") },
+          { label: t("side.createFolder"), icon: "folder", run: startNewFolder },
         ]}
       />
-      <Dropdown label="Sort rooms: {ROOM_SORTS.find((m) => m.id === sort.mode)?.label}" icon="list" placement="down-left" items={sortItems} triggerClass="icon-btn sm" />
+      <Dropdown label={t("side.sortRooms", { mode: sortLabel(sort.mode) })} icon="list" placement="down-left" items={sortItems} triggerClass="icon-btn sm" />
     </div>
   </header>
 
@@ -305,8 +308,8 @@
       <input
         bind:this={filterEl}
         type="search"
-        placeholder="Filter rooms"
-        aria-label="Filter rooms"
+        placeholder={t("side.filterRooms")}
+        aria-label={t("side.filterRooms")}
         bind:value={app.roomFilter}
         onblur={() => { if (!app.roomFilter) filterOpen = false; }}
         onkeydown={(e) => { if (e.key === "Escape") { app.roomFilter = ""; filterOpen = false; e.stopPropagation(); } }}
@@ -317,64 +320,64 @@
   {#if focusBanner()}
     <div class="focus-bar" role="status">
       <Icon name="eye-off" size={13} />
-      <span>{focusBanner()} Showing only your chosen folders and VIPs.</span>
-      <button class="chip" onclick={stopFocus}>Turn off</button>
+      <span>{t("side.focusBar", { banner: focusBanner() ?? "" })}</span>
+      <button class="chip" onclick={stopFocus}>{t("side.turnOff")}</button>
     </div>
   {/if}
 
   {#if hasVip}
-    <div class="chips" role="group" aria-label="VIP filter">
-      <button class="chip" class:on={app.chip === "vip"} aria-pressed={app.chip === "vip"} onclick={() => (app.chip = app.chip === "vip" ? "all" : "vip")} title="Show direct spaces with your VIP people">
-        <Icon name="star" size={11} />VIP{#if vipUnread > 0}<span class="n">{vipUnread}</span>{/if}
+    <div class="chips" role="group" aria-label={t("side.vipFilter")}>
+      <button class="chip" class:on={app.chip === "vip"} aria-pressed={app.chip === "vip"} onclick={() => (app.chip = app.chip === "vip" ? "all" : "vip")} title={t("side.vipTip")}>
+        <Icon name="star" size={11} />{t("side.vip")}{#if vipUnread > 0}<span class="n">{vipUnread}</span>{/if}
       </button>
     </div>
   {/if}
 
   {#if archivedCount > 0 || app.chip === "archived"}
-    <div class="chips" role="group" aria-label="Archive filter">
-      <button class="chip" class:on={app.chip === "archived"} aria-pressed={app.chip === "archived"} onclick={() => (app.chip = app.chip === "archived" ? "all" : "archived")} title="Archived spaces return with their next message">
-        <Icon name="inbox" size={11} />Archived<span class="n">{archivedCount}</span>
+    <div class="chips" role="group" aria-label={t("side.archiveFilter")}>
+      <button class="chip" class:on={app.chip === "archived"} aria-pressed={app.chip === "archived"} onclick={() => (app.chip = app.chip === "archived" ? "all" : "archived")} title={t("side.archiveTip")}>
+        <Icon name="inbox" size={11} />{t("side.archived")}<span class="n">{archivedCount}</span>
       </button>
-      {#if app.chip === "archived"}<span class="muted arch-note">A new message brings a space back.</span>{/if}
+      {#if app.chip === "archived"}<span class="muted arch-note">{t("side.archiveNote")}</span>{/if}
     </div>
   {/if}
 
   {#if filters.folder}
-    <div class="chips" role="group" aria-label="Folder filter">
-      <button class="chip on" onclick={() => (filters.folder = null)} aria-label="Remove the folder filter {filters.folder}" title="Remove the folder filter">
+    <div class="chips" role="group" aria-label={t("side.folderFilter")}>
+      <button class="chip on" onclick={() => (filters.folder = null)} aria-label={t("side.removeFolderFilterNamed", { name: filters.folder })} title={t("side.removeFolderFilter")}>
         <Icon name="folder" size={11} />{filters.folder}<Icon name="close" size={11} />
       </button>
     </div>
   {/if}
 
   {#if filters.saved.length > 0 || canSave}
-    <div class="chips saved" role="group" aria-label="Saved filters">
+    <div class="chips saved" role="group" aria-label={t("side.savedFilters")}>
       {#each filters.saved as f (f.id)}
         <span class="chip sv" class:on={current?.id === f.id}>
           <button class="apply" aria-pressed={current?.id === f.id} onclick={() => (current?.id === f.id ? clearFilter() : applyFilter(f))}>{f.name}</button>
-          <button class="del" aria-label="Delete the filter {f.name}" title="Delete this filter" onclick={() => deleteFilter(f.id)}><Icon name="close" size={11} /></button>
+          <button class="del" aria-label={t("side.deleteFilterNamed", { name: f.name })} title={t("side.deleteFilter")} onclick={() => deleteFilter(f.id)}><Icon name="close" size={11} /></button>
         </span>
       {/each}
       {#if canSave && !saving}
-        <button class="chip add-chip" onclick={startSave} title="Save the current filter">+ Save filter</button>
+        <button class="chip add-chip" onclick={startSave} title={t("side.saveFilterTip")}>{t("side.saveFilter")}</button>
       {/if}
     </div>
   {/if}
   {#if saving}
     <form class="inline" onsubmit={submitSave}>
-      <input id="save-filter-name" aria-label="Filter name" placeholder="Filter name" maxlength="40" bind:value={filterName} onkeydown={(e) => { if (e.key === "Escape") { saving = false; e.stopPropagation(); } }} />
-      <button class="btn sm" type="submit">Save</button>
+      <input id="save-filter-name" aria-label={t("side.filterName")} placeholder={t("side.filterName")} maxlength="40" bind:value={filterName} onkeydown={(e) => { if (e.key === "Escape") { saving = false; e.stopPropagation(); } }} />
+      <button class="btn sm" type="submit">{t("common.save")}</button>
     </form>
   {/if}
   {#if makingFolder}
     <form class="inline" onsubmit={submitFolder}>
-      <input id="new-folder-name" aria-label="New folder name" placeholder="New folder name" maxlength="40" bind:value={folderName} onkeydown={(e) => { if (e.key === "Escape") { makingFolder = false; e.stopPropagation(); } }} />
-      <button class="btn sm" type="submit">Create</button>
+      <input id="new-folder-name" aria-label={t("side.newFolderName")} placeholder={t("side.newFolderName")} maxlength="40" bind:value={folderName} onkeydown={(e) => { if (e.key === "Escape") { makingFolder = false; e.stopPropagation(); } }} />
+      <button class="btn sm" type="submit">{t("common.create")}</button>
     </form>
     {#if folderError}<p class="err" role="alert">{folderError}</p>{/if}
   {/if}
 
-  <nav class="list" aria-label="Room list" bind:this={listEl} onscroll={() => { if (listEl) scrollTop = listEl.scrollTop; }}>
+  <nav class="list" aria-label={t("side.roomList")} bind:this={listEl} onscroll={() => { if (listEl) scrollTop = listEl.scrollTop; }}>
     <!-- Only the items near the visible part render. Two spacers keep the scroll height of the whole list. -->
     <div class="spacer" style:height="{offsets[range.start] ?? 0}px"></div>
     {#each shown as it (it.key)}
@@ -388,21 +391,21 @@
         {#if it.section.key === "folders"}
           {#if renaming?.from === it.group.title}
             <form class="inline" onsubmit={submitRename}>
-              <input id="rename-folder-name" aria-label="Folder name" maxlength="40" bind:value={renaming.value} onkeydown={(e) => { if (e.key === "Escape") { renaming = null; e.stopPropagation(); } }} />
-              <button class="btn sm" type="submit">Rename</button>
+              <input id="rename-folder-name" aria-label={t("side.folderName")} maxlength="40" bind:value={renaming.value} onkeydown={(e) => { if (e.key === "Escape") { renaming = null; e.stopPropagation(); } }} />
+              <button class="btn sm" type="submit">{t("common.rename")}</button>
             </form>
             {#if folderError}<p class="err" role="alert">{folderError}</p>{/if}
           {:else}
             <div class="group folder">
               <span class="gname">{it.group.title}</span>
               <span class="gacts">
-                <button class="icon-btn sm" aria-label="Show only the folder {it.group.title}" title="Show only this folder" onclick={() => (filters.folder = it.group.title)}><Icon name="search" size={12} /></button>
-                <button class="icon-btn sm" aria-label="Rename the folder {it.group.title}" title="Rename" onclick={() => startRename(it.group.title)}><Icon name="edit" size={12} /></button>
-                <button class="icon-btn sm" aria-label="Delete the folder {it.group.title}" title="Delete the folder. The spaces stay." onclick={() => void deleteFolder(it.group.title)}><Icon name="close" size={12} /></button>
+                <button class="icon-btn sm" aria-label={t("side.showFolderNamed", { name: it.group.title })} title={t("side.showFolder")} onclick={() => (filters.folder = it.group.title)}><Icon name="search" size={12} /></button>
+                <button class="icon-btn sm" aria-label={t("side.renameFolderNamed", { name: it.group.title })} title={t("common.rename")} onclick={() => startRename(it.group.title)}><Icon name="edit" size={12} /></button>
+                <button class="icon-btn sm" aria-label={t("side.deleteFolderNamed", { name: it.group.title })} title={t("side.deleteFolderTip")} onclick={() => void deleteFolder(it.group.title)}><Icon name="close" size={12} /></button>
               </span>
             </div>
           {/if}
-          {#if it.group.rooms.length === 0}<p class="emptyf">Empty. Use Move to folder on a space.</p>{/if}
+          {#if it.group.rooms.length === 0}<p class="emptyf">{t("side.emptyFolder")}</p>{/if}
         {:else}<div class="group" class:team={!!it.group.teamId}>{#if it.group.teamId}<TeamIcon name={it.group.title} id={it.group.teamId} size={18} src={teamAvatar(it.group.teamId)} />{/if}<span class="gname">{it.group.title}</span></div>{/if}
       {:else}
         {@const room = it.room}
@@ -430,30 +433,30 @@
             <span class="main">
               <span class="line1">
                 <span class="title">{displayTitle(room)}</span>
-                {#if room.isLocked}<span class="flag" title="Moderated"><Icon name="lock" size={11} /></span>{/if}
-                {#if room.pinned && it.section.key !== "pinned"}<span class="flag" title="Pinned"><Icon name="pin" size={11} /></span>{/if}
-                {#if room.muted}<span class="flag" title="Muted"><Icon name="bell-off" size={11} /></span>{/if}
-                {#if hasDraft(room.id)}<span class="flag draft" title="Draft" aria-label="Has a draft"><Icon name="edit" size={11} /></span>{/if}
+                {#if room.isLocked}<span class="flag" title={t("side.moderated")}><Icon name="lock" size={11} /></span>{/if}
+                {#if room.pinned && it.section.key !== "pinned"}<span class="flag" title={t("side.pinned")}><Icon name="pin" size={11} /></span>{/if}
+                {#if room.muted}<span class="flag" title={t("side.muted")}><Icon name="bell-off" size={11} /></span>{/if}
+                {#if hasDraft(room.id)}<span class="flag draft" title={t("side.draft")} aria-label={t("side.hasDraft")}><Icon name="edit" size={11} /></span>{/if}
                 <span class="time">{formatShort(room.lastActivity)}</span>
               </span>
               <span class="line2">
                 <span class="prev">{preview(room)}</span>
-                {#if room.mentionCount > 0}<span class="at" title="{room.mentionCount} mention{room.mentionCount === 1 ? '' : 's'}" aria-label="{room.mentionCount} mentions">@</span>{/if}
+                {#if room.mentionCount > 0}<span class="at" title={tn("side.mentions", room.mentionCount)} aria-label={t("side.mentionsAria", { count: room.mentionCount })}>@</span>{/if}
                 {#if room.unreadCount > 0}
-                  {#if room.threadUnread === room.unreadCount}<span class="tflag" title="Unread thread replies"><Icon name="thread" size={13} /></span>{/if}
-                  <span class="badge" class:dot={room.muted} aria-label="{room.unreadCount} unread">{room.muted ? "" : room.unreadCount > 99 ? "99+" : room.unreadCount}</span>
+                  {#if room.threadUnread === room.unreadCount}<span class="tflag" title={t("side.threadUnread")}><Icon name="thread" size={13} /></span>{/if}
+                  <span class="badge" class:dot={room.muted} aria-label={t("side.unreadCount", { count: room.unreadCount })}>{room.muted ? "" : room.unreadCount > 99 ? "99+" : room.unreadCount}</span>
                 {/if}
               </span>
             </span>
           </button>
-          <button class="icon-btn sm rowdots" type="button" aria-label="Actions for {displayTitle(room)}" title="Actions" aria-haspopup="menu" onclick={(e) => dots(e, room)}><Icon name="more" size={15} /></button>
+          <button class="icon-btn sm rowdots" type="button" aria-label={t("side.actionsFor", { title: displayTitle(room) })} title={t("side.actions")} aria-haspopup="menu" onclick={(e) => dots(e, room)}><Icon name="more" size={15} /></button>
           </div>
       {/if}
       </div>
     {/each}
     <div class="spacer" style:height="{(offsets[items.length] ?? 0) - (offsets[range.end] ?? 0)}px"></div>
     {#if items.length === 0}
-      <p class="empty muted">No rooms match.</p>
+      <p class="empty muted">{t("side.noMatch")}</p>
     {/if}
   </nav>
 </aside>
@@ -480,6 +483,8 @@
   .seg-compact :global(.seg-trigger) { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px 0 10px; border-radius: 999px; background: color-mix(in srgb, var(--bg-sunken) 75%, transparent); font-size: 12px; font-weight: 500; color: var(--fg); white-space: nowrap; }
   .seg-compact :global(.seg-trigger) :global(svg) { transform: rotate(90deg); color: var(--fg-muted); }
   @container (max-width: 330px) { .seg { display: none; } .seg-compact { display: inline-flex; } }
+  /* The German labels are wider, so the menu takes over earlier. */
+  @container (max-width: 400px) { :global(html[lang="de"]) .seg { display: none; } :global(html[lang="de"]) .seg-compact { display: inline-flex; } }
   .filter { position: relative; padding: 0 var(--s2) var(--s2); }
   .filter input { width: 100%; padding: 6px var(--s3) 6px 32px; background: color-mix(in srgb, var(--bg-sunken) 75%, transparent); border-color: transparent; border-radius: 999px; }
   .filter input:hover { border-color: var(--border-strong); }

@@ -7,17 +7,20 @@
   import { slidePill } from "./pill";
   import { openExternal } from "./util";
   import { settingsNav, type SettingsTab } from "./settingsTabs.svelte";
+  import { device, i18n, setLanguage, t as tr, tn, type LanguagePref, type MessageKey } from "./i18n.svelte";
 
   const THEMES = [
-    { id: "copper", label: "Copper", note: "Warm graphite with copper" },
-    { id: "soft", label: "Soft", note: "Lower contrast for long reading" },
-    { id: "midnight", label: "Midnight", note: "A darker dark side" },
-    { id: "catppuccin", label: "Catppuccin", note: "Latte and Mocha" },
-    { id: "neon", label: "Neon", note: "Deep dark with a glow, dark only" },
-    { id: "aurora", label: "Aurora", note: "Green and teal" },
-    { id: "sunset", label: "Sunset", note: "Warm pink and orange" },
-    { id: "graphite", label: "Graphite", note: "Calm monochrome" },
+    { id: "copper", label: "Copper" },
+    { id: "soft", label: "Soft" },
+    { id: "midnight", label: "Midnight" },
+    { id: "catppuccin", label: "Catppuccin" },
+    { id: "neon", label: "Neon" },
+    { id: "aurora", label: "Aurora" },
+    { id: "sunset", label: "Sunset" },
+    { id: "graphite", label: "Graphite" },
   ];
+  /** The note of a color theme. The theme names stay as they are. */
+  const themeNote = (id: string) => tr(("theme.note." + id) as MessageKey);
   import BackgroundPicker from "./calls/background/BackgroundPicker.svelte";
   import { SDK_DOCS_URL, inAppCallsAvailable } from "./calls/availability";
   import SdkSettings from "./calls/SdkSettings.svelte";
@@ -35,8 +38,8 @@
   import { openWelcome } from "./welcome.svelte";
   import McpSettings from "./McpSettings.svelte";
   import { DEFAULT_HOTKEY } from "./hotkey";
-  import { DEVICE, isMac, keys } from "./platform";
-  import { DAY_NAMES, DAY_ORDER, quietConfigOf, toggleDay } from "./quietHours";
+  import { isMac, keys } from "./platform";
+  import { DAY_ORDER, quietConfigOf, toggleDay } from "./quietHours";
   import { errText } from "./util";
 
   // The window material needs macOS. The browser demo shows a preview unless ?platform= picks another system.
@@ -65,16 +68,17 @@
     await loadDevices();
   }
   $effect(() => { if (app.dialog === "settings") void loadDevices(); });
-  const TABS: { id: SettingsTab; label: string }[] = [
-    { id: "general", label: "General" },
-    { id: "appearance", label: "Appearance" },
-    { id: "notifications", label: "Notifications" },
-    { id: "av", label: "Audio and video" },
-    { id: "meetings", label: "Meetings" },
-    { id: "messaging", label: "Messaging" },
-    { id: "integrations", label: "Integrations" },
-    { id: "advanced", label: "Advanced" },
+  const TABS: { id: SettingsTab }[] = [
+    { id: "general" },
+    { id: "appearance" },
+    { id: "notifications" },
+    { id: "av" },
+    { id: "meetings" },
+    { id: "messaging" },
+    { id: "integrations" },
+    { id: "advanced" },
   ];
+  const tabLabel = (id: SettingsTab) => tr(("set.tab." + id) as MessageKey);
   const tabEls = $state<Record<string, HTMLElement | undefined>>({});
   function tabKey(e: KeyboardEvent) {
     const i = TABS.findIndex((t) => t.id === settingsNav.tab);
@@ -93,9 +97,9 @@
 </script>
 
 {#if app.dialog === "settings"}
-  <Modal title="Settings" width={680} onclose={() => (app.dialog = null)}>
+  <Modal title={tr("set.title")} width={680} onclose={() => (app.dialog = null)}>
     <div class="layout">
-      <div class="tabs" role="tablist" aria-orientation="vertical" aria-label="Settings groups" use:slidePill>
+      <div class="tabs" role="tablist" aria-orientation="vertical" aria-label={tr("set.groups")} use:slidePill>
         {#each TABS as t (t.id)}
           <button
             class="tab"
@@ -107,45 +111,54 @@
             bind:this={tabEls[t.id]}
             onclick={() => (settingsNav.tab = t.id)}
             onkeydown={tabKey}
-          >{t.label}</button>
+          >{tabLabel(t.id)}</button>
         {/each}
       </div>
       <div class="panel" id="setpanel" role="tabpanel" aria-labelledby="settab-{settingsNav.tab}">
         {#if settingsNav.tab === "general"}
+        <div class="row">
+          <label for="set-lang">{tr("set.language")}</label>
+          <select id="set-lang" value={i18n.pref} onchange={(e) => setLanguage(e.currentTarget.value as LanguagePref)}>
+            <option value="system">{tr("set.langSystem")}</option>
+            <option value="en">English</option>
+            <option value="de">Deutsch</option>
+          </select>
+        </div>
+        <small class="muted">{tr("set.langNote")}</small>
         <LaunchSettings />
         <div class="row">
-          <label for="set-time">Time format</label>
+          <label for="set-time">{tr("set.timeFormat")}</label>
           <select id="set-time" value={app.settings.timeFormat ?? "system"} onchange={(e) => updateSettings({ timeFormat: e.currentTarget.value })}>
-            <option value="system">Follow the system</option>
-            <option value="12h">12 hour, 2:05 PM</option>
-            <option value="24h">24 hour, 14:05</option>
+            <option value="system">{tr("set.followSystem")}</option>
+            <option value="12h">{tr("set.12h")}</option>
+            <option value="24h">{tr("set.24h")}</option>
           </select>
         </div>
         <div class="row">
-          <label for="set-hotkey">Global shortcut</label>
+          <label for="set-hotkey">{tr("set.hotkey")}</label>
           <HotkeyField value={hotkey} fallback={DEFAULT_HOTKEY} onchange={setHotkey} />
         </div>
-        <small class="muted">Works in every app. It brings rustyex to the front and opens the command palette. Press Backspace while recording to turn it off.</small>
+        <small class="muted">{tr("set.hotkeyNote")}</small>
         <div class="row">
-          <span class="plabel">Welcome</span>
-          <button class="btn small" onclick={() => { app.dialog = null; openWelcome(); }}>Show the welcome again</button>
+          <span class="plabel">{tr("set.welcome")}</span>
+          <button class="btn small" onclick={() => { app.dialog = null; openWelcome(); }}>{tr("set.welcomeAgain")}</button>
         </div>
-        <small class="muted">The short tour from the first login. It covers the SDK file and the global shortcut.</small>
+        <small class="muted">{tr("set.welcomeNote")}</small>
         {/if}
         {#if settingsNav.tab === "appearance"}
         <div class="row">
-          <label for="set-theme">Theme</label>
+          <label for="set-theme">{tr("set.theme")}</label>
           <select id="set-theme" value={app.settings.theme} onchange={(e) => updateSettings({ theme: e.currentTarget.value })}>
-            <option value="system">Follow the system</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
+            <option value="system">{tr("set.followSystem")}</option>
+            <option value="light">{tr("set.light")}</option>
+            <option value="dark">{tr("set.dark")}</option>
           </select>
         </div>
         <div class="row stack">
-          <span id="set-palette-label" class="plabel">Color theme</span>
+          <span id="set-palette-label" class="plabel">{tr("set.colorTheme")}</span>
           <div class="swatches" role="radiogroup" aria-labelledby="set-palette-label">
             {#each THEMES as t (t.id)}
-              <button type="button" role="radio" aria-checked={(app.settings.palette ?? "copper") === t.id} class="swatch-btn" class:on={(app.settings.palette ?? "copper") === t.id} title={t.note} onclick={() => updateSettings({ palette: t.id })}>
+              <button type="button" role="radio" aria-checked={(app.settings.palette ?? "copper") === t.id} class="swatch-btn" class:on={(app.settings.palette ?? "copper") === t.id} title={themeNote(t.id)} onclick={() => updateSettings({ palette: t.id })}>
                 <span class="swatch" data-palette={t.id} aria-hidden="true">
                   <span class="s-rail"></span><span class="s-side"></span>
                   <span class="s-main"><i class="s-a"></i><i class="s-b"></i><i class="s-c"></i></span>
@@ -154,44 +167,44 @@
               </button>
             {/each}
           </div>
-          <small class="muted">Neon stays dark, also when the theme above is Light.</small>
+          <small class="muted">{tr("set.neonNote")}</small>
         </div>
         <div class="row">
-          <label for="set-density">Density</label>
+          <label for="set-density">{tr("set.density")}</label>
           <select id="set-density" value={app.settings.density} onchange={(e) => updateSettings({ density: e.currentTarget.value })}>
-            <option value="comfortable">Comfortable</option>
-            <option value="compact">Compact</option>
+            <option value="comfortable">{tr("set.comfortable")}</option>
+            <option value="compact">{tr("set.compact")}</option>
           </select>
         </div>
         <div class="row">
-          <label for="set-size">Text size</label>
+          <label for="set-size">{tr("set.textSize")}</label>
           <span class="slider">
             <input id="set-size" type="range" min={MIN_FONT} max={MAX_FONT} step="1" value={size} oninput={(e) => setSize(Number(e.currentTarget.value))} aria-valuetext="{size} px" />
             <output for="set-size">{size} px</output>
-            <button class="btn small ghost" onclick={() => setSize(null)} disabled={ext.fontSize == null}>Reset</button>
+            <button class="btn small ghost" onclick={() => setSize(null)} disabled={ext.fontSize == null}>{tr("set.reset")}</button>
           </span>
         </div>
         {#if canVibrancy}
         <label class="check">
           <input type="checkbox" checked={app.settings.windowVibrancy === true} onchange={(e) => updateSettings({ windowVibrancy: e.currentTarget.checked })} />
           <span>
-            Translucent window
-            <small class="muted">Lets the desktop show through the rail, the top bar and the room list. macOS 26 and newer use Liquid Glass. Older versions use the sidebar material.</small>
+            {tr("set.translucent")}
+            <small class="muted">{tr("set.translucentNote")}</small>
           </span>
         </label>
         {/if}
         <label class="check">
           <input type="checkbox" checked={app.settings.reduceTransparency === true} onchange={(e) => updateSettings({ reduceTransparency: e.currentTarget.checked })} />
           <span>
-            Reduce transparency
-            <small class="muted">Menus, dialogs and bars use solid colors. rustyex also follows the system setting with the same name.</small>
+            {tr("set.reduceTransparency")}
+            <small class="muted">{tr("set.reduceNote")}</small>
           </span>
         </label>
         <label class="check">
           <input type="checkbox" checked={app.settings.systemAccent === true} onchange={(e) => updateSettings({ systemAccent: e.currentTarget.checked })} />
           <span>
-            Use the system accent color
-            <small class="muted">Buttons, selection and links follow the accent color of System Settings. The color theme keeps its other colors.</small>
+            {tr("set.systemAccent")}
+            <small class="muted">{tr("set.accentNote")}</small>
           </span>
         </label>
         {/if}
@@ -199,56 +212,56 @@
         <label class="check">
           <input type="checkbox" checked={app.settings.notifications} onchange={(e) => updateSettings({ notifications: e.currentTarget.checked })} />
           <span>
-            Desktop notifications
-            <small class="muted">For new messages in spaces that are not muted.</small>
+            {tr("set.desktopNotif")}
+            <small class="muted">{tr("set.desktopNotifNote")}</small>
           </span>
         </label>
         <label class="check">
           <input type="checkbox" checked={quiet.enabled} onchange={(e) => updateSettings({ quietHoursEnabled: e.currentTarget.checked })} />
           <span>
-            Quiet hours
-            <small class="muted">Mutes notifications and sounds on the chosen days and times, like Do not disturb. The schedule stays on this {DEVICE}.</small>
+            {tr("set.quietHours")}
+            <small class="muted">{tr("set.quietNote", { device: device() })}</small>
           </span>
         </label>
-        <div class="days" role="group" aria-label="Quiet days">
+        <div class="days" role="group" aria-label={tr("set.quietDays")}>
           {#each DAY_ORDER as d (d)}
-            <button class="day" class:on={quiet.days.includes(d)} aria-pressed={quiet.days.includes(d)} disabled={!quiet.enabled} onclick={() => updateSettings({ quietDays: toggleDay(quiet.days, d) })}>{DAY_NAMES[d]}</button>
+            <button class="day" class:on={quiet.days.includes(d)} aria-pressed={quiet.days.includes(d)} disabled={!quiet.enabled} onclick={() => updateSettings({ quietDays: toggleDay(quiet.days, d) })}>{tr(("day.short." + d) as MessageKey)}</button>
           {/each}
         </div>
         <div class="row">
-          <label for="set-quiet-start">From</label>
+          <label for="set-quiet-start">{tr("set.from")}</label>
           <input id="set-quiet-start" class="time" type="time" value={quiet.start} disabled={!quiet.enabled} onchange={(e) => { if (e.currentTarget.value) updateSettings({ quietStart: e.currentTarget.value }); }} />
         </div>
         <div class="row">
-          <label for="set-quiet-end">Until</label>
+          <label for="set-quiet-end">{tr("set.until")}</label>
           <input id="set-quiet-end" class="time" type="time" value={quiet.end} disabled={!quiet.enabled} onchange={(e) => { if (e.currentTarget.value) updateSettings({ quietEnd: e.currentTarget.value }); }} />
         </div>
-        <small class="muted">A range that ends before it starts runs overnight. It belongs to the day on which it starts.</small>
+        <small class="muted">{tr("set.overnight")}</small>
         <AttentionSettings />
         {/if}
         {#if settingsNav.tab === "av"}
         <div class="row">
-          <label for="set-mic">Microphone</label>
+          <label for="set-mic">{tr("set.mic")}</label>
           <select id="set-mic" disabled={!devices.canSwitch} value={devices.inputs.find((d) => d.isDefault)?.id ?? ""} onchange={(e) => pickDevice(e.currentTarget.value, true)}>
             {#each devices.inputs as d (d.id)}<option value={d.id}>{d.name}</option>{/each}
           </select>
         </div>
         <div class="row">
-          <label for="set-speaker">Speaker</label>
+          <label for="set-speaker">{tr("set.speaker")}</label>
           <select id="set-speaker" disabled={!devices.canSwitch} value={devices.outputs.find((d) => d.isDefault)?.id ?? ""} onchange={(e) => pickDevice(e.currentTarget.value, false)}>
             {#each devices.outputs as d (d.id)}<option value={d.id}>{d.name}</option>{/each}
           </select>
         </div>
         {#if devices.canSwitch}
-        <small class="muted">rustyex uses the macOS default devices. This changes them for all apps.</small>
+        <small class="muted">{tr("set.devicesMac")}</small>
         {:else}
-        <small class="muted">rustyex uses the default devices of the system. Change them in the sound settings of the system.</small>
+        <small class="muted">{tr("set.devicesSystem")}</small>
         {/if}
             {#if inAppCallsAvailable()}
             <div class="bgset">
-              <span class="bglabel">Video background</span>
+              <span class="bglabel">{tr("set.videoBg")}</span>
               <BackgroundPicker />
-              <small class="muted">Used in every call. The Webex SDK effect loads its model from Cisco.</small>
+              <small class="muted">{tr("set.videoBgNote")}</small>
             </div>
             {/if}
 
@@ -257,11 +270,11 @@
         <label class="check">
           <input type="checkbox" checked={inAppCallsAvailable() && app.settings.inAppCalls} disabled={!inAppCallsAvailable()} onchange={(e) => updateSettings({ inAppCalls: e.currentTarget.checked })} />
           <span>
-            Join meetings in rustyex
+            {tr("set.joinInApp")}
             {#if inAppCallsAvailable()}
-              <small class="muted">Calls and meetings open inside the app. When this is off, they open in the Webex app.</small>
+              <small class="muted">{tr("set.joinInAppNote")}</small>
             {:else}
-              <small class="muted">Needs the Webex SDK. Calls and meetings open in the Webex app. Install the SDK below. <a href={SDK_DOCS_URL} onclick={(e) => { e.preventDefault(); void openExternal(SDK_DOCS_URL); }}>How to install the SDK</a></small>
+              <small class="muted">{tr("set.needsSdk")} <a href={SDK_DOCS_URL} onclick={(e) => { e.preventDefault(); void openExternal(SDK_DOCS_URL); }}>{tr("set.howSdk")}</a></small>
             {/if}
           </span>
         </label>
@@ -271,48 +284,42 @@
         <label class="check">
           <input type="checkbox" checked={app.settings.sendOnEnter} onchange={(e) => updateSettings({ sendOnEnter: e.currentTarget.checked })} />
           <span>
-            Send with Enter
-            <small class="muted">Shift+Enter adds a line. When this is off, {keys("Mod+Enter")} sends.</small>
+            {tr("set.sendEnter")}
+            <small class="muted">{tr("set.sendEnterNote", { keys: keys("Mod+Enter") })}</small>
           </span>
         </label>
         <label class="check">
           <input type="checkbox" checked={app.settings.showThreadReplies} onchange={(e) => updateSettings({ showThreadReplies: e.currentTarget.checked })} />
           <span>
-            Show thread replies in timeline
-            <small class="muted">Replies also appear in the main timeline, with a line that opens the thread.</small>
+            {tr("set.threadReplies")}
+            <small class="muted">{tr("set.threadRepliesNote")}</small>
           </span>
         </label>
         <div class="row">
-          <label for="set-undo">Undo send delay</label>
+          <label for="set-undo">{tr("set.undoDelay")}</label>
           <select id="set-undo" value={String(undoDelay(app.settings.undoSendSeconds))} onchange={(e) => updateSettings({ undoSendSeconds: Number(e.currentTarget.value) })}>
-            <option value="0">Off</option>
-            <option value="3">3 seconds</option>
-            <option value="5">5 seconds</option>
-            <option value="10">10 seconds</option>
-            <option value="30">30 seconds</option>
+            <option value="0">{tr("set.off")}</option>
+            {#each [3, 5, 10, 30] as n (n)}<option value={String(n)}>{tn("set.seconds", n)}</option>{/each}
           </select>
         </div>
         <div class="row">
-          <label for="set-group">Group messages within</label>
+          <label for="set-group">{tr("set.groupWithin")}</label>
           <select id="set-group" value={String(app.settings.groupMinutes)} onchange={(e) => updateSettings({ groupMinutes: Number(e.currentTarget.value) })}>
-            <option value="2">2 minutes</option>
-            <option value="5">5 minutes</option>
-            <option value="10">10 minutes</option>
-            <option value="30">30 minutes</option>
-            <option value="0">Always</option>
+            {#each [2, 5, 10, 30] as n (n)}<option value={String(n)}>{tn("set.minutes", n)}</option>{/each}
+            <option value="0">{tr("set.always")}</option>
           </select>
         </div>
         <label class="check">
           <input type="checkbox" checked={linkPreviews.enabled} onchange={(e) => { setLinkPreviews(e.currentTarget.checked); if (!e.currentTarget.checked) clearLinkPreviews(); }} />
           <span>
-            Link previews
-            <small class="muted">Off by default. When on, rustyex loads the page of a link in a message to show a small card. The site sees a request from this {DEVICE}. Private and local addresses are skipped. Cards stay in memory until you quit.</small>
+            {tr("set.linkPreviews")}
+            <small class="muted">{tr("set.linkPreviewsNote", { device: device() })}</small>
           </span>
         </label>
         <div class="row stack">
-          <label for="set-giphy">GIPHY API key</label>
-          <input id="set-giphy" type="password" autocomplete="off" spellcheck="false" placeholder="Paste a key" value={ext.giphyApiKey ?? ""} onchange={(e) => updateSettings({ giphyApiKey: e.currentTarget.value.trim() || null })} />
-          <small class="muted">Turns on the GIF tab in the emoji picker. Search text goes to GIPHY. Get a free key at <a href="https://developers.giphy.com/" onclick={(e) => { e.preventDefault(); void openExternal("https://developers.giphy.com/"); }}>developers.giphy.com</a>.</small>
+          <label for="set-giphy">{tr("set.giphy")}</label>
+          <input id="set-giphy" type="password" autocomplete="off" spellcheck="false" placeholder={tr("set.pasteKey")} value={ext.giphyApiKey ?? ""} onchange={(e) => updateSettings({ giphyApiKey: e.currentTarget.value.trim() || null })} />
+          <small class="muted">{tr("set.giphyNote")} <a href="https://developers.giphy.com/" onclick={(e) => { e.preventDefault(); void openExternal("https://developers.giphy.com/"); }}>developers.giphy.com</a>.</small>
         </div>
         <RulesSettings />
         <SnippetsSettings />
@@ -326,27 +333,27 @@
         <SdkStatusSettings />
         <SdkInstallHelper />
         <div class="row stack">
-          <label for="set-oauth-id">Webex integration client ID</label>
-          <input id="set-oauth-id" autocomplete="off" spellcheck="false" placeholder="From developer.webex.com" value={app.settings.oauthClientId ?? ""} onchange={(e) => updateSettings({ oauthClientId: e.currentTarget.value.trim() || null })} />
-          <small class="muted">Used by Log in with Webex. The login screen has a step by step guide. A change applies at the next login.</small>
+          <label for="set-oauth-id">{tr("set.clientId")}</label>
+          <input id="set-oauth-id" autocomplete="off" spellcheck="false" placeholder={tr("set.clientIdPh")} value={app.settings.oauthClientId ?? ""} onchange={(e) => updateSettings({ oauthClientId: e.currentTarget.value.trim() || null })} />
+          <small class="muted">{tr("set.clientIdNote")}</small>
         </div>
         <div class="row stack">
-          <label for="set-oauth-secret">Client secret</label>
-          <input id="set-oauth-secret" type="password" autocomplete="off" spellcheck="false" placeholder={app.settings.oauthClientSecret ? "Saved. Paste a new one to replace it." : "Paste the client secret"} onchange={(e) => { const v = e.currentTarget.value.trim(); if (v) updateSettings({ oauthClientSecret: v }); e.currentTarget.value = ""; }} />
-          <small class="muted">Log in with Webex needs it. rustyex keeps it like your Webex login, in the keychain of a release build.</small>
+          <label for="set-oauth-secret">{tr("set.secret")}</label>
+          <input id="set-oauth-secret" type="password" autocomplete="off" spellcheck="false" placeholder={app.settings.oauthClientSecret ? tr("set.secretSaved") : tr("set.secretPh")} onchange={(e) => { const v = e.currentTarget.value.trim(); if (v) updateSettings({ oauthClientSecret: v }); e.currentTarget.value = ""; }} />
+          <small class="muted">{tr("set.secretNote")}</small>
         </div>
         <label class="check">
           <input type="checkbox" checked={app.settings.bridge} onchange={(e) => updateSettings({ bridge: e.currentTarget.checked })} />
           <span>
-            Extended Webex features
-            <small class="muted">Syncs read state with other Webex apps. Needs the call service. Turn off to use only the REST API.</small>
+            {tr("set.bridge")}
+            <small class="muted">{tr("set.bridgeNote")}</small>
           </span>
         </label>
         {/if}
       </div>
     </div>
     {#snippet footer()}
-      <button class="btn primary" onclick={() => (app.dialog = null)}>Done</button>
+      <button class="btn primary" onclick={() => (app.dialog = null)}>{tr("common.done")}</button>
     {/snippet}
   </Modal>
 {/if}

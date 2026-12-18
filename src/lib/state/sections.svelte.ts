@@ -10,6 +10,7 @@ import { DEFAULT_SORT, roomSortOf, sortRooms, type RoomSort } from "./roomSort";
 import { lowIds } from "./spaceStates.svelte";
 import { favoriteIds } from "./favorites.svelte";
 import { favoriteSplit } from "../favorites";
+import { t } from "../i18n.svelte";
 
 // ---------- sections ----------
 
@@ -38,7 +39,7 @@ export function buildSections(rooms: RoomView[], filter: string, chip: Chip = "a
   const teamRooms = afterFolder.filter((r) => r.teamId);
   // Direct chats and spaces share one list, sorted by the last activity.
   const chats = afterFolder.filter((r) => !r.teamId);
-  const chatsTitle = chip === "direct" ? "Direct" : chip === "spaces" ? "Spaces" : "Chats";
+  const chatsTitle = chip === "direct" ? t("side.direct") : chip === "spaces" ? t("side.spaces") : t("section.chats");
 
   const group = (items: RoomView[], key: (r: RoomView) => string) => {
     const m = new Map<string, RoomView[]>();
@@ -58,12 +59,12 @@ export function buildSections(rooms: RoomView[], filter: string, chip: Chip = "a
   }
 
   const defs: Section[] = [
-    { key: "favorites", title: "Favorites", groups: [{ title: "", rooms: favList }], count: favList.length },
-    { key: "pinned", title: "Pinned", groups: [{ title: "", rooms: pinned }], count: pinned.length },
-    { key: "folders", title: "Folders", groups: folderGroups, count: foldered.length },
-    { key: "teams", title: "Teams", groups: group(teamRooms, (r) => r.teamName ?? "Team").map((g) => ({ ...g, rooms: generalFirst(g.rooms), teamId: g.rooms[0]?.teamId ?? undefined })), count: teamRooms.length },
+    { key: "favorites", title: t("section.favorites"), groups: [{ title: "", rooms: favList }], count: favList.length },
+    { key: "pinned", title: t("section.pinned"), groups: [{ title: "", rooms: pinned }], count: pinned.length },
+    { key: "folders", title: t("section.folders"), groups: folderGroups, count: foldered.length },
+    { key: "teams", title: t("section.teams"), groups: group(teamRooms, (r) => r.teamName ?? t("section.team")).map((g) => ({ ...g, rooms: generalFirst(g.rooms), teamId: g.rooms[0]?.teamId ?? undefined })), count: teamRooms.length },
     { key: "chats", title: chatsTitle, groups: [{ title: "", rooms: chats }], count: chats.length },
-    { key: "low", title: "Low priority", groups: [{ title: "", rooms: lowList }], count: lowList.length },
+    { key: "low", title: t("section.low"), groups: [{ title: "", rooms: lowList }], count: lowList.length },
   ];
   return defs.filter((s) => s.count > 0 || (s.key === "folders" && s.groups.length > 0));
 }

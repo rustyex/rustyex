@@ -5,6 +5,7 @@ import { app, copyText, notify, openDialog, openDraftDirect, requestRemoveMember
 import { callEmail, callPerson } from "./calls/entry";
 import { errText } from "./util";
 import { profileAnchor } from "./profileAnchor.svelte";
+import { t } from "./i18n.svelte";
 
 export const refFromMember = (m: MemberView, roomId: string): PersonRef => ({ id: m.personId, name: m.displayName, email: m.email, avatar: m.avatar, roomId });
 export const refFromMessage = (m: MessageView): PersonRef => ({ id: m.authorId, name: m.authorName, email: null, avatar: m.authorAvatar, roomId: m.roomId });
@@ -54,7 +55,7 @@ export async function messagePerson(ref: PersonRef) {
   const room = findDirectRoom(ref);
   if (room) { await selectRoom(room.id); return; }
   const email = await resolveEmail(ref);
-  if (!email) { notify(ref.name + " has no email address."); return; }
+  if (!email) { notify(t("err.noEmail", { name: ref.name })); return; }
   openDraftDirect({ email, name: ref.name, id: ref.id ?? null, avatar: ref.avatar ?? null });
 }
 
@@ -66,14 +67,14 @@ export async function callPersonRef(ref: PersonRef, video: boolean) {
   const room = findDirectRoom(ref);
   if (room) { await callPerson(room, video); return; }
   const email = await resolveEmail(ref);
-  if (!email) { notify(ref.name + " has no email address."); return; }
+  if (!email) { notify(t("err.noEmail", { name: ref.name })); return; }
   await callEmail(email, ref.name, video);
 }
 
 export async function copyEmail(ref: PersonRef) {
   app.personMenu = null;
   const email = await resolveEmail(ref);
-  if (!email) { notify(ref.name + " has no email address."); return; }
+  if (!email) { notify(t("err.noEmail", { name: ref.name })); return; }
   await copyText(email);
 }
 
@@ -97,20 +98,20 @@ export function removeFromSpace(ref: PersonRef) {
   app.personMenu = null;
   const roomId = ref.roomId;
   const member = roomId ? (app.members[roomId] ?? []).find((m) => m.personId === ref.id) : undefined;
-  if (!roomId || !member) { notify("Could not find " + ref.name + " in this space."); return; }
+  if (!roomId || !member) { notify(t("err.notInSpace", { name: ref.name })); return; }
   requestRemoveMember(roomId, member);
 }
 
 /** Adds the person to a space by email. */
 export async function addPersonToSpace(ref: PersonRef, roomId: string): Promise<boolean> {
   const email = await resolveEmail(ref);
-  if (!email) { notify(ref.name + " has no email address."); return false; }
+  if (!email) { notify(t("err.noEmail", { name: ref.name })); return false; }
   try {
     await api.addMember(roomId, email);
     delete app.members[roomId];
     return true;
   } catch (e) {
-    notify("Could not add " + ref.name + ". " + errText(e));
+    notify(t("err.addNamed", { name: ref.name, error: errText(e) }));
     return false;
   }
 }

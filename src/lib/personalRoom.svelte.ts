@@ -3,6 +3,7 @@ import { api } from "./api";
 import { copyText, notify } from "./state.svelte";
 import { startPersonalMeeting } from "./calls/entry";
 import type { MenuItem } from "./menus/types";
+import { t } from "./i18n.svelte";
 
 export interface PersonalRoomInfo { sip: string | null; link: string | null }
 type Entry = { status: "loading" } | { status: "ready"; room: PersonalRoomInfo } | { status: "error" };
@@ -34,12 +35,12 @@ export function personalRoomItems(id: string | null | undefined, name: string, w
   const link = room?.link ?? null;
   const sip = room?.sip ?? null;
   return [
-    { label: "Copy personal room link", icon: "link", sep, disabled: !link, run: () => wrap(() => { if (link) void copyText(link); }) },
-    { label: "Copy personal room SIP", icon: "phone", disabled: !sip, run: () => wrap(() => { if (sip) void copyText(sip); }) },
+    { label: t("menu.copyPrLink"), icon: "link", sep, disabled: !link, run: () => wrap(() => { if (link) void copyText(link); }) },
+    { label: t("menu.copyPrSip"), icon: "phone", disabled: !sip, run: () => wrap(() => { if (sip) void copyText(sip); }) },
     {
-      label: "Join personal room", icon: "video", disabled: !link && !sip,
+      label: t("menu.joinPr"), icon: "video", disabled: !link && !sip,
       run: () => wrap(() => {
-        if (!link && !sip) { notify(name + " has no personal room."); return; }
+        if (!link && !sip) { notify(t("err.noPersonalRoom", { name })); return; }
         void startPersonalMeeting({ topic: null, link, sipAddress: sip, meetingNumber: null, hostPin: null }, name + "'s personal room");
       }),
     },

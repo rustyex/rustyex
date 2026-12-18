@@ -4,11 +4,12 @@
   import Avatar from "./Avatar.svelte";
   import Icon from "./Icon.svelte";
   import { formatRelative, plainText } from "./util";
+  import { tn } from "./i18n.svelte";
 
   let { message, onopen }: { message: MessageView; onopen: () => void } = $props();
 
   const unread = $derived(message.threadUnread);
-  const label = $derived(message.replyCount + (message.replyCount === 1 ? " reply" : " replies"));
+  const label = $derived(tn("replies", message.replyCount));
 </script>
 
 <button class="card" class:unread={unread > 0} onclick={onopen}>

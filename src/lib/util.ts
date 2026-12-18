@@ -22,6 +22,7 @@ const shortFmt = new Intl.DateTimeFormat(undefined, { month: "short", day: "nume
 const weekdayFmt = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" });
 
 import { formatClock, formatTime, hour12 } from "./timefmt.svelte";
+import { t as tr } from "./i18n.svelte";
 export { formatClock, formatTime };
 
 /** Relative time, for example "just now", "5m ago", "3h ago", "2d ago". Older dates show the day. */
@@ -98,8 +99,8 @@ export function formatGroupDay(iso: string): string {
   const d = new Date(iso);
   const today = new Date();
   const tomorrow = new Date(today.getTime() + 86_400_000);
-  if (d.toDateString() === today.toDateString()) return "Today";
-  if (d.toDateString() === tomorrow.toDateString()) return "Tomorrow";
+  if (d.toDateString() === today.toDateString()) return tr("day.today");
+  if (d.toDateString() === tomorrow.toDateString()) return tr("day.tomorrow");
   return weekdayFmt.format(d);
 }
 
@@ -107,7 +108,7 @@ export function formatGroupDay(iso: string): string {
 export function formatWhen(iso: string): string {
   const d = new Date(iso);
   const t = formatTime(d.toISOString());
-  return d.toDateString() === new Date().toDateString() ? "Today " + t : shortFmt.format(d) + ", " + t;
+  return d.toDateString() === new Date().toDateString() ? tr("day.todayAt", { time: t }) : shortFmt.format(d) + ", " + t;
 }
 
 export function formatBytes(n: number | null | undefined): string {

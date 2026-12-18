@@ -10,7 +10,8 @@
   import Avatar from "./Avatar.svelte";
   import Dropdown, { type MenuItem } from "./Dropdown.svelte";
   import Modal from "./Modal.svelte";
-  import { availabilityItems, MODE_NAMES } from "./availabilityItems";
+  import { availabilityItems, modeName } from "./availabilityItems";
+  import { t } from "./i18n.svelte";
 
   /** Items after the availability items, for example Settings and Log out. */
   let { extra = [], size = 36 }: { extra?: MenuItem[]; size?: number } = $props();
@@ -19,7 +20,7 @@
   let minutes = $state(45);
 
   const until = $derived(mine.until ? new Date(mine.until).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: hour12() }) : null);
-  const current = $derived(MODE_NAMES[mine.mode] + (until ? " until " + until : ""));
+  const current = $derived(until ? t("status.until", { status: modeName(mine.mode), time: until }) : modeName(mine.mode));
   // Quiet hours show the moon of Do not disturb on the avatar while the status is Available.
   const quiet = $derived(quietActive());
   // An out of office run shows the plane while the status is Available. This stays in rustyex.
@@ -29,11 +30,11 @@
   // Do not disturb and Away open a submenu with the durations.
   const items = $derived<MenuItem[]>(availabilityItems(
     {
-      name: app.me?.displayName ?? "Account",
+      name: app.me?.displayName ?? t("status.account"),
       current,
       statusText: ownStatus.text || undefined,
       ooo,
-      quietLine: quiet ? "Quiet hours " + (quietUntil() ?? "are on") : null,
+      quietLine: quiet ? t("status.quietLine", { until: quietUntil() ?? t("status.quietAreOn") }) : null,
       quietEnabled: quietEnabled(),
     },
     {
@@ -54,19 +55,19 @@
   }
 </script>
 
-<Dropdown label="Account menu and status" placement="right" triggerClass="me-btn" {items}>
+<Dropdown label={t("status.menu")} placement="right" triggerClass="me-btn" {items}>
   <Avatar name={app.me?.displayName ?? "?"} id={app.me?.id} src={app.me?.avatar} {size} status={shownStatus} />
 </Dropdown>
 
 {#if customFor}
-  <Modal title="{MODE_NAMES[customFor]} for a custom time" width={360} onclose={() => (customFor = null)}>
+  <Modal title={t("status.customTitle", { mode: modeName(customFor) })} width={360} onclose={() => (customFor = null)}>
     <form id="avail-form" onsubmit={submit}>
-      <label for="avail-min">Minutes</label>
+      <label for="avail-min">{t("status.minutes")}</label>
       <input id="avail-min" type="number" min="1" max="10080" step="1" bind:value={minutes} />
     </form>
     {#snippet footer()}
-      <button class="btn" onclick={() => (customFor = null)}>Cancel</button>
-      <button class="btn primary" type="submit" form="avail-form">Set status</button>
+      <button class="btn" onclick={() => (customFor = null)}>{t("common.cancel")}</button>
+      <button class="btn primary" type="submit" form="avail-form">{t("status.set")}</button>
     {/snippet}
   </Modal>
 {/if}

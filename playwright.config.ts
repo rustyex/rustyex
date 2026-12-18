@@ -31,6 +31,8 @@ export default defineConfig({
     baseURL,
     viewport: { width: 1440, height: 900 },
     reducedMotion: "reduce",
+    // The UI follows the system language. The tests read English text, so the browser runs in English.
+    locale: "en-US",
     trace: "on-first-retry",
   },
   projects: [

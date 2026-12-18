@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { DEVICE } from "./platform";
+  import { device, t, tn } from "./i18n.svelte";
   import { app, closeThread, requestFocus } from "./state.svelte";
   import MessageList from "./MessageList.svelte";
   import Composer from "./Composer.svelte";
@@ -7,19 +7,19 @@
   import { roomLabel } from "./state/roomLabel.svelte";
   import { summarizeThread } from "./state/llm.svelte";
 
-  const spaceTitle = $derived(roomLabel(app.thread?.roomId) || "Thread");
+  const spaceTitle = $derived(roomLabel(app.thread?.roomId) || t("thread.title"));
 
   let composer = $state<Composer>();
   export function focus() { composer?.focus(); }
 </script>
 
 {#if app.thread}
-  <aside class="thread" aria-label="Thread">
+  <aside class="thread" aria-label={t("thread.title")}>
     <header>
-      <h2>Thread</h2>
-      <span class="muted">{app.threadMessages.length} {app.threadMessages.length === 1 ? "reply" : "replies"}</span>
-      <button class="icon-btn sum" onclick={() => app.thread && summarizeThread(spaceTitle, app.thread, app.threadMessages)} aria-label="Summarize thread" title={"Summarize this thread on this " + DEVICE} disabled={app.threadMessages.length === 0}><Icon name="sparkles" /></button>
-      <button class="icon-btn close" onclick={closeThread} aria-label="Close thread" title="Close (Esc)"><Icon name="close" /></button>
+      <h2>{t("thread.title")}</h2>
+      <span class="muted">{tn("replies", app.threadMessages.length)}</span>
+      <button class="icon-btn sum" onclick={() => app.thread && summarizeThread(spaceTitle, app.thread, app.threadMessages)} aria-label={t("thread.summarize")} title={t("thread.summarizeTip", { device: device() })} disabled={app.threadMessages.length === 0}><Icon name="sparkles" /></button>
+      <button class="icon-btn close" onclick={closeThread} aria-label={t("thread.close")} title={t("common.closeEsc")}><Icon name="close" /></button>
     </header>
     <MessageList
       messages={app.threadMessages}
@@ -27,9 +27,9 @@
       threadCards={false}
       onFollowUp={() => requestFocus(app.thread?.id ?? "")}
       scopeKey={app.thread.id}
-      emptyText="No replies yet."
+      emptyText={t("thread.empty")}
     />
-    <Composer bind:this={composer} roomId={app.thread.roomId} parentId={app.thread.id} placeholder="Reply in thread" />
+    <Composer bind:this={composer} roomId={app.thread.roomId} parentId={app.thread.id} placeholder={t("composer.replyInThread")} />
   </aside>
 {/if}
 

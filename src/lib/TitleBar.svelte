@@ -8,6 +8,7 @@
   import { nav, goBack, goForward } from "./state/navigation.svelte";
   import Icon from "./Icon.svelte";
   import { keys } from "./platform";
+  import { t } from "./i18n.svelte";
 
   const hotkeyKeys = $derived(hotkeySymbols(app.settings.globalHotkey ?? DEFAULT_HOTKEY));
 
@@ -40,19 +41,19 @@
 
 <header class="bar" data-tauri-drag-region>
   <div class="left" data-tauri-drag-region>
-    <button class="icon" onclick={goBack} disabled={!canBack(nav)} title={"Back (" + keys("Mod+[") + ")"} aria-label="Back">
+    <button class="icon" onclick={goBack} disabled={!canBack(nav)} title={t("top.backTip", { keys: keys("Mod+[") })} aria-label={t("top.back")}>
       <span class="flip"><Icon name="chevron" size={16} /></span>
     </button>
-    <button class="icon" onclick={goForward} disabled={!canForward(nav)} title={"Forward (" + keys("Mod+]") + ")"} aria-label="Forward">
+    <button class="icon" onclick={goForward} disabled={!canForward(nav)} title={t("top.forwardTip", { keys: keys("Mod+]") })} aria-label={t("top.forward")}>
       <Icon name="chevron" size={16} />
     </button>
   </div>
 
   <div class="center" data-tauri-drag-region>
-    <button class="field" onclick={openPalette} {onkeydown} aria-label="Search or type a command{hotkeyKeys ? ' ' + hotkeyKeys : ''}">
+    <button class="field" onclick={openPalette} {onkeydown} aria-label={t("top.search") + (hotkeyKeys ? " " + hotkeyKeys : "")}>
       <Icon name="search" size={14} />
-      <span class="ph">Search or type a command</span>
-      {#if hotkeyKeys}<kbd title="Works from anywhere">{hotkeyKeys}</kbd>{/if}
+      <span class="ph">{t("top.search")}</span>
+      {#if hotkeyKeys}<kbd title={t("top.worksAnywhere")}>{hotkeyKeys}</kbd>{/if}
     </button>
   </div>
 
@@ -60,10 +61,10 @@
     {#if joinable}
       <button class="join" class:running onclick={() => void joinMeetingLink(joinable.webLink, joinable.title, joinable.roomId)} title={joinable.title}>
         <Icon name="video" size={14} />
-        <span>{running ? "Join now" : "Join"}</span>
+        <span>{running ? t("top.joinNow") : t("top.join")}</span>
       </button>
     {/if}
-    <button class="icon" onclick={() => openDialog("direct")} title="New message" aria-label="New message">
+    <button class="icon" onclick={() => openDialog("direct")} title={t("top.newMessage")} aria-label={t("top.newMessage")}>
       <Icon name="edit" size={16} />
     </button>
   </div>

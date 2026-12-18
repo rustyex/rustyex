@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "./i18n.svelte";
   import { app, saveSpace } from "./state.svelte";
   import Modal from "./Modal.svelte";
 
@@ -25,12 +26,12 @@
 </script>
 
 {#if app.dialog === "rename" && room}
-  <Modal title="Edit name and description" width={420} onclose={close}>
+  <Modal title={t("dlg.editSpace")} width={420} onclose={close}>
     <form id="rename-form" onsubmit={submit}>
-      <label for="rn-title">Space name</label>
+      <label for="rn-title">{t("dlg.spaceName")}</label>
       <input id="rn-title" bind:value={title} maxlength="140" autocomplete="off" />
       <label for="rn-desc">Description</label>
-      <textarea id="rn-desc" bind:value={description} rows="3" maxlength="1000" placeholder="What is this space for?"></textarea>
+      <textarea id="rn-desc" bind:value={description} rows="3" maxlength="1000" placeholder={t("dlg.descPh")}></textarea>
     </form>
     {#snippet footer()}
       <button class="btn" onclick={close}>Cancel</button>

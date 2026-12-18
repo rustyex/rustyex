@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "./i18n.svelte";
   import { onMount, tick, type Snippet } from "svelte";
   import Icon from "./Icon.svelte";
 
@@ -36,7 +37,7 @@
   <div class="glass dlg" role="dialog" aria-modal="true" aria-label={title} tabindex="-1" bind:this={el} style:width="min({width}px, 92vw)" style:position={pos ? "fixed" : undefined} style:left={pos ? pos.left + "px" : undefined} style:top={pos ? pos.top + "px" : undefined} onpointerdown={(e) => e.stopPropagation()} onkeydown={keydown}>
     <div class="head">
       <h2>{title}</h2>
-      <button class="icon-btn sm" onclick={onclose} aria-label="Close"><Icon name="close" size={16} /></button>
+      <button class="icon-btn sm" onclick={onclose} aria-label={t("common.close")}><Icon name="close" size={16} /></button>
     </div>
     <div class="content">{@render children()}</div>
     {#if footer}<footer>{@render footer()}</footer>{/if}

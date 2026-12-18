@@ -55,6 +55,7 @@
   import { drainDeepLinks } from "./lib/state/deepLinks.svelte";
   import { api, onAppAction } from "./lib/api";
   import { call, demoMeetingToast, initCalls, runDemo, shutdownCalls } from "./lib/calls/service.svelte";
+  import { t } from "./lib/i18n.svelte";
 
   const LIMITS = { left: [240, 480], right: [300, 640] } as const;
   const saved = (() => {
@@ -183,7 +184,7 @@
   function setZoom(z: number) {
     const next = clampZoom(z);
     void updateSettings({ zoom: next } as never);
-    notify("Zoom " + Math.round(next * 100) + "%");
+    notify(t("app.zoom", { pct: Math.round(next * 100) }));
   }
 
   // runDemo runs once per page load. Settings changes re-run the effect below.
@@ -242,7 +243,7 @@
 
   /** J and K move the focus between the messages of the timeline. */
   function moveMessageFocus(delta: 1 | -1): boolean {
-    const nodes = [...document.querySelectorAll<HTMLElement>('[role="log"][aria-label="Messages"] article[data-mid]')];
+    const nodes = [...document.querySelectorAll<HTMLElement>('[role="log"][data-msglist] article[data-mid]')];
     if (!nodes.length) return false;
     const i = nodes.indexOf(focusedMessage() as HTMLElement);
     const next = i < 0 ? nodes.length - 1 : Math.min(nodes.length - 1, Math.max(0, i + delta));
@@ -261,7 +262,7 @@
 
   function nextUnread() {
     const unread = app.rooms.filter((r) => r.unreadCount > 0 && !r.muted);
-    if (!unread.length) { notify("No unread spaces"); return; }
+    if (!unread.length) { notify(t("app.noUnread")); return; }
     const i = unread.findIndex((r) => r.id === app.selectedId);
     const target = unread[(i + 1) % unread.length];
     if (app.view !== "messaging") setView("messaging");
@@ -269,7 +270,7 @@
   }
 
   function editLast(): boolean {
-    const mine = [...document.querySelectorAll<HTMLElement>('[role="log"][aria-label="Messages"] article.mine:not(.pending)[data-mid]')];
+    const mine = [...document.querySelectorAll<HTMLElement>('[role="log"][data-msglist] article.mine:not(.pending)[data-mid]')];
     return messageAction(mine[mine.length - 1] ?? null, "edit");
   }
 
@@ -342,7 +343,7 @@
 <svelte:document onkeydown={onTablistKey} />
 
 {#if app.phase === "loading"}
-  <div class="boot muted" role="status">Loading...</div>
+  <div class="boot muted" role="status">{t("common.loading")}</div>
 {:else if app.phase === "login"}
   <div class="dragstrip" data-tauri-drag-region></div>
   <Login />
@@ -358,7 +359,7 @@
       {#if messaging}<Sidebar />{/if}
     </div>
     {#if messaging}
-      <Resizer label="Resize room list" value={left} min={LIMITS.left[0]} max={LIMITS.left[1]} onresize={(d) => { left = clamp(left + d, LIMITS.left); saveLayout(); }} />
+      <Resizer label={t("app.resizeRooms")} value={left} min={LIMITS.left[0]} max={LIMITS.left[1]} onresize={(d) => { left = clamp(left + d, LIMITS.left); saveLayout(); }} />
     {/if}
     <div class="col">
       <TitleBar />
@@ -373,7 +374,7 @@
             {:else if app.draftDirect}
               <DraftChat person={app.draftDirect} />
             {:else}
-              <div class="empty muted">Select a room, or press <kbd>{keys("Mod+K")}</kbd> to find one.</div>
+              <div class="empty muted">{t("app.selectBefore")} <kbd>{keys("Mod+K")}</kbd>{t("app.selectAfter")}</div>
             {/if}
           {:else if app.view === "meetings"}<MeetingsView />{:else if app.view === "threads"}<ThreadsView />{:else if app.view === "mentions"}<MentionsView />{:else}
             {@const ext = railViews().find((v) => v.id === app.view)}
@@ -382,7 +383,7 @@
           {#if callOpen}<div class="callpane"><CallView /></div>{/if}
         </main>
         {#if messaging && showThread}
-          <Resizer label="Resize thread panel" value={right} min={LIMITS.right[0]} max={LIMITS.right[1]} onresize={(d) => { right = clamp(right - d, LIMITS.right); saveLayout(); }} />
+          <Resizer label={t("app.resizeThread")} value={right} min={LIMITS.right[0]} max={LIMITS.right[1]} onresize={(d) => { right = clamp(right - d, LIMITS.right); saveLayout(); }} />
           <ThreadPanel bind:this={threadPanel} />
         {/if}
       </div>

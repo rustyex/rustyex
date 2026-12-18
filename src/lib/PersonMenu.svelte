@@ -9,6 +9,7 @@
   import Avatar from "./Avatar.svelte";
   import Menu from "./Menu.svelte";
   import { statusInfo } from "./util";
+  import { t } from "./i18n.svelte";
 
   const menu = $derived(app.personMenu);
   const person = $derived(menu?.person);
@@ -22,7 +23,7 @@
     api.personProfile(id).then((p) => { if (person?.id === id) phones = p.phoneNumbers.slice(0, 2); }).catch(() => {});
   });
   const phoneItems = $derived<MenuItem[]>(phones.map((n, i) => ({
-    label: "Call " + n.value,
+    label: t("menu.callNumber", { number: n.value }),
     icon: "phone",
     sep: i === 0,
     run: () => { close(); prepareDial(n.value); setView("calling"); },
@@ -34,7 +35,7 @@
 </script>
 
 {#if menu && person}
-  <Menu {items} x={menu.x} y={menu.y} align="right" width={224} extra={64} label="Actions for {person.name}" onclose={close} {header} />
+  <Menu {items} x={menu.x} y={menu.y} align="right" width={224} extra={64} label={t("side.actionsFor", { title: person.name })} onclose={close} {header} />
 {/if}
 
 {#snippet header()}
