@@ -41,6 +41,9 @@ function adoptOwn(status: string | null) {
   // A change from another Webex client. Its end time is unknown here.
   const mode = availabilityOf(status);
   if (mode === mine.mode) return;
+  // Webex sets "inactive" on its own when no client reports use. That is idle time, so Available stays my choice.
+  // The heartbeat then makes me active again as soon as I use the app.
+  if (mode === "away" && mine.mode === "active") return;
   mine.mode = mode;
   mine.until = null;
   clearTimeout(expiryTimer);
@@ -135,8 +138,25 @@ const IDLE_MS = 10 * 60_000;
 /** Statuses that another source sets. The heartbeat leaves them alone. */
 const BUSY = new Set(["meeting", "call", "presenting", "DoNotDisturb", "OutOfOffice"]);
 let lastUse = Date.now();
+let lastReturn = 0;
 let heartbeatTimer: ReturnType<typeof setInterval> | undefined;
-const markUse = () => { lastUse = Date.now(); };
+/** The shortest time between two reports when I come back to the app. */
+const RETURN_GAP_MS = 15_000;
+
+/** Reports use at once when I come back, so my status turns active without a wait for the next timer. */
+function onReturn() {
+  if (document.hidden || Date.now() - lastReturn < RETURN_GAP_MS) return;
+  lastReturn = Date.now();
+  void heartbeat();
+  if (app.phase === "ready") void refreshPresence();
+}
+
+const markUse = () => {
+  const idle = Date.now() - lastUse > HEARTBEAT_MS;
+  lastUse = Date.now();
+  if (idle) onReturn();
+};
+const onVisible = () => { if (!document.hidden) { lastUse = Date.now(); onReturn(); } };
 const USE_EVENTS = ["pointerdown", "keydown", "wheel", "focus"] as const;
 
 async function heartbeat() {
@@ -152,6 +172,7 @@ async function heartbeat() {
 
 function startHeartbeat() {
   for (const e of USE_EVENTS) window.addEventListener(e, markUse, { passive: true });
+  document.addEventListener("visibilitychange", onVisible);
   heartbeatTimer = setInterval(() => void heartbeat(), HEARTBEAT_MS);
   void heartbeat();
 }
@@ -160,6 +181,7 @@ function stopHeartbeat() {
   clearInterval(heartbeatTimer);
   heartbeatTimer = undefined;
   for (const e of USE_EVENTS) window.removeEventListener(e, markUse);
+  document.removeEventListener("visibilitychange", onVisible);
 }
 
 export function startPresence() {

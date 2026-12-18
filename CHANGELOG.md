@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The window shows at once after it was minimized for a while.
+- Your status turns from Away to Available as soon as you use the app again.
+
 ## 0.2.1 preview, 2026-12-18
 
 - Web addresses in messages are always links. Before, an address in a message with Webex html stayed plain text when the sender's app did not mark it as a link. Addresses that start with www. are links too. A closing bracket that belongs to the address stays in it.
