@@ -55,16 +55,7 @@ rustyex is an open source desktop client for Webex messaging, meetings and calls
 Spaces, direct messages, threads, mentions, reactions and drafts. Scheduled sending and undo send. A split view shows two spaces side by side, and any space can pop out into its own window. A click on a reaction lists the people who reacted and when. Folders, saved filters, pins, snippets, local rules, archive and low priority, and bookmarks keep a busy account in order.
 
 <p align="center">
-  <a href="docs/screenshots/messaging-dark.png">
-    <picture>
-      <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/messaging-light.webp">
-      <img src="docs/screenshots/messaging-dark.webp" alt="A space with messages, a voice clip, files and reactions" width="880">
-    </picture>
-  </a>
-</p>
-
-<p align="center">
-  <a href="docs/screenshots/reactions.png"><img src="docs/screenshots/reactions.webp" alt="The reaction popover with the people who reacted and the time" width="600"></a>
+  <a href="docs/screenshots/reactions.png"><img src="docs/screenshots/reactions.webp" alt="A space with messages and the reaction popover with the people who reacted and the time" width="880"></a>
 </p>
 
 ## Search and Ask
