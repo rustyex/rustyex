@@ -51,6 +51,7 @@ This file lists what rustyex does, grouped by area. The [README](../README.md) h
 - Favorites. With the Webex SDK installed, the spaces you star in Webex show in a Favorites section at the top of the room list. The space menu adds or removes a favorite, and Webex gets the change. Untested against the real Webex service.
 - Search all of Webex. With the Webex SDK installed, the search panel can ask the Webex search service after the local search. It adds the messages that your cache lacks. Untested against the real Webex service.
 - Space and team avatars. With the Webex SDK installed, rustyex shows the avatar that people set for a space. A team shows the avatar of its General space. The SDK also marks the General space exactly. Without the SDK you see the initials. This is untested against the real Webex service.
+- Seen by. With the Webex SDK installed, a row under the newest message each person read shows a check mark, their avatars and a text such as "Seen by Anna, Ben and 3 others". A click lists all readers. The author of a message is not listed under it.
 
 ## Meetings and calls
 
@@ -63,7 +64,7 @@ This file lists what rustyex does, grouped by area. The [README](../README.md) h
 - Meeting suggestion. A chat that mentions a meeting with a day or a time shows Schedule a meeting above the composer. The local language model fills the meeting form with title, day, time and people. You confirm.
 - Audio drop in from a space. The headphones button in the space header joins the meeting with the microphone on and the camera off. Without the Webex SDK it opens the space in the Webex app.
 - Raise hand and reactions in calls. The participant list shows raised hands first. These use the Webex SDK.
-- Video and audio calls inside the app, with lobby admit and a live transcript. These need the Webex SDK, which you can install in Settings, Meetings.
+- Video and audio calls inside the app, with lobby admit and a live transcript. These need the Webex SDK. Settings, Advanced shows a command for macOS, Linux or Windows with a copy button that downloads the SDK file from npm and puts it in the right folder.
 - Live SDK events without the Origin problem. The Mercury socket of the Webex SDK first opens in the webview. When Webex refuses it, later sockets open in Rust without an Origin header. ui.log shows the connect, failure and close of each socket with the host and the close code. This is untested against the real Webex service.
 - Video backgrounds with blur and images, in the pre-join preview and in calls. They use the Cisco SDK effect. The effect loads its model from models.intelligence.webex.com with the user's access token, as the official Webex app does.
 - A Calling view with a dial pad and call history. It runs on mock data for now, because the Webex Calling SDK is not added yet.

@@ -40,8 +40,7 @@
       <div class="cmd">
         <p>{shellLabel}</p>
         <pre><code>{command}</code></pre>
-        <span class="act"><button class="btn small" onclick={() => void copyText(command)}>{t("cfg.helper.copy")}</button>
-          <button class="btn small" onclick={check} disabled={sdkFile.checking}>{t("cfg.helper.check")}</button></span>
+        <span class="act"><button class="btn small" onclick={() => void copyText(command)}>{t("cfg.helper.copy")}</button></span>
       </div>
       <p class="muted">{t("cfg.helper.manual")}</p>
     {/if}
@@ -74,7 +73,6 @@
   .cmd { display: flex; flex-direction: column; gap: var(--s1); }
   .cmd p { font-size: 13px; }
   pre { margin: 0; padding: 8px 10px; border-radius: 6px; background: var(--bg-sunken); white-space: pre-wrap; word-break: break-all; user-select: text; }
-  .act .btn + .btn { margin-left: var(--s1); }
   .verdict { font-size: 13px; font-weight: 500; min-height: 1.2em; }
   .verdict.ok { color: var(--ok); }
   .verdict.warn { color: var(--fg-muted); }
