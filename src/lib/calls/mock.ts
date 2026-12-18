@@ -78,10 +78,21 @@ export class MockSession implements Session, HostControls {
   private selfHand = false;
   private others = new Set<string>();
 
+  /** Demo only. The call rings and nobody answers. */
+  ringOnly = false;
+
   constructor(private count: number, private failVideo = false) {}
 
   async join(opts: JoinOptions): Promise<JoinResult> {
     await new Promise((r) => setTimeout(r, 300));
+    if (this.ringOnly) {
+      this.videoOn = opts.video;
+      this.people = [{ id: "me", name: "You", self: true, host: false, audioMuted: false, videoMuted: !opts.video, speaking: false }];
+      if (opts.video) this.startLocal();
+      this.emit();
+      this.hooks?.onStatus("waiting");
+      return {};
+    }
     const camFails = opts.video && this.failVideo;
     if (camFails) opts = { ...opts, video: false };
     this.videoOn = opts.video;
@@ -229,6 +240,8 @@ export interface MockBackend extends Backend {
   simulateSpaceMeeting(space: string, startedBy: string): void;
   /** Demo only. The next session fails to start the camera. */
   failVideoNext: boolean;
+  /** Demo only. The next session rings and nobody answers. */
+  ringNext: boolean;
   /** The service sets this. It runs when a meeting starts in a space. */
   onSpaceMeeting: ((m: { id: string; space: string; startedBy: string | null; destination: string; fallbackUrl: string | null }) => void) | null;
   lastSession: MockSession | null;
@@ -239,6 +252,7 @@ export function createMockBackend(): MockBackend {
   const backend: MockBackend = {
     lastSession: null,
     failVideoNext: false,
+    ringNext: false,
     onSpaceMeeting: null,
     async open(destination: string) {
       await new Promise((r) => setTimeout(r, 200));
@@ -246,7 +260,9 @@ export function createMockBackend(): MockBackend {
       const direct = !/^https?:/i.test(destination) && destination.split("@")[1] !== "webex.com";
       const crowd = typeof location !== "undefined" && new URLSearchParams(location.search).has("crowd");
       const s = new MockSession(direct ? 1 : crowd ? 8 : 4, backend.failVideoNext);
+      s.ringOnly = backend.ringNext;
       backend.failVideoNext = false;
+      backend.ringNext = false;
       backend.lastSession = s;
       return s;
     },

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { call, canRaiseHand, canReact, closeError, leaveCall, retryCall, retryCamera, sendReaction, setMinimized, switchDevice, toggleAudio, toggleHand, toggleShare, toggleVideo } from "./service.svelte";
+  import { call, canRaiseHand, canReact, closeError, isRinging, leaveCall, retryCall, retryCamera, sendReaction, setMinimized, switchDevice, toggleAudio, toggleHand, toggleShare, toggleVideo } from "./service.svelte";
   import { REACTIONS, handSummary, raisedCount, selfRaised, sortByHand } from "./reactions";
   import { isTauri } from "../api";
   import { app } from "../state.svelte";
@@ -75,6 +75,10 @@
   let showPeople = $state(typeof window !== "undefined" && window.innerWidth >= 1000);
 
   const duration = $derived(call.startedAt ? formatDuration((now - call.startedAt) / 1000) : null);
+  /** My outgoing direct call rings. The other side pulses until somebody answers. */
+  const ringing = $derived(isRinging());
+  /** Before anybody else is in the call, my camera fills the stage as a preview. */
+  const waitCam = $derived(!!call.localStream && call.videoOn && call.remoteTiles.length === 0 && (call.status === "waiting" || call.status === "connecting"));
   const statusText = $derived(
     call.status === "connecting" ? tr("calls.status.connecting")
     : call.status === "waiting" ? (call.direct ? tr("calls.status.ringing") : tr("calls.status.waitingOthers"))
@@ -209,17 +213,22 @@
             {#each speakerMode ? stripTiles : hasShare ? tiles : shown as t (t.id)}
               <VideoTile stream={t.stream} name={t.name} speaking={t.speaking} videoOff={t.videoMuted} />
             {:else}
-              <div class="wait">
-                <Avatar name={call.title} size={88} />
-                <p class="who">{call.title}</p>
-                <p class="muted">{statusText || tr("calls.status.inCall")}</p>
+              <div class="wait" class:ringing class:cam={waitCam}>
+                {#if waitCam}
+                  <div class="selfbg" aria-label={tr("calls.yourVideo")}><VideoTile stream={call.localStream} name={selfName} mirror id="me" label="" /></div>
+                {/if}
+                <div class="callee">
+                  <span class="pulse"><Avatar name={call.title} size={88} /></span>
+                  <p class="who">{call.title}</p>
+                  <p class="muted">{statusText || tr("calls.status.inCall")}</p>
+                </div>
               </div>
             {/each}
           </div>
           <div class="floaters" aria-hidden="true">
             {#each call.reactions as r (r.id)}<span class="fl" style:--x="{(r.id * 37) % 60}px"><span class="em">{r.emoji}</span><small>{r.name}</small></span>{/each}
           </div>
-          <div class="self" aria-label={tr("calls.yourVideo")}>
+          <div class="self" class:hidden={waitCam} aria-label={tr("calls.yourVideo")}>
             <VideoTile stream={call.localStream} name={selfName} muted={call.audioMuted} videoOff={!call.videoOn} mirror id="me" label={tr("calls.you")} />
           </div>
           {#if call.sharing}
@@ -352,7 +361,23 @@
   .main :global(.tile) { flex: 1; }
   .grid { flex: 1 1 100%; min-width: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: var(--s2); }
   .media.share .grid, .grid.strip { flex: 0 0 200px; grid-template-columns: 1fr; grid-auto-rows: 120px; align-content: start; overflow-y: auto; }
-  .wait { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s2); border-radius: var(--radius-lg); background: linear-gradient(160deg, #20242c, #12151a); color: #fff; }
+  .wait { position: relative; overflow: hidden; grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-lg); background: linear-gradient(160deg, #20242c, #12151a); color: #fff; }
+  .callee { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: var(--s2); }
+  /* My camera fills the stage while nobody else is in the call. A soft scrim keeps the name readable. */
+  .selfbg { position: absolute; inset: 0; display: flex; }
+  .selfbg :global(.tile) { flex: 1; border-radius: 0; border: 0; }
+  .wait.cam::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at center, rgba(8, 9, 12, 0.55), rgba(8, 9, 12, 0.2) 70%); pointer-events: none; }
+  .wait.cam .callee { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5); }
+  .pulse { position: relative; display: grid; border-radius: 50%; }
+  /* Two rings grow out of the avatar while the call rings. */
+  .ringing .pulse::before, .ringing .pulse::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--accent) 60%, white); animation: ring-out 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite; pointer-events: none; }
+  .ringing .pulse::after { animation-delay: 1.2s; }
+  @keyframes ring-out { from { transform: scale(1); opacity: 0.75; } to { transform: scale(1.9); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .ringing .pulse::before { animation: none; transform: scale(1.25); opacity: 0.5; }
+    .ringing .pulse::after { display: none; }
+  }
+  .self.hidden { display: none; }
   .wait .who { margin: var(--s2) 0 0; font-size: 18px; font-weight: 650; }
   .wait p { margin: 0; }
   .wait .muted { color: #aeb5c2; }

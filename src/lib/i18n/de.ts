@@ -404,6 +404,8 @@ const core: Record<CoreKey, string> = {
   "set.welcome": "Willkommen",
   "set.welcomeAgain": "Willkommen erneut zeigen",
   "set.welcomeNote": "Die kurze Tour von der ersten Anmeldung. Sie erklärt die SDK-Datei und das globale Tastenkürzel.",
+  "set.ringback": "Freizeichen beim Anrufen abspielen",
+  "set.ringbackNote": "Ein leiser Ton läuft, solange die angerufene Person noch nicht abgenommen hat. Ruhezeiten und Nicht stören schalten ihn stumm.",
   "set.version": "Version",
   "set.downloads": "Downloadseite öffnen",
   "set.versionNote": "rustyex aktualisiert sich nicht selbst. Neue Versionen gibt es auf der Release-Seite auf GitHub. Installiere sie über die vorhandene Version.",

@@ -265,6 +265,13 @@
               <BackgroundPicker />
               <small class="muted">{tr("set.videoBgNote")}</small>
             </div>
+            <label class="check">
+              <input type="checkbox" checked={app.settings.callRingback !== false} onchange={(e) => updateSettings({ callRingback: e.currentTarget.checked })} />
+              <span>
+                {tr("set.ringback")}
+                <small class="muted">{tr("set.ringbackNote")}</small>
+              </span>
+            </label>
             {/if}
 
         {/if}

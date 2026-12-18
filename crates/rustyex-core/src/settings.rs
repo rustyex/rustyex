@@ -101,6 +101,8 @@ pub struct Settings {
     pub vips: std::collections::BTreeMap<String, String>,
     /// Notification sound per space. The key is the space id. See `attention::Sound` for the values.
     pub space_sounds: std::collections::BTreeMap<String, String>,
+    /// Plays a ringback tone while an outgoing direct call rings.
+    pub call_ringback: bool,
 }
 
 impl Default for Settings {
@@ -150,6 +152,7 @@ impl Default for Settings {
             mcp_tools: std::collections::BTreeMap::new(),
             vips: std::collections::BTreeMap::new(),
             space_sounds: std::collections::BTreeMap::new(),
+            call_ringback: true,
         }
     }
 }

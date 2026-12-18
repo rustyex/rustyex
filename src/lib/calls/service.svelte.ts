@@ -10,7 +10,7 @@ import { toCallError } from "./errors";
 import { SDK_BUNDLED, inAppCallsAvailable } from "./availability";
 import { sdkFile } from "./sdkState.svelte";
 import { refreshSdkFile } from "./sdkFile";
-import { startRing, stopRing } from "./ringtone";
+import { startRing, startRingback, stopRing, stopRingback } from "./ringtone";
 import { muted } from "../state/quiet.svelte";
 import { callAudio, callEnded, demoTranscription } from "../transcribe/callTranscribe.svelte";
 import { addReaction, emojiFor, pruneReactions, selfRaised, type FloatingReaction } from "./reactions";
@@ -242,6 +242,21 @@ function fail(e: unknown, phase: "init" | "media" | "join" | "share") {
   session = null;
   void s?.leave().catch(() => {});
 }
+
+// ---------- ringback ----------
+
+/** True while my outgoing direct call rings and nobody has answered yet. */
+export function isRinging(): boolean {
+  return call.direct && call.status === "waiting" && !call.incoming && call.remoteTiles.length === 0;
+}
+
+// The ringback tone follows the call state. Settings, Audio and video turns it off.
+$effect.root(() => {
+  $effect(() => {
+    if (isRinging() && app.settings.callRingback !== false && !muted()) startRingback();
+    else stopRingback();
+  });
+});
 
 // ---------- outgoing ----------
 
@@ -631,6 +646,12 @@ export async function runDemo(mode: string) {
   if (mode === "meetingToast") { backend.simulateSpaceMeeting("Platform team", "Priya Nair"); return; }
   if (mode === "nocamera") backend.failVideoNext = true;
   if (mode === "incoming") { backend.simulateIncoming("Priya Nair"); return; }
+  // ?demo&call=ringing shows an outgoing direct call that nobody answers.
+  if (mode === "ringing") {
+    backend.ringNext = true;
+    await startCall({ destination: "priya@example.com", title: "Priya Nair", video: true, direct: true, fallbackUrl: "https://example.webex.com/meet/platform", skipPreJoin: true });
+    return;
+  }
   if (mode === "error") { await startCall({ destination: "x", title: "Demo", video: true, fallbackUrl: "https://example.webex.com/meet/demo", skipPreJoin: true }); fail(Object.assign(new Error("denied"), { name: "NotAllowedError" }), "media"); return; }
   await startCall({
     destination: mode === "direct" ? "priya@example.com" : "https://example.webex.com/meet/platform",

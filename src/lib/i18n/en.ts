@@ -405,6 +405,8 @@ const core = {
   "set.welcome": "Welcome",
   "set.welcomeAgain": "Show the welcome again",
   "set.welcomeNote": "The short tour from the first login. It covers the SDK file and the global shortcut.",
+  "set.ringback": "Play a ringback tone while calling",
+  "set.ringbackNote": "A soft tone plays while the person you call has not answered yet. Quiet hours and Do not disturb mute it.",
   "set.version": "Version",
   "set.downloads": "Open the downloads page",
   "set.versionNote": "rustyex does not update itself. Download new versions from the releases page on GitHub and install them over this one.",

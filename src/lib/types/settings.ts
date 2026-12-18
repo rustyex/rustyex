@@ -78,4 +78,6 @@ export interface Settings {
   focusUntil?: number | null;
   /** Notification sound per space. "default", "none", "system:<name>" or "builtin:<id>". A missing space uses the default. */
   spaceSounds?: Record<string, string>;
+  /** Plays a ringback tone while an outgoing direct call rings. Missing means on. */
+  callRingback?: boolean;
 }
