@@ -1,0 +1,68 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  lang: 'de' | 'en';
+  updated: string;
+  description: string;
+  /** Path of the page in the other language. */
+  other: string;
+}
+
+const { title, lang, updated, description, other } = Astro.props;
+const de = lang === 'de';
+const date = new Date(updated).toLocaleDateString(de ? 'de-DE' : 'en-GB', { year: 'numeric', month: 'long', day: 'numeric' });
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title} | rustyex</title>
+  <meta name="description" content={description} />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" type="image/svg+xml" href="/brand/rustyex_favicon.svg" />
+  <script is:inline>
+    try { var t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+<body>
+  <header class="legal-top wrap">
+    <a class="brand" href="/"><img src="/brand/rustyex_icon.svg" alt="" width="28" height="28" />rustyex</a>
+    <a href={other} hreflang={de ? 'en' : 'de'}>{de ? 'English' : 'Deutsch'}</a>
+  </header>
+  <main class="legal wrap">
+    <h1>{title}</h1>
+    <p class="stand">{de ? 'Stand' : 'Last updated'}: {date}</p>
+    {de
+      ? <p class="note" lang="en">An English translation is at <a href={other}>{other}</a>. The German version is the binding one.</p>
+      : <p class="note">This is a translation of the German page at <a href={other}>{other}</a>. The German version is the binding one.</p>}
+    <slot />
+  </main>
+  <footer class="legal-foot wrap">
+    <a href="/">rustyex</a>
+    <a href={de ? '/impressum' : '/imprint'}>{de ? 'Impressum' : 'Imprint'}</a>
+    <a href={de ? '/datenschutz' : '/privacy'}>{de ? 'Datenschutz' : 'Privacy'}</a>
+  </footer>
+</body>
+</html>
+
+<style is:global>
+  .legal-top { display: flex; align-items: center; justify-content: space-between; padding-block: 1.5rem; color: var(--mute); font-size: .9375rem; }
+  .legal-top .brand { display: inline-flex; align-items: center; gap: .6rem; color: var(--fg); font-weight: 600; text-decoration: none; }
+  .legal { max-width: 70ch; padding-block: 2rem 4rem; color: var(--mute); font-size: 1rem; line-height: 1.7; }
+  .legal h1 { margin: 0; color: var(--fg); font-size: clamp(2rem, 5vw, 2.75rem); font-weight: 650; line-height: 1.15; letter-spacing: -.02em; }
+  .legal .stand { margin: .75rem 0 2rem; font-size: .875rem; }
+  .legal .note { text-align: left; max-width: none; padding: .75rem 1rem; border: 1px solid var(--line2); border-radius: var(--r); background: var(--card2); font-size: .875rem; }
+  .legal h2 { max-width: none; text-wrap: wrap; margin: 2.25rem 0 .6rem; color: var(--fg); font-size: 1.2rem; font-weight: 600; line-height: 1.3; }
+  .legal p, .legal ul { max-width: none; margin: 0 0 .9rem; }
+  .legal ul { padding-left: 1.25rem; }
+  .legal li { margin: .25rem 0; }
+  .legal address { margin: 0 0 .9rem; padding: .9rem 1.1rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); color: var(--fg); font-style: normal; font-size: .9375rem; line-height: 1.55; }
+  .legal a { color: var(--fg); text-underline-offset: 3px; }
+  .legal code { font-family: var(--mono); font-size: .85em; }
+  .legal-foot { display: flex; gap: 1.5rem; padding-block: 2rem 3rem; border-top: 1px solid var(--line); color: var(--mute); font-size: .9375rem; }
+  .legal-foot a { text-underline-offset: 3px; }
+  .legal-foot a:hover { color: var(--fg); }
+</style>
