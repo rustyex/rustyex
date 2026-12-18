@@ -12,10 +12,10 @@ use futures_util::{SinkExt, StreamExt};
 use reqwest::Url;
 use serde::Serialize;
 use std::collections::HashMap;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter};
-use tokio::sync::mpsc;
+use tokio::sync::{Notify, mpsc};
 use tokio::time::Instant;
 use tokio_tungstenite::tungstenite::{
     self, Message,
@@ -36,6 +36,15 @@ const IDLE_LIMIT: Duration = Duration::from_secs(120);
 /// The close code for a socket that ended without a close frame.
 const ABNORMAL: u16 = 1006;
 const MAX_ID: usize = 64;
+/// A socket holds at most this many frames that wait for the network. One more closes it.
+pub const MAX_QUEUED: usize = 256;
+/// One window holds at most this many sockets. A reloaded window keeps its old sockets for up to
+/// IDLE_LIMIT, so the cap leaves room for a few of them.
+pub const MAX_SOCKETS_PER_WINDOW: usize = 8;
+/// The error text when the queue of a socket is full.
+pub const QUEUE_FULL: &str = "send queue full";
+/// The close code for a socket that ends because its queue is full. 1008 is a policy violation.
+const POLICY: u16 = 1008;
 
 /// One event for the UI. The kind is open, text, binary, error or close.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -139,7 +148,8 @@ pub async fn run_socket(
     url: String,
     protocols: Vec<String>,
     allow: fn(&Url) -> bool,
-    mut rx: mpsc::UnboundedReceiver<Cmd>,
+    mut rx: mpsc::Receiver<Cmd>,
+    stop: Arc<Notify>,
     emit: impl Fn(WsEvent),
 ) {
     let fail = |msg: &str| {
@@ -172,11 +182,13 @@ pub async fn run_socket(
     // A close from the UI while the handshake runs ends the attempt.
     let (mut ws, res) = loop {
         tokio::select! {
+            biased;
             r = &mut connect => match r {
                 Ok(Ok(pair)) => break pair,
                 Ok(Err(e)) => return fail(&describe(&e)),
                 Err(_) => return fail("timeout"),
             },
+            _ = stop.notified() => return fail(QUEUE_FULL),
             cmd = rx.recv() => match cmd {
                 Some(Cmd::Close(..)) | None => {
                     emit(WsEvent::closed(&id, ABNORMAL, String::new()));
@@ -201,6 +213,10 @@ pub async fn run_socket(
         // While closing, wait CLOSE_WAIT for the server. Before that, close a socket that the UI
         // stopped using. A reloaded window leaves its sockets behind, and the SDK pings every 15 s.
         let deadline = closing_since.map(|t| t + CLOSE_WAIT).unwrap_or(last_cmd + IDLE_LIMIT);
+        if closing_since.is_some() {
+            // Refuse new frames at once, so a send gets "socket closed" while the server answers.
+            rx.close();
+        }
         tokio::select! {
             // Frames from the server come first, so a close code is not lost to a failed send.
             biased;
@@ -219,6 +235,13 @@ pub async fn run_socket(
                     break;
                 }
                 None => break,
+            },
+            // The queue of this socket is full. Close it and drop the frames that wait.
+            _ = stop.notified(), if closing_since.is_none() => {
+                emit(WsEvent::new(&id, "error").with_data(QUEUE_FULL.into()));
+                closing_since = Some(Instant::now());
+                let frame = CloseFrame { code: CloseCode::from(POLICY), reason: QUEUE_FULL.into() };
+                let _ = tokio::time::timeout(SEND_TIMEOUT, ws.close(Some(frame))).await;
             },
             cmd = rx.recv(), if closing_since.is_none() => {
                 last_cmd = Instant::now();
@@ -257,19 +280,83 @@ pub async fn run_socket(
     emit(WsEvent::closed(&id, code, reason));
 }
 
-/// The open sockets by id. Each entry sends commands to the task of one socket.
-fn sockets() -> &'static Mutex<HashMap<String, mpsc::UnboundedSender<Cmd>>> {
-    static MAP: OnceLock<Mutex<HashMap<String, mpsc::UnboundedSender<Cmd>>>> = OnceLock::new();
-    MAP.get_or_init(Default::default)
+/// One open socket. Only the window that opened it may send to it or close it.
+struct Entry {
+    owner: String,
+    tx: mpsc::Sender<Cmd>,
+    stop: Arc<Notify>,
 }
 
-fn sender(id: &str) -> CmdResult<mpsc::UnboundedSender<Cmd>> {
-    sockets()
-        .lock()
-        .map_err(|_| "socket table poisoned".to_string())?
-        .get(id)
-        .cloned()
-        .ok_or_else(|| "no such socket".to_string())
+/// The open sockets by id. The Tauri commands use one shared table. Tests make their own.
+#[derive(Default)]
+pub struct Registry {
+    map: Mutex<HashMap<String, Entry>>,
+}
+
+impl Registry {
+    fn lock(&self) -> CmdResult<std::sync::MutexGuard<'_, HashMap<String, Entry>>> {
+        self.map.lock().map_err(|_| "socket table poisoned".to_string())
+    }
+
+    /// Adds a socket for the window owner. Returns the command queue and the stop signal for its task.
+    pub fn open(&self, owner: &str, id: &str) -> CmdResult<(mpsc::Receiver<Cmd>, Arc<Notify>)> {
+        let mut map = self.lock()?;
+        if map.contains_key(id) {
+            return Err("socket id in use".into());
+        }
+        if map.values().filter(|e| e.owner == owner).count() >= MAX_SOCKETS_PER_WINDOW {
+            return Err(format!("too many sockets. A window may open {MAX_SOCKETS_PER_WINDOW}."));
+        }
+        let (tx, rx) = mpsc::channel(MAX_QUEUED);
+        let stop = Arc::new(Notify::new());
+        map.insert(id.to_string(), Entry { owner: owner.to_string(), tx, stop: stop.clone() });
+        Ok((rx, stop))
+    }
+
+    /// The queue and stop signal of a socket. None when the socket is gone.
+    /// A socket of another window is an error.
+    fn entry(&self, owner: &str, id: &str) -> CmdResult<Option<(mpsc::Sender<Cmd>, Arc<Notify>)>> {
+        match self.lock()?.get(id) {
+            None => Ok(None),
+            Some(e) if e.owner != owner => Err("socket belongs to another window".into()),
+            Some(e) => Ok(Some((e.tx.clone(), e.stop.clone()))),
+        }
+    }
+
+    /// Queues one frame. A full queue stops the socket, and the window gets an error and a close event.
+    pub fn send(&self, owner: &str, id: &str, cmd: Cmd) -> CmdResult<()> {
+        let (tx, stop) = self.entry(owner, id)?.ok_or_else(|| "no such socket".to_string())?;
+        match tx.try_send(cmd) {
+            Ok(()) => Ok(()),
+            Err(mpsc::error::TrySendError::Full(_)) => {
+                stop.notify_one();
+                Err(format!("{QUEUE_FULL}. The socket closes."))
+            }
+            Err(mpsc::error::TrySendError::Closed(_)) => Err("socket closed".into()),
+        }
+    }
+
+    /// Asks a socket to close. A socket that ended already is fine.
+    pub fn close(&self, owner: &str, id: &str, code: u16, reason: String) -> CmdResult<()> {
+        let Some((tx, stop)) = self.entry(owner, id)? else { return Ok(()) };
+        if let Err(mpsc::error::TrySendError::Full(_)) = tx.try_send(Cmd::Close(code, reason)) {
+            // The close cannot wait behind a full queue.
+            stop.notify_one();
+        }
+        Ok(())
+    }
+
+    /// Removes a socket after its task ended. The id stays taken until then.
+    pub fn remove(&self, id: &str) {
+        if let Ok(mut map) = self.lock() {
+            map.remove(id);
+        }
+    }
+}
+
+fn sockets() -> &'static Registry {
+    static TABLE: OnceLock<Registry> = OnceLock::new();
+    TABLE.get_or_init(Default::default)
 }
 
 /// Opens a websocket for the SDK. Events go to the calling window only. The UI makes the id
@@ -289,57 +376,49 @@ pub async fn sdk_ws_open(
     if !ws_host_allowed(&parsed) {
         return Err("host not allowed".into());
     }
-    let (tx, rx) = mpsc::unbounded_channel();
-    {
-        let mut map = sockets().lock().map_err(|_| "socket table poisoned".to_string())?;
-        if map.contains_key(&id) {
-            return Err("socket id in use".into());
-        }
-        map.insert(id.clone(), tx);
-    }
     let label = webview.label().to_string();
+    let (rx, stop) = sockets().open(&label, &id)?;
     tauri::async_runtime::spawn(async move {
         let emit_app = app.clone();
         let emit_label = label.clone();
         let emit = move |e: WsEvent| {
             let _ = emit_app.emit_to(emit_label.as_str(), EVENT, e);
         };
-        run_socket(id.clone(), url, protocols.unwrap_or_default(), ws_host_allowed, rx, emit).await;
-        if let Ok(mut map) = sockets().lock() {
-            map.remove(&id);
+        // The guard frees the id and the window slot even when the task panics.
+        struct Remove(String);
+        impl Drop for Remove {
+            fn drop(&mut self) {
+                sockets().remove(&self.0);
+            }
         }
+        let _remove = Remove(id.clone());
+        run_socket(id.clone(), url, protocols.unwrap_or_default(), ws_host_allowed, rx, stop, emit).await;
     });
     Ok(())
 }
 
 /// Sends one frame. Text goes as a text frame. Binary is base64 and goes as a binary frame.
+/// Only the window that opened the socket may send.
 #[tauri::command]
-pub fn sdk_ws_send(id: String, text: Option<String>, binary: Option<String>) -> CmdResult<()> {
+pub fn sdk_ws_send(webview: tauri::Webview, id: String, text: Option<String>, binary: Option<String>) -> CmdResult<()> {
     let cmd = match (text, binary) {
         (Some(t), None) => Cmd::Text(t),
         (None, Some(b)) => Cmd::Binary(STANDARD.decode(b).map_err(|_| "bad body".to_string())?),
         _ => return Err("send text or binary".into()),
     };
-    sender(&id)?.send(cmd).map_err(|_| "socket closed".to_string())
+    sockets().send(webview.label(), &id, cmd)
 }
 
 /// Closes a socket. A socket that is still connecting stops and reports code 1006.
+/// Only the window that opened the socket may close it.
 #[tauri::command]
-pub fn sdk_ws_close(id: String, code: Option<u16>, reason: Option<String>) -> CmdResult<()> {
-    match sender(&id) {
-        Ok(tx) => {
-            let _ = tx.send(Cmd::Close(close_code(code), reason.unwrap_or_default()));
-            Ok(())
-        }
-        // The socket ended already. Closing it again is fine.
-        Err(_) => Ok(()),
-    }
+pub fn sdk_ws_close(webview: tauri::Webview, id: String, code: Option<u16>, reason: Option<String>) -> CmdResult<()> {
+    sockets().close(webview.label(), &id, close_code(code), reason.unwrap_or_default())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Arc;
     use tokio::io::AsyncWriteExt;
     use tokio::net::TcpListener;
     use tokio_tungstenite::tungstenite::handshake::server::{Request, Response};
@@ -371,10 +450,10 @@ mod tests {
     }
 
     /// Runs the relay against a url and collects its events.
-    fn start(url: String) -> (mpsc::UnboundedSender<Cmd>, mpsc::UnboundedReceiver<WsEvent>) {
-        let (tx, rx) = mpsc::unbounded_channel();
+    fn start(url: String) -> (mpsc::Sender<Cmd>, mpsc::UnboundedReceiver<WsEvent>) {
+        let (tx, rx) = mpsc::channel(MAX_QUEUED);
         let (etx, erx) = mpsc::unbounded_channel();
-        tokio::spawn(run_socket("s1".into(), url, vec![], any_host, rx, move |e| {
+        tokio::spawn(run_socket("s1".into(), url, vec![], any_host, rx, Arc::new(Notify::new()), move |e| {
             let _ = etx.send(e);
         }));
         (tx, erx)
@@ -386,9 +465,9 @@ mod tests {
 
     #[tokio::test]
     async fn refuses_a_host_outside_the_list() {
-        let (tx, rx) = mpsc::unbounded_channel::<Cmd>();
+        let (tx, rx) = mpsc::channel::<Cmd>(1);
         let (etx, mut erx) = mpsc::unbounded_channel();
-        run_socket("s1".into(), "wss://example.com/x".into(), vec![], ws_host_allowed, rx, move |e| {
+        run_socket("s1".into(), "wss://example.com/x".into(), vec![], ws_host_allowed, rx, Arc::new(Notify::new()), move |e| {
             let _ = etx.send(e);
         })
         .await;
@@ -420,7 +499,7 @@ mod tests {
         });
         let (tx, mut rx) = start(format!("ws://{addr}/socket?token=secret"));
         assert_eq!(next(&mut rx).await.kind, "open");
-        tx.send(Cmd::Text("{\"type\":\"authorization\"}".into())).unwrap();
+        tx.send(Cmd::Text("{\"type\":\"authorization\"}".into())).await.unwrap();
         let echo = next(&mut rx).await;
         assert_eq!((echo.kind, echo.data.as_deref()), ("text", Some("{\"type\":\"authorization\"}")));
         let bin = next(&mut rx).await;
@@ -458,7 +537,7 @@ mod tests {
         });
         let (tx, mut rx) = start(format!("ws://{addr}/socket"));
         tokio::time::sleep(Duration::from_millis(100)).await;
-        tx.send(Cmd::Close(1000, "Done".into())).unwrap();
+        tx.send(Cmd::Close(1000, "Done".into())).await.unwrap();
         let close = next(&mut rx).await;
         assert_eq!((close.kind, close.code), ("close", Some(1006)));
         hold.abort();
@@ -499,9 +578,96 @@ mod tests {
         });
         let (tx, mut rx) = start(format!("ws://{addr}/socket"));
         assert_eq!(next(&mut rx).await.kind, "open");
-        tx.send(Cmd::Close(3050, "Done".into())).unwrap();
+        tx.send(Cmd::Close(3050, "Done".into())).await.unwrap();
         let close = next(&mut rx).await;
         assert_eq!((close.kind, close.code), ("close", Some(3050)));
         assert_eq!(crx.recv().await, Some(Some(3050)));
+    }
+    #[test]
+    fn only_the_owner_window_may_send_or_close() {
+        let reg = Registry::default();
+        let (mut rx, _stop) = reg.open("main", "s1").unwrap();
+        assert_eq!(reg.send("other", "s1", Cmd::Text("x".into())), Err("socket belongs to another window".into()));
+        assert_eq!(reg.close("other", "s1", 1000, String::new()), Err("socket belongs to another window".into()));
+        assert!(rx.try_recv().is_err(), "a foreign window queued nothing");
+        reg.send("main", "s1", Cmd::Text("hi".into())).unwrap();
+        assert!(matches!(rx.try_recv(), Ok(Cmd::Text(t)) if t == "hi"));
+        reg.close("main", "s1", 3050, "Done".into()).unwrap();
+        assert!(matches!(rx.try_recv(), Ok(Cmd::Close(3050, _))));
+        // A socket that ended may be closed again. Sending to it fails.
+        reg.remove("s1");
+        assert_eq!(reg.close("main", "s1", 1000, String::new()), Ok(()));
+        assert_eq!(reg.send("main", "s1", Cmd::Text("x".into())), Err("no such socket".into()));
+    }
+
+    #[test]
+    fn an_id_stays_taken_until_its_task_ends() {
+        let reg = Registry::default();
+        let _a = reg.open("main", "s1").unwrap();
+        assert!(reg.open("main", "s1").is_err());
+        assert!(reg.open("other", "s1").is_err());
+        reg.remove("s1");
+        assert!(reg.open("other", "s1").is_ok());
+    }
+
+    #[test]
+    fn a_window_may_open_only_a_few_sockets() {
+        let reg = Registry::default();
+        let held: Vec<_> = (0..MAX_SOCKETS_PER_WINDOW).map(|i| reg.open("main", &format!("s{i}")).unwrap()).collect();
+        let err = reg.open("main", "one-more").unwrap_err();
+        assert!(err.starts_with("too many sockets"), "{err}");
+        // Another window has its own count.
+        assert!(reg.open("other", "one-more").is_ok());
+        reg.remove("s0");
+        assert!(reg.open("main", "again").is_ok());
+        drop(held);
+    }
+
+    #[tokio::test]
+    async fn a_full_queue_stops_the_socket() {
+        let reg = Registry::default();
+        let (_rx, stop) = reg.open("main", "s1").unwrap();
+        for _ in 0..MAX_QUEUED {
+            reg.send("main", "s1", Cmd::Text("x".into())).unwrap();
+        }
+        let err = reg.send("main", "s1", Cmd::Text("x".into())).unwrap_err();
+        assert!(err.starts_with(QUEUE_FULL), "{err}");
+        // notify_one keeps a permit, so the task sees the stop even when it waits later.
+        tokio::time::timeout(Duration::from_secs(1), stop.notified()).await.expect("stop signal");
+        // A close also gets through a full queue through the stop signal.
+        let (_rx2, stop2) = reg.open("main", "s2").unwrap();
+        for _ in 0..MAX_QUEUED {
+            reg.send("main", "s2", Cmd::Text("x".into())).unwrap();
+        }
+        reg.close("main", "s2", 1000, String::new()).unwrap();
+        tokio::time::timeout(Duration::from_secs(1), stop2.notified()).await.expect("stop signal");
+    }
+
+    #[tokio::test]
+    async fn the_stop_signal_closes_an_open_socket_with_an_error() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let (ctx, mut crx) = mpsc::unbounded_channel();
+        tokio::spawn(async move {
+            let (tcp, _) = listener.accept().await.unwrap();
+            let mut ws = tokio_tungstenite::accept_async(tcp).await.unwrap();
+            while let Some(Ok(m)) = ws.next().await {
+                if let Message::Close(f) = m {
+                    let _ = ctx.send(f.map(|f| u16::from(f.code)));
+                }
+            }
+        });
+        let (_tx, rx) = mpsc::channel(MAX_QUEUED);
+        let stop = Arc::new(Notify::new());
+        let (etx, mut erx) = mpsc::unbounded_channel();
+        tokio::spawn(run_socket("s1".into(), format!("ws://{addr}/socket"), vec![], any_host, rx, stop.clone(), move |e| {
+            let _ = etx.send(e);
+        }));
+        assert_eq!(next(&mut erx).await.kind, "open");
+        stop.notify_one();
+        let err = next(&mut erx).await;
+        assert_eq!((err.kind, err.data.as_deref()), ("error", Some(QUEUE_FULL)));
+        assert_eq!(next(&mut erx).await.kind, "close");
+        assert_eq!(crx.recv().await, Some(Some(POLICY)));
     }
 }
