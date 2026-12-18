@@ -8,6 +8,8 @@ import { filters } from "./filters.svelte";
 import { generalFirst } from "./spaceTitle";
 import { DEFAULT_SORT, roomSortOf, sortRooms, type RoomSort } from "./roomSort";
 import { lowIds } from "./spaceStates.svelte";
+import { favoriteIds } from "./favorites.svelte";
+import { favoriteSplit } from "../favorites";
 
 // ---------- sections ----------
 
@@ -18,17 +20,19 @@ export function matchesChip(r: RoomView, chip: Chip, att: AttentionSettings = {}
   return chipMatches(r, chip, att);
 }
 
-/** emptyFolders are shown as empty groups when no filter is on. */
-export function buildSections(rooms: RoomView[], filter: string, chip: Chip = "all", folder: string | null = null, emptyFolders: string[] = [], sort: RoomSort = DEFAULT_SORT, att: AttentionSettings = {}, low: ReadonlySet<string> = new Set()): Section[] {
+/** emptyFolders are shown as empty groups when no filter is on. fav holds the starred spaces of Webex. */
+export function buildSections(rooms: RoomView[], filter: string, chip: Chip = "all", folder: string | null = null, emptyFolders: string[] = [], sort: RoomSort = DEFAULT_SORT, att: AttentionSettings = {}, low: ReadonlySet<string> = new Set(), fav: ReadonlySet<string> = new Set()): Section[] {
   const q = filter.trim().toLowerCase();
   const list = sortRooms(rooms
     .filter((r) => matchesChip(r, chip, att))
     .filter((r) => !folder || r.folder === folder)
     .filter((r) => !q || r.title.toLowerCase().includes(q) || (r.teamName ?? "").toLowerCase().includes(q) || (r.folder ?? "").toLowerCase().includes(q)), sort);
-  const pinned = list.filter((r) => r.pinned);
+  // Favorites come first and show only there.
+  const { fav: favList, rest: others } = favoriteSplit(list, fav);
+  const pinned = others.filter((r) => r.pinned);
   // Low priority spaces go to the end of the list. A pinned space stays on top.
-  const rest = list.filter((r) => !r.pinned && !low.has(r.id));
-  const lowList = list.filter((r) => !r.pinned && low.has(r.id));
+  const rest = others.filter((r) => !r.pinned && !low.has(r.id));
+  const lowList = others.filter((r) => !r.pinned && low.has(r.id));
   const foldered = rest.filter((r) => r.folder);
   const afterFolder = rest.filter((r) => !r.folder);
   const teamRooms = afterFolder.filter((r) => r.teamId);
@@ -52,6 +56,7 @@ export function buildSections(rooms: RoomView[], filter: string, chip: Chip = "a
   }
 
   const defs: Section[] = [
+    { key: "favorites", title: "Favorites", groups: [{ title: "", rooms: favList }], count: favList.length },
     { key: "pinned", title: "Pinned", groups: [{ title: "", rooms: pinned }], count: pinned.length },
     { key: "folders", title: "Folders", groups: folderGroups, count: foldered.length },
     { key: "teams", title: "Teams", groups: group(teamRooms, (r) => r.teamName ?? "Team").map((g) => ({ ...g, rooms: generalFirst(g.rooms), teamId: g.rooms[0]?.teamId ?? undefined })), count: teamRooms.length },
@@ -68,7 +73,7 @@ export function currentSort(): RoomSort {
 
 /** Rooms in the order that the room list shows them. Collapsed sections are skipped. */
 export function visibleRooms(): RoomView[] {
-  return buildSections(listedRooms(), app.roomFilter, app.chip, filters.folder, filters.emptyFolders, currentSort(), app.settings, lowIds())
+  return buildSections(listedRooms(), app.roomFilter, app.chip, filters.folder, filters.emptyFolders, currentSort(), app.settings, lowIds(), favoriteIds())
     .filter((s) => !app.collapsed[s.key])
     .flatMap((s) => s.groups.flatMap((g) => g.rooms));
 }

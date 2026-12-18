@@ -2,6 +2,7 @@
   import { DEVICE } from "./platform";
   import { app, folderNames, loadDetails, setPrefs } from "./state.svelte";
   import { spaceMenuItems } from "./menus/space";
+  import "./menus/favorites";
   import Icon from "./Icon.svelte";
   import { displayTitle } from "./state/spaceTitle";
   import Menu from "./Menu.svelte";

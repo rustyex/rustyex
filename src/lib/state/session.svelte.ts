@@ -13,6 +13,7 @@ import { applyTheme, updateSettings } from "./settings.svelte";
 import { openPalette, openSearch } from "./overlays.svelte";
 import { startReadBridge, stopReadBridge } from "./read.svelte";
 import { startAvatars, stopAvatars } from "./avatars.svelte";
+import { stopFavorites } from "./favorites.svelte";
 import { startOutbox, stopOutbox } from "./outbox.svelte";
 import { startMeetingReminders, stopMeetingReminders } from "./meetings.svelte";
 import { startOutOfOfficeClock, stopOutOfOfficeClock } from "./ownStatus.svelte";
@@ -119,6 +120,7 @@ export async function logout() {
   try { await api.logout(); } catch (e) { notify(errText(e)); return; }
   stopReadBridge();
   stopAvatars();
+  stopFavorites();
   stopOutbox();
   stopMeetingReminders();
   stopOutOfOfficeClock();

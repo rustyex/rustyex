@@ -21,12 +21,15 @@
   import { suggestName } from "./state/filters";
   import { onMount, tick } from "svelte";
   import { archivedList, lowIds, roomLow } from "./state/spaceStates.svelte";
+  import { favoriteIds, favoritesAvailable, startFavorites } from "./state/favorites.svelte";
 
   onMount(() => { void loadDrafts(); });
   import { formatShort, plainText } from "./util";
 
   const sort = $derived(currentSort());
-  const sections = $derived(buildSections(listedRooms(), app.roomFilter, app.chip, filters.folder, filters.emptyFolders, sort, app.settings, lowIds()));
+  const sections = $derived(buildSections(listedRooms(), app.roomFilter, app.chip, filters.folder, filters.emptyFolders, sort, app.settings, lowIds(), favoriteIds()));
+  // Favorites load once the SDK state is known. They stay hidden without the SDK.
+  $effect(() => { if (app.phase === "ready" && favoritesAvailable()) void startFavorites(); });
   const sortItems = $derived(ROOM_SORTS.map((m) => ({ label: m.label, icon: sort.mode === m.id ? ("check" as const) : undefined, run: () => setRoomSort(m.id) })));
 
   // Drag and drop in the manual order. Pointer events work in the webview whatever the window does with file drops.

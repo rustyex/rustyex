@@ -12,6 +12,8 @@
   import { errText, formatBytes, formatDay, formatTime, plainText } from "./util";
   import PersonResult from "./PersonResult.svelte";
   import AskPane from "./AskPane.svelte";
+  import { mergeHits } from "./bridge/serverSearch";
+  import { searchAllOfWebex, serverSearchAvailable } from "./state/serverSearch.svelte";
 
   type Editing = "from" | "in" | "date" | null;
   const emptyFilters = (): SearchFilters => ({ from: null, roomId: null, room: null, after: null, before: null, hasFile: false, mentionsMe: false });
@@ -29,6 +31,9 @@
   let busy = $state(false);
   let searched = $state(false);
   let active = $state(0);
+  /** The step Search all of Webex. It runs after the local search, on request. */
+  let remote = $state<"idle" | "busy" | "done" | "failed">("idle");
+  let fromWebex = $state<Set<string>>(new Set());
   let input = $state<HTMLInputElement>();
   let seq = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -87,11 +92,13 @@
 
   function run() {
     clearTimeout(timer);
+    remote = "idle";
+    fromWebex = new Set();
     const q = query.trim();
     const f = current();
     const filtered = !!(f.from || f.roomId || f.after || f.before || f.hasFile || f.mentionsMe) || TOKEN.test(q);
     if (!filtered) dir.set(q); else dir.clear();
-    if (!q && !filtered) { hits = []; files = []; transcripts = []; searched = false; busy = false; return; }
+    if (!q && !filtered) { seq++; hits = []; files = []; transcripts = []; searched = false; busy = false; return; }
     busy = true;
     const mine = ++seq;
     timer = setTimeout(async () => {
@@ -112,11 +119,28 @@
         active = 0;
         searched = true;
       } catch (e) {
-        if (mine === seq) notify("Search failed. " + errText(e));
+        if (mine === seq) { searched = false; notify("Search failed. " + errText(e)); }
       } finally {
         if (mine === seq) busy = false;
       }
     }, 250);
+  }
+
+  // Webex cannot apply the local filters, so the step is off while one is active.
+  const canAskWebex = $derived(serverSearchAvailable() && searched && !busy && !!query.trim() && !filtersActive && !TOKEN.test(query));
+
+  async function searchWebex() {
+    const q = query.trim();
+    if (!q || remote === "busy") return;
+    const mine = seq;
+    remote = "busy";
+    const found = await searchAllOfWebex(q);
+    if (mine !== seq) return;
+    if (!found) { remote = "failed"; return; }
+    const merged = mergeHits(hits, found);
+    hits = merged.hits;
+    fromWebex = merged.added;
+    remote = "done";
   }
 
   function toggleEdit(which: Exclude<Editing, null>) {
@@ -236,7 +260,7 @@
           {@const i = people.length + j}
           <li id="hit-{i}" role="option" aria-selected={i === active}>
             <button class:active={i === active} onclick={() => open(hit)} onpointermove={() => (active = i)} tabindex="-1">
-              <span class="meta"><strong>{roomLabel(hit.message.roomId, hit.roomTitle)}</strong> <span class="muted"><PersonLink person={refFromMessage(hit.message)}>{hit.message.authorName}</PersonLink>, {formatDay(hit.message.created)} {formatTime(hit.message.created)}</span></span>
+              <span class="meta"><strong>{roomLabel(hit.message.roomId, hit.roomTitle)}</strong>{#if fromWebex.has(hit.message.id)} <span class="webex">Webex</span>{/if} <span class="muted"><PersonLink person={refFromMessage(hit.message)}>{hit.message.authorName}</PersonLink>, {formatDay(hit.message.created)} {formatTime(hit.message.created)}</span></span>
               <span class="snip">{plainText(hit.snippet)}</span>
             </button>
           </li>
@@ -265,6 +289,16 @@
       {#if busy || dir.busy}<p class="note muted">Searching...</p>
       {:else if nothing}<p class="note muted">No results.</p>
       {:else if !searched && people.length === 0}<p class="note muted">Type to search. People need {PEOPLE_MIN_CHARS} characters. Dates use YYYY-MM-DD. Press <kbd>Esc</kbd> to close.</p>{/if}
+      {#if canAskWebex}
+        <div class="remote">
+          {#if remote === "busy"}<span class="muted">Searching all of Webex...</span>
+          {:else if remote === "done"}<span class="muted">{fromWebex.size === 0 ? "Webex found no other messages." : fromWebex.size === 1 ? "Webex found 1 more message." : "Webex found " + fromWebex.size + " more messages."}</span>
+          {:else}
+            {#if remote === "failed"}<span class="muted">The Webex search failed.</span>{/if}
+            <button class="link" onclick={searchWebex}>{remote === "failed" ? "Try again" : "Search all of Webex"}</button>
+          {/if}
+        </div>
+      {/if}
       {#if status}
         <div class="status">
           <span class="muted">{indexLine}</span>
@@ -300,6 +334,8 @@
   .snip { overflow-wrap: anywhere; }
   .note { margin: 0; padding: 10px 14px; font-size: 12px; }
   .status { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 14px; border-top: 1px solid var(--border); font-size: 11px; }
+  .remote { display: flex; align-items: center; gap: 10px; padding: 6px 14px; border-top: 1px solid var(--border); font-size: 12px; }
+  .webex { padding: 0 6px; border-radius: 999px; font-size: 10px; color: var(--fg-muted); border: 1px solid var(--border); }
   .link { background: none; border: 0; padding: 0; color: var(--accent); font-size: 11px; white-space: nowrap; }
   .link:hover { text-decoration: underline; }
 </style>

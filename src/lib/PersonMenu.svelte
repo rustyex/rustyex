@@ -5,6 +5,7 @@
   import type { PhoneView } from "./types";
   import type { MenuItem } from "./menus/types";
   import { personMenuItems } from "./menus/person";
+  import "./menus/favorites";
   import Avatar from "./Avatar.svelte";
   import Menu from "./Menu.svelte";
   import { statusInfo } from "./util";

@@ -97,6 +97,8 @@ All screenshots show demo mode with fake data.
 - Session health. rustyex refreshes the OAuth token in the background. When the refresh keeps failing or the session ends, a banner with a Log in again button shows at the top.
 - Copy link in the message menu, jump to a date, and export of a space to Markdown or JSON from the space menu.
 - A profile card on every name and avatar, with personal room, local time, manager and location.
+- Favorites. With the Webex SDK installed, the spaces you star in Webex show in a Favorites section at the top of the room list. The space menu adds or removes a favorite, and Webex gets the change. Untested against the real Webex service.
+- Search all of Webex. With the Webex SDK installed, the search panel can ask the Webex search service after the local search. It adds the messages that your cache lacks. Untested against the real Webex service.
 - Space and team avatars. With the Webex SDK installed, rustyex shows the avatar that people set for a space. A team shows the avatar of its General space. The SDK also marks the General space exactly. Without the SDK you see the initials. This is untested against the real Webex service.
 
 ### Meetings and calls
