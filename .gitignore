@@ -6,6 +6,7 @@ dist/
 website/node_modules/
 website/dist/
 .env
+.claude/settings.local.json
 *.db
 website/.astro/
 # Playwright output of pnpm e2e.
