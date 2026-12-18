@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick, untrack } from "svelte";
   import { api } from "./api";
+  import { t, tn, formatDateWith, formatNumber } from "./i18n.svelte";
   import { app, jumpToMessage, notify } from "./state.svelte";
   import { roomLabel } from "./state/roomLabel.svelte";
   import { displayTitle } from "./state/spaceTitle";
@@ -49,8 +50,8 @@
     ...transcripts.map((hit): Entry => ({ kind: "transcript", hit })),
   ]);
   const roomList = $derived([...app.rooms].sort((a, b) => displayTitle(a).localeCompare(displayTitle(b))));
-  const roomName = $derived(filters.roomId ? (roomLabel(filters.roomId) || "Space") : "");
-  const monthFmt = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
+  const roomName = $derived(filters.roomId ? (roomLabel(filters.roomId) || t("search.space")) : "");
+  const chip = (label: string, value: string | null | undefined) => (value ? t("search.chipValue", { label, value }) : label);
 
   function current(): SearchFilters {
     return {
@@ -119,7 +120,7 @@
         active = 0;
         searched = true;
       } catch (e) {
-        if (mine === seq) { searched = false; notify("Search failed. " + errText(e)); }
+        if (mine === seq) { searched = false; notify(t("search.failed", { error: errText(e) })); }
       } finally {
         if (mine === seq) busy = false;
       }
@@ -196,66 +197,68 @@
   }
   function scrollActive() { tick().then(() => document.getElementById("hit-" + active)?.scrollIntoView({ block: "nearest" })); }
   const nothing = $derived(searched && !busy && !dir.busy && entries.length === 0);
-  const dateLabel = $derived(filters.after || filters.before ? (filters.after || "...") + " to " + (filters.before || "...") : "");
+  const dateLabel = $derived(filters.after || filters.before ? t("search.meet.range", { from: filters.after || "...", to: filters.before || "..." }) : "");
 
   const indexLine = $derived.by(() => {
     if (!status) return "";
-    const since = status.oldest ? " back to " + monthFmt.format(new Date(status.oldest)) : "";
-    let line = "Indexed " + status.messages.toLocaleString() + " messages" + since + ".";
-    if (!status.enabled) line += " Indexing older history is paused.";
-    else if (status.roomsDone < status.roomsTotal) line += " Indexing older history, " + status.roomsDone + " of " + status.roomsTotal + " spaces done.";
+    const count = formatNumber(status.messages);
+    let line = status.oldest
+      ? t("search.indexedSince", { count, month: formatDateWith(status.oldest, { month: "long", year: "numeric" }) })
+      : t("search.indexed", { count });
+    if (!status.enabled) line += " " + t("search.indexPaused");
+    else if (status.roomsDone < status.roomsTotal) line += " " + t("search.indexProgress", { done: status.roomsDone, total: status.roomsTotal });
     return line;
   });
 </script>
 
 {#if app.searchOpen}
   <div class="backdrop" role="presentation" onpointerdown={() => (app.searchOpen = false)}>
-    <div class="glass panel" role="dialog" aria-modal="true" aria-label="Search messages, files and people" tabindex="-1" onpointerdown={(e) => e.stopPropagation()} onkeydown={keydown}>
-      <div class="modes" role="tablist" aria-label="Mode">
-        <button role="tab" aria-selected={mode === "search"} class:on={mode === "search"} onclick={() => (mode = "search")}>Search</button>
-        <button role="tab" aria-selected={mode === "ask"} class:on={mode === "ask"} onclick={() => (mode = "ask")}>Ask</button>
+    <div class="glass panel" role="dialog" aria-modal="true" aria-label={t("search.dialog")} tabindex="-1" onpointerdown={(e) => e.stopPropagation()} onkeydown={keydown}>
+      <div class="modes" role="tablist" aria-label={t("search.mode")}>
+        <button role="tab" aria-selected={mode === "search"} class:on={mode === "search"} onclick={() => (mode = "search")}>{t("search.modeSearch")}</button>
+        <button role="tab" aria-selected={mode === "ask"} class:on={mode === "ask"} onclick={() => (mode = "ask")}>{t("search.modeAsk")}</button>
       </div>
       {#if mode === "ask"}
         <AskPane />
       {:else}
       <div class="bar">
-        <input bind:this={input} bind:value={query} oninput={run} placeholder="Search. Try from:anna in:planning has:file" aria-label="Search query" role="combobox" aria-expanded={entries.length > 0} aria-controls="hits" aria-activedescendant={entries.length ? "hit-" + active : undefined} />
+        <input bind:this={input} bind:value={query} oninput={run} placeholder={t("search.placeholder")} aria-label={t("search.query")} role="combobox" aria-expanded={entries.length > 0} aria-controls="hits" aria-activedescendant={entries.length ? "hit-" + active : undefined} />
       </div>
-      <div class="chips" role="group" aria-label="Filters">
-        <button class="chip" class:on={!!filters.from} aria-expanded={editing === "from"} onclick={() => toggleEdit("from")}>From{filters.from ? ": " + filters.from : ""}</button>
-        <button class="chip" class:on={!!filters.roomId} aria-expanded={editing === "in"} onclick={() => toggleEdit("in")}>In{roomName ? ": " + roomName : ""}</button>
-        <button class="chip" class:on={!!dateLabel} aria-expanded={editing === "date"} onclick={() => toggleEdit("date")}>Date{dateLabel ? ": " + dateLabel : ""}</button>
-        <button class="chip" class:on={filters.hasFile} aria-pressed={filters.hasFile} onclick={() => toggleFlag("hasFile")}>Has file</button>
-        <button class="chip" class:on={filters.mentionsMe} aria-pressed={filters.mentionsMe} onclick={() => toggleFlag("mentionsMe")}>Mentions me</button>
-        {#if filtersActive}<button class="chip clear" onclick={clearAll}>Clear filters</button>{/if}
+      <div class="chips" role="group" aria-label={t("search.filters")}>
+        <button class="chip" class:on={!!filters.from} aria-expanded={editing === "from"} onclick={() => toggleEdit("from")}>{chip(t("search.from"), filters.from)}</button>
+        <button class="chip" class:on={!!filters.roomId} aria-expanded={editing === "in"} onclick={() => toggleEdit("in")}>{chip(t("search.in"), roomName)}</button>
+        <button class="chip" class:on={!!dateLabel} aria-expanded={editing === "date"} onclick={() => toggleEdit("date")}>{chip(t("search.date"), dateLabel)}</button>
+        <button class="chip" class:on={filters.hasFile} aria-pressed={filters.hasFile} onclick={() => toggleFlag("hasFile")}>{t("search.hasFile")}</button>
+        <button class="chip" class:on={filters.mentionsMe} aria-pressed={filters.mentionsMe} onclick={() => toggleFlag("mentionsMe")}>{t("search.mentionsMe")}</button>
+        {#if filtersActive}<button class="chip clear" onclick={clearAll}>{t("search.clearFilters")}</button>{/if}
       </div>
       {#if editing}
         <div class="editor">
           {#if editing === "from"}
-            <input id="filter-from" bind:value={filters.from} oninput={run} placeholder="Name or email. Use me for your own messages" aria-label="From" />
-            <button onclick={() => clearFilter("from")}>Clear</button>
+            <input id="filter-from" bind:value={filters.from} oninput={run} placeholder={t("search.fromPlaceholder")} aria-label={t("search.from")} />
+            <button onclick={() => clearFilter("from")}>{t("search.clear")}</button>
           {:else if editing === "in"}
-            <select id="filter-in" bind:value={filters.roomId} onchange={run} aria-label="In space">
-              <option value={null}>Any space</option>
-              {#if app.selectedId}<option value={app.selectedId}>This space</option>{/if}
+            <select id="filter-in" bind:value={filters.roomId} onchange={run} aria-label={t("search.inSpace")}>
+              <option value={null}>{t("search.anySpace")}</option>
+              {#if app.selectedId}<option value={app.selectedId}>{t("search.thisSpace")}</option>{/if}
               {#each roomList as r (r.id)}<option value={r.id}>{displayTitle(r)}</option>{/each}
             </select>
-            <button onclick={() => clearFilter("in")}>Clear</button>
+            <button onclick={() => clearFilter("in")}>{t("search.clear")}</button>
           {:else}
-            <label>After <input id="filter-date" type="date" bind:value={filters.after} onchange={run} /></label>
-            <label>Before <input type="date" bind:value={filters.before} onchange={run} /></label>
-            <button onclick={() => clearFilter("date")}>Clear</button>
+            <label>{t("search.after")} <input id="filter-date" type="date" bind:value={filters.after} onchange={run} /></label>
+            <label>{t("search.before")} <input type="date" bind:value={filters.before} onchange={run} /></label>
+            <button onclick={() => clearFilter("date")}>{t("search.clear")}</button>
           {/if}
         </div>
       {/if}
-      <ul id="hits" role="listbox" aria-label="Results">
-        {#if people.length > 0}<li class="sec" role="presentation">People</li>{/if}
+      <ul id="hits" role="listbox" aria-label={t("search.results")}>
+        {#if people.length > 0}<li class="sec" role="presentation">{t("search.people")}</li>{/if}
         {#each people as person, i (person.id)}
           <li role="option" aria-selected={i === active}>
             <PersonResult {person} id="hit-{i}" active={i === active} onhover={() => (active = i)} />
           </li>
         {/each}
-        {#if hits.length > 0}<li class="sec" role="presentation">Messages</li>{/if}
+        {#if hits.length > 0}<li class="sec" role="presentation">{t("search.messages")}</li>{/if}
         {#each hits as hit, j (hit.message.id)}
           {@const i = people.length + j}
           <li id="hit-{i}" role="option" aria-selected={i === active}>
@@ -265,44 +268,44 @@
             </button>
           </li>
         {/each}
-        {#if files.length > 0}<li class="sec" role="presentation">Files</li>{/if}
+        {#if files.length > 0}<li class="sec" role="presentation">{t("search.files")}</li>{/if}
         {#each files as file, k (file.url + ":" + k)}
           {@const i = people.length + hits.length + k}
           <li id="hit-{i}" role="option" aria-selected={i === active}>
             <button class:active={i === active} onclick={() => choose({ kind: "file", file })} onpointermove={() => (active = i)} tabindex="-1">
-              <span class="meta"><strong>{file.name || "File"}</strong> <span class="muted">{formatBytes(file.size)}</span></span>
+              <span class="meta"><strong>{file.name || t("search.file")}</strong> <span class="muted">{formatBytes(file.size)}</span></span>
               <span class="snip muted">{roomLabel(file.roomId, file.roomTitle)}, {formatDay(file.created)} {formatTime(file.created)}</span>
             </button>
           </li>
         {/each}
-        {#if transcripts.length > 0}<li class="sec" role="presentation">Transcripts</li>{/if}
+        {#if transcripts.length > 0}<li class="sec" role="presentation">{t("search.transcripts")}</li>{/if}
         {#each transcripts as hit, k (hit.name + ":" + hit.line)}
           {@const i = people.length + hits.length + files.length + k}
           <li id="hit-{i}" role="option" aria-selected={i === active}>
             <button class:active={i === active} onclick={() => openTx(hit)} onpointermove={() => (active = i)} tabindex="-1">
-              <span class="meta"><strong>{hit.title || "Meeting"}</strong> <span class="muted">{hit.speaker}, {formatDay(hit.started)} {hit.time}</span></span>
+              <span class="meta"><strong>{hit.title || t("search.meeting")}</strong> <span class="muted">{hit.speaker}, {formatDay(hit.started)} {hit.time}</span></span>
               <span class="snip">{hit.snippet}</span>
             </button>
           </li>
         {/each}
       </ul>
-      {#if busy || dir.busy}<p class="note muted">Searching...</p>
-      {:else if nothing}<p class="note muted">No results.</p>
-      {:else if !searched && people.length === 0}<p class="note muted">Type to search. People need {PEOPLE_MIN_CHARS} characters. Dates use YYYY-MM-DD. Press <kbd>Esc</kbd> to close.</p>{/if}
+      {#if busy || dir.busy}<p class="note muted">{t("search.searching")}</p>
+      {:else if nothing}<p class="note muted">{t("search.noResults")}</p>
+      {:else if !searched && people.length === 0}<p class="note muted">{t("search.hintBefore", { n: PEOPLE_MIN_CHARS })} <kbd>Esc</kbd> {t("search.hintAfter")}</p>{/if}
       {#if canAskWebex}
         <div class="remote">
-          {#if remote === "busy"}<span class="muted">Searching all of Webex...</span>
-          {:else if remote === "done"}<span class="muted">{fromWebex.size === 0 ? "Webex found no other messages." : fromWebex.size === 1 ? "Webex found 1 more message." : "Webex found " + fromWebex.size + " more messages."}</span>
+          {#if remote === "busy"}<span class="muted">{t("search.remoteBusy")}</span>
+          {:else if remote === "done"}<span class="muted">{fromWebex.size === 0 ? t("search.remoteNone") : tn("search.remoteFound", fromWebex.size)}</span>
           {:else}
-            {#if remote === "failed"}<span class="muted">The Webex search failed.</span>{/if}
-            <button class="link" onclick={searchWebex}>{remote === "failed" ? "Try again" : "Search all of Webex"}</button>
+            {#if remote === "failed"}<span class="muted">{t("search.remoteFailed")}</span>{/if}
+            <button class="link" onclick={searchWebex}>{remote === "failed" ? t("search.tryAgain") : t("search.remoteBtn")}</button>
           {/if}
         </div>
       {/if}
       {#if status}
         <div class="status">
           <span class="muted">{indexLine}</span>
-          <button class="link" onclick={toggleBackfill}>{status.enabled ? "Pause indexing" : "Resume indexing"}</button>
+          <button class="link" onclick={toggleBackfill}>{status.enabled ? t("search.pause") : t("search.resume")}</button>
         </div>
       {/if}
       {/if}

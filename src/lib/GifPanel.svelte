@@ -1,6 +1,7 @@
 <script lang="ts">
   // The GIF tab of the picker. It shows trending GIFs or search results of one provider.
   import { app } from "./state.svelte";
+  import { t as tr } from "./i18n.svelte";
   import { isTauri } from "./api";
   import { openSettings } from "./settingsTabs.svelte";
   import { openExternal, errText } from "./util";
@@ -53,20 +54,21 @@
     if (provider && next !== null && !loading && el.scrollTop + el.clientHeight > el.scrollHeight - 120) void load(provider, query.trim(), next);
   }
 
+  const keyParts = $derived(tr("media.gif.needKey", { link: "\x01" }).split("\x01"));
   const cols = $derived([items.filter((_, i) => i % 2 === 0), items.filter((_, i) => i % 2 === 1)]);
 </script>
 
 {#if !provider}
   <div class="note">
-    <p>GIFs need a GIPHY API key. Add one in Settings under Messaging. You can get a free key at <a href="https://developers.giphy.com/" onclick={(e) => { e.preventDefault(); void openExternal("https://developers.giphy.com/"); }}>developers.giphy.com</a>.</p>
-    <button type="button" class="btn small" onclick={() => { onclose(); openSettings(app, "messaging"); }}>Open settings</button>
+    <p>{keyParts[0]}<a href="https://developers.giphy.com/" onclick={(e) => { e.preventDefault(); void openExternal("https://developers.giphy.com/"); }}>developers.giphy.com</a>{keyParts[1] ?? ""}</p>
+    <button type="button" class="btn small" onclick={() => { onclose(); openSettings(app, "messaging"); }}>{tr("media.gif.openSettings")}</button>
   </div>
 {:else}
   <div class="scroll" onscroll={more}>
     {#if error}
       <p class="msg" role="alert">{error}</p>
     {:else if !loading && items.length === 0}
-      <p class="msg">No GIFs found.</p>
+      <p class="msg">{tr("media.gif.none")}</p>
     {/if}
     <div class="cols">
       {#each cols as col, c (c)}
@@ -79,14 +81,14 @@
         </div>
       {/each}
     </div>
-    {#if loading}<p class="msg">Loading</p>{/if}
+    {#if loading}<p class="msg">{tr("media.loading")}</p>{/if}
   </div>
   <div class="foot">
     {#if provider.remote}
-      <span>Your search text goes to GIPHY.</span>
+      <span>{tr("media.gif.remote")}</span>
       <strong>Powered by GIPHY</strong>
     {:else}
-      <span>Demo GIFs. Nothing leaves the app.</span>
+      <span>{tr("media.gif.demo")}</span>
     {/if}
   </div>
 {/if}

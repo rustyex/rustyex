@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { DEVICE } from "./platform";
+  import { device, t as tr } from "./i18n.svelte";
   import { app } from "./state/core.svelte";
   import { mine } from "./state/presence.svelte";
   import { clock, oooPhase, ownStatus, saveOutOfOffice, setStatusText } from "./state/ownStatus.svelte";
@@ -33,47 +33,47 @@
   const when = (local: string) => formatWhen(new Date(toMs(local)).toISOString());
 </script>
 
-<section class="panel" aria-label="Your status">
-  <h2>Your status</h2>
-  <p class="muted note">Webex has no field for a status text or an out of office time in its public API. rustyex keeps both on this {DEVICE} and shows them only here.</p>
+<section class="panel" aria-label={tr("views.status.title")}>
+  <h2>{tr("views.status.title")}</h2>
+  <p class="muted note">{tr("views.status.note", { device: device() })}</p>
 
   <form class="row" onsubmit={saveText}>
-    <label for="st-text">Status text</label>
+    <label for="st-text">{tr("views.status.text")}</label>
     <div class="line">
-      <input id="st-text" bind:value={text} maxlength={MAX_STATUS_TEXT} placeholder="For example In a workshop until 3" autocomplete="off" />
-      <button class="btn small" type="submit" disabled={text.trim() === ownStatus.text}>Save</button>
-      {#if ownStatus.text}<button class="btn small" type="button" onclick={() => { text = ""; setStatusText(""); }}>Clear</button>{/if}
+      <input id="st-text" bind:value={text} maxlength={MAX_STATUS_TEXT} placeholder={tr("views.status.textPlaceholder")} autocomplete="off" />
+      <button class="btn small" type="submit" disabled={text.trim() === ownStatus.text}>{tr("common.save")}</button>
+      {#if ownStatus.text}<button class="btn small" type="button" onclick={() => { text = ""; setStatusText(""); }}>{tr("views.status.clear")}</button>{/if}
     </div>
   </form>
 
   <form class="ooo" onsubmit={saveOoo}>
-    <h3><Icon name="calendar" size={15} /> Scheduled out of office</h3>
+    <h3><Icon name="calendar" size={15} /> {tr("views.status.ooo")}</h3>
     {#if phase === "active"}
-      <p class="state active" role="status">Out of office until {when(ownStatus.ooo.end)}. Your avatar shows a plane in rustyex.</p>
+      <p class="state active" role="status">{tr("views.status.oooActive", { when: when(ownStatus.ooo.end) })}</p>
     {:else if phase === "scheduled"}
-      <p class="state" role="status">Starts {when(ownStatus.ooo.start)} and ends {when(ownStatus.ooo.end)}.</p>
+      <p class="state" role="status">{tr("views.status.oooScheduled", { start: when(ownStatus.ooo.start), end: when(ownStatus.ooo.end) })}</p>
     {:else if phase === "ended"}
-      <p class="state muted" role="status">The last schedule ended {when(ownStatus.ooo.end)}.</p>
+      <p class="state muted" role="status">{tr("views.status.oooEnded", { when: when(ownStatus.ooo.end) })}</p>
     {/if}
     <div class="grid">
-      <div class="col"><label for="oo-start">Start</label><input id="oo-start" type="datetime-local" bind:value={draft.start} /></div>
-      <div class="col"><label for="oo-end">End</label><input id="oo-end" type="datetime-local" bind:value={draft.end} /></div>
+      <div class="col"><label for="oo-start">{tr("views.status.start")}</label><input id="oo-start" type="datetime-local" bind:value={draft.start} /></div>
+      <div class="col"><label for="oo-end">{tr("views.status.end")}</label><input id="oo-end" type="datetime-local" bind:value={draft.end} /></div>
     </div>
-    <label for="oo-msg">Message</label>
-    <textarea id="oo-msg" rows="3" bind:value={draft.message} maxlength={MAX_REPLY} placeholder="I am out of office and back on Monday."></textarea>
-    <label class="check"><input type="checkbox" bind:checked={draft.autoReply} /> Reply to direct messages with this message while I am out of office. One reply for each person.</label>
-    {#if draft.autoReply}<p class="muted note">The reply goes out while rustyex runs. It does not go to spaces with more than two people.</p>{/if}
+    <label for="oo-msg">{tr("views.status.message")}</label>
+    <textarea id="oo-msg" rows="3" bind:value={draft.message} maxlength={MAX_REPLY} placeholder={tr("views.status.messagePlaceholder")}></textarea>
+    <label class="check"><input type="checkbox" bind:checked={draft.autoReply} /> {tr("views.status.autoReply")}</label>
+    {#if draft.autoReply}<p class="muted note">{tr("views.status.autoReplyNote")}</p>{/if}
     {#if error}<p class="err" role="alert">{error}</p>{/if}
     <div class="acts">
       {#if ownStatus.ooo.enabled}
-        <button class="btn small primary" type="submit" disabled={!dirty}>Save changes</button>
-        <button class="btn small" type="button" onclick={turnOff}>Turn off</button>
+        <button class="btn small primary" type="submit" disabled={!dirty}>{tr("views.status.saveChanges")}</button>
+        <button class="btn small" type="button" onclick={turnOff}>{tr("views.status.turnOff")}</button>
       {:else}
-        <button class="btn small primary" type="submit">Turn on</button>
+        <button class="btn small primary" type="submit">{tr("views.status.turnOn")}</button>
       {/if}
     </div>
   </form>
-  {#if mine.mode !== "active" && phase === "active"}<p class="muted note">Your availability is {mine.mode === "dnd" ? "Do not disturb" : "Away"}. The plane shows only while you are Available.</p>{/if}
+  {#if mine.mode !== "active" && phase === "active"}<p class="muted note">{tr("views.status.availability", { mode: mine.mode === "dnd" ? tr("views.status.dnd") : tr("views.status.away") })}</p>{/if}
 </section>
 
 <style>

@@ -22,7 +22,7 @@
   import { formatClipTime } from "./voice/clip";
   import type { RecordedClip } from "./voice/recorder";
   import { REWRITE_PRESETS } from "./llm/assistLogic";
-  import { t, tOr, device } from "./i18n.svelte";
+  import { t, tOr, device, formatDateWith } from "./i18n.svelte";
   import { acceptRewrite, clearRewriteUndo, discardRewrite, rewrite, startRewrite, undoRewrite } from "./state/assist.svelte";
 
   let { roomId, parentId = null, placeholder }: { roomId: string; parentId?: string | null; placeholder?: string } = $props();
@@ -203,7 +203,7 @@
     const uploads = pending.length > 0 ? await readUploads() : [];
     if (!uploads) { sending = false; return; }
     const ok = await sendLater(roomId, parentId, body, uploads, due);
-    if (ok) notify(t("composer.scheduled", { when: due.toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit", hour12: hour12() }) }));
+    if (ok) notify(t("composer.scheduled", { when: formatDateWith(due, { weekday: "short", hour: "numeric", minute: "2-digit", hour12: hour12() }) }));
     await finish(ok);
   }
 
@@ -573,7 +573,7 @@
         {#each presets as p (p.label)}
           <button type="button" role="menuitem" class="li" onclick={() => submitLater(p.when)}>
             <span>{p.label}</span>
-            <span class="muted">{p.when.toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit", hour12: hour12() })}</span>
+            <span class="muted">{formatDateWith(p.when, { weekday: "short", hour: "numeric", minute: "2-digit", hour12: hour12() })}</span>
           </button>
         {/each}
         <div class="lc">

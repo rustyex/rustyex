@@ -11,7 +11,7 @@
   import Dropdown, { type MenuItem } from "./Dropdown.svelte";
   import Modal from "./Modal.svelte";
   import { availabilityItems, modeName } from "./availabilityItems";
-  import { t } from "./i18n.svelte";
+  import { formatDateWith, t } from "./i18n.svelte";
 
   /** Items after the availability items, for example Settings and Log out. */
   let { extra = [], size = 36 }: { extra?: MenuItem[]; size?: number } = $props();
@@ -19,7 +19,7 @@
   let customFor = $state<Availability | null>(null);
   let minutes = $state(45);
 
-  const until = $derived(mine.until ? new Date(mine.until).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: hour12() }) : null);
+  const until = $derived(mine.until ? formatDateWith(mine.until, { hour: "2-digit", minute: "2-digit", hour12: hour12() }) : null);
   const current = $derived(until ? t("status.until", { status: modeName(mine.mode), time: until }) : modeName(mine.mode));
   // Quiet hours show the moon of Do not disturb on the avatar while the status is Available.
   const quiet = $derived(quietActive());

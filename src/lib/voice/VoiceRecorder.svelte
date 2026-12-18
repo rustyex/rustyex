@@ -2,6 +2,7 @@
   import { privacySettings } from "../platform";
   import { onDestroy, onMount } from "svelte";
   import { app } from "../state.svelte";
+  import { t as tr } from "../i18n.svelte";
   import Icon from "../Icon.svelte";
   import Waveform from "./Waveform.svelte";
   import { WAVE_BARS, formatClipTime } from "./clip";
@@ -26,9 +27,9 @@
 
   function micMessage(e: unknown): string {
     const name = (e as { name?: string })?.name;
-    if (name === "NotAllowedError" || name === "SecurityError") return "rustyex has no access to the microphone. Allow access in " + privacySettings() + ".";
-    if (name === "NotFoundError") return "No microphone found.";
-    return e instanceof Error && e.message ? e.message : "Could not start the recording.";
+    if (name === "NotAllowedError" || name === "SecurityError") return tr("media.voice.noAccess", { where: privacySettings() });
+    if (name === "NotFoundError") return tr("media.voice.noMic");
+    return e instanceof Error && e.message ? e.message : tr("media.voice.startFailed");
   }
 
   onMount(() => {
@@ -69,12 +70,12 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<div class="rec" role="group" aria-label="Voice clip recording" onkeydown={(e) => { if (e.key === "Escape") { e.stopPropagation(); cancel(); } }}>
+<div class="rec" role="group" aria-label={tr("media.voice.group")} onkeydown={(e) => { if (e.key === "Escape") { e.stopPropagation(); cancel(); } }}>
   <span class="dot" aria-hidden="true"></span>
-  <span class="time" role="timer" aria-label="Length">{formatClipTime(seconds)}</span>
+  <span class="time" role="timer" aria-label={tr("media.voice.length")}>{formatClipTime(seconds)}</span>
   <Waveform peaks={levels} height={28} live />
-  <button type="button" class="icon-btn sm" onclick={cancel} aria-label="Cancel recording" title="Cancel recording"><Icon name="close" size={14} /></button>
-  <button type="button" class="btn primary stop" onclick={() => void finish()} disabled={!ready} aria-label="Stop recording" title="Stop and attach the clip"><span class="sq" aria-hidden="true"></span>Stop</button>
+  <button type="button" class="icon-btn sm" onclick={cancel} aria-label={tr("media.voice.cancel")} title={tr("media.voice.cancel")}><Icon name="close" size={14} /></button>
+  <button type="button" class="btn primary stop" onclick={() => void finish()} disabled={!ready} aria-label={tr("media.voice.stopAria")} title={tr("media.voice.stopTitle")}><span class="sq" aria-hidden="true"></span>{tr("media.voice.stop")}</button>
 </div>
 
 <style>

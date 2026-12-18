@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { DEVICE } from "./platform";
   // The unified inbox. It lists the unread messages of all spaces, newest first.
   // A second tab lists my questions that nobody answered.
   // J and K move, E marks done, H opens Remind me, R opens a quick reply and Enter opens the space.
@@ -19,6 +18,9 @@
   import { refFromMessage } from "./personActions";
   import { formatWhen, plainText } from "./util";
   import { summarizeInbox } from "./state/llm.svelte";
+  import { device, t as tr, type MessageKey } from "./i18n.svelte";
+
+  const HINT_KEYS: Record<string, MessageKey> = { Move: "views.hint.move", Done: "views.hint.done", "Remind me": "views.hint.remind", Reply: "views.hint.reply", Open: "views.hint.open" };
 
   type Mode = "unread" | "unanswered";
   interface Row { id: string; roomId: string; roomTitle: string; message: MessageView; mentionsMe: boolean }
@@ -91,7 +93,7 @@
           run: () => {
             const row = remind!.row;
             remind = null;
-            void remindAt({ id: row.id, roomId: row.roomId }, p.at).then(() => notify("Reminder set. " + p.label + "."));
+            void remindAt({ id: row.id, roomId: row.roomId }, p.at).then(() => notify(tr("views.inbox.reminderSet", { label: p.label })));
           },
         }))
       : [],
@@ -116,7 +118,7 @@
     if (!ok) { replying.busy = false; return; }
     replying = null;
     if (mode === "unread") void markInboxRoomRead(r.roomId);
-    notify("Reply sent to " + r.roomTitle + ".");
+    notify(tr("views.inbox.replySent", { room: r.roomTitle }));
   }
 
   function replyKey(e: KeyboardEvent) {
@@ -150,35 +152,35 @@
 
 <svelte:window {onkeydown} />
 
-<section class="view" aria-label="Inbox">
+<section class="view" aria-label={tr("views.inbox.title")}>
   <header>
-    <h1>Inbox</h1>
-    <div class="modes" role="group" aria-label="Inbox list">
-      <button class="btn sm" class:on={mode === "unread"} aria-pressed={mode === "unread"} onclick={() => (mode = "unread")}>Unread</button>
-      <button class="btn sm" class:on={mode === "unanswered"} aria-pressed={mode === "unanswered"} onclick={() => (mode = "unanswered")} title="Your messages with a question that got no reply">
-        Unanswered{#if unanswered.items.length > 0}<span class="n">{unanswered.items.length}</span>{/if}
+    <h1>{tr("views.inbox.title")}</h1>
+    <div class="modes" role="group" aria-label={tr("views.inbox.listLabel")}>
+      <button class="btn sm" class:on={mode === "unread"} aria-pressed={mode === "unread"} onclick={() => (mode = "unread")}>{tr("views.inbox.unread")}</button>
+      <button class="btn sm" class:on={mode === "unanswered"} aria-pressed={mode === "unanswered"} onclick={() => (mode = "unanswered")} title={tr("views.inbox.unansweredTitle")}>
+        {tr("views.inbox.unanswered")}{#if unanswered.items.length > 0}<span class="n">{unanswered.items.length}</span>{/if}
       </button>
     </div>
     <span class="acts">
-      <button class="btn" onclick={refresh} disabled={loading}>{loading ? "Refreshing..." : "Refresh"}</button>
+      <button class="btn" onclick={refresh} disabled={loading}>{loading ? tr("views.refreshing") : tr("views.refresh")}</button>
       {#if mode === "unread"}
-        <button class="btn" onclick={() => void summarizeInbox(inbox.items)} disabled={inbox.items.length === 0} title={"Summarize the unread messages on this " + DEVICE}>Summarize unread</button>
-        <button class="btn" onclick={() => void markAllInboxRead()} disabled={inbox.items.length === 0}>Mark all as read</button>
+        <button class="btn" onclick={() => void summarizeInbox(inbox.items)} disabled={inbox.items.length === 0} title={tr("views.inbox.summarizeTitle", { device: device() })}>{tr("views.inbox.summarize")}</button>
+        <button class="btn" onclick={() => void markAllInboxRead()} disabled={inbox.items.length === 0}>{tr("views.inbox.markAll")}</button>
       {/if}
     </span>
   </header>
   <div class="scroll">
     {#if loading && !loaded}
-      <p class="muted center">Loading...</p>
+      <p class="muted center">{tr("common.loading")}</p>
     {:else if rows.length === 0}
       <p class="muted center">
-        {#if mode === "unread"}No unread messages. Muted and archived spaces stay out of the inbox.{:else}No unanswered questions. rustyex checks your messages with a question mark from the last 14 days.{/if}
+        {#if mode === "unread"}{tr("views.inbox.emptyUnread")}{:else}{tr("views.inbox.emptyUnanswered")}{/if}
       </p>
     {/if}
     <ul>
       {#each rows as i, n (i.id)}
         <li class:mention={i.mentionsMe} class:sel={n === sel} data-triage={i.id} aria-current={n === sel ? "true" : undefined}>
-          <button class="open" onclick={() => { sel = n; open(i); }} aria-label="Open the message from {i.message.authorName} in {i.roomTitle}">
+          <button class="open" onclick={() => { sel = n; open(i); }} aria-label={tr("views.inbox.openMessage", { author: i.message.authorName, room: i.roomTitle })}>
             {#if mode === "unread"}
               <PersonLink person={refFromMessage(i.message)} kind="avatar"><Avatar name={i.message.authorName} id={i.message.authorId} src={i.message.authorAvatar} /></PersonLink>
             {:else}
@@ -186,52 +188,52 @@
             {/if}
             <span class="main">
               <span class="top">
-                <span class="who">{mode === "unread" ? i.message.authorName : "You"}</span>
-                <span class="muted">in {i.roomTitle}</span>
-                {#if i.mentionsMe}<span class="at" title="Mentions you" aria-label="Mentions you">@</span>{/if}
+                <span class="who">{mode === "unread" ? i.message.authorName : tr("views.inbox.you")}</span>
+                <span class="muted">{tr("views.inRoom", { room: i.roomTitle })}</span>
+                {#if i.mentionsMe}<span class="at" title={tr("views.inbox.mentionsYou")} aria-label={tr("views.inbox.mentionsYou")}>@</span>{/if}
                 <span class="when muted">{formatWhen(i.message.created)}</span>
               </span>
-              <span class="snip">{plainText(i.message.text) || "Attachment"}</span>
+              <span class="snip">{plainText(i.message.text) || tr("views.attachment")}</span>
             </span>
           </button>
           {#if mode === "unread"}
-            <button class="btn sm" onclick={() => void markInboxRoomRead(i.roomId)} title="Marks every message of {i.roomTitle} as read">Mark read</button>
+            <button class="btn sm" onclick={() => void markInboxRoomRead(i.roomId)} title={tr("views.inbox.markReadTitle", { room: i.roomTitle })}>{tr("views.inbox.markRead")}</button>
           {:else}
-            <button class="btn sm" onclick={() => dismissUnanswered(i.id)} title="Hides this message from the list">Dismiss</button>
+            <button class="btn sm" onclick={() => dismissUnanswered(i.id)} title={tr("views.inbox.dismissTitle")}>{tr("common.dismiss")}</button>
           {/if}
           {#if replying?.id === i.id}
             <form class="qr" onsubmit={submitReply}>
-              <input id="quick-reply" aria-label="Quick reply to {i.roomTitle}" placeholder="Reply in {i.roomTitle}. Enter sends. Escape cancels." bind:value={replying.text} onkeydown={replyKey} disabled={replying.busy} autocomplete="off" />
-              <button class="btn sm primary" type="submit" disabled={replying.busy || !replying.text.trim()}>Send</button>
+              <input id="quick-reply" aria-label={tr("views.inbox.quickReply", { room: i.roomTitle })} placeholder={tr("views.inbox.replyPlaceholder", { room: i.roomTitle })} bind:value={replying.text} onkeydown={replyKey} disabled={replying.busy} autocomplete="off" />
+              <button class="btn sm primary" type="submit" disabled={replying.busy || !replying.text.trim()}>{tr("views.inbox.send")}</button>
             </form>
           {/if}
         </li>
       {/each}
     </ul>
     {#if mode === "unanswered" && watches.list.length > 0}
-      <h2>Waiting for replies</h2>
+      <h2>{tr("views.inbox.waiting")}</h2>
       <ul class="watches">
         {#each watches.list as w (w.id)}
           <li class="watch">
             <span class="main">
-              <span class="top"><span class="muted">in {w.roomTitle || "a space"}</span><span class="when muted">Notice {formatWhen(w.dueAt)}</span></span>
-              <span class="snip">{w.text || "Attachment"}</span>
+              <span class="top"><span class="muted">{tr("views.inRoom", { room: w.roomTitle || tr("views.inbox.aSpace") })}</span><span class="when muted">{tr("views.inbox.notice", { when: formatWhen(w.dueAt) })}</span></span>
+              <span class="snip">{w.text || tr("views.attachment")}</span>
             </span>
-            <button class="btn sm" onclick={() => cancelWatch(w.id)}>Stop</button>
+            <button class="btn sm" onclick={() => cancelWatch(w.id)}>{tr("views.inbox.stop")}</button>
           </li>
         {/each}
       </ul>
     {/if}
   </div>
-  <footer class="keys" aria-label="Keyboard shortcuts of the list">
+  <footer class="keys" aria-label={tr("views.inbox.keysLabel")}>
     {#each TRIAGE_HINTS as h (h.label)}
-      <span class="hint">{#each h.keys as k (k)}<kbd>{k}</kbd>{/each} {h.label}</span>
+      <span class="hint">{#each h.keys as k (k)}<kbd>{k}</kbd>{/each} {HINT_KEYS[h.label] ? tr(HINT_KEYS[h.label]) : h.label}</span>
     {/each}
   </footer>
 </section>
 
 {#if remind}
-  <Menu items={remindItems} x={remind.x} y={remind.y} align="right" label="Remind me" onclose={() => (remind = null)} />
+  <Menu items={remindItems} x={remind.x} y={remind.y} align="right" label={tr("views.inbox.remindMe")} onclose={() => (remind = null)} />
 {/if}
 
 <style>

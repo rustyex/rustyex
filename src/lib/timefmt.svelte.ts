@@ -1,3 +1,5 @@
+import { dateFormat } from "./i18n.svelte";
+
 // The clock format of the UI. applyTheme copies it from the settings.
 // The formatters in util.ts read it, so templates update when it changes.
 
@@ -48,17 +50,9 @@ export async function detectSystemClock(): Promise<void> {
   }
 }
 
-// One formatter per clock format. The cache key is the hour12 option.
-const fmtCache = new Map<string, Intl.DateTimeFormat>();
+// dateFormat caches one formatter per app language and options, so the hour12 option is part of the key.
 function clockFormatter(kind: "time" | "clock"): Intl.DateTimeFormat {
-  const h12 = hour12();
-  const key = kind + ":" + String(h12);
-  let f = fmtCache.get(key);
-  if (!f) {
-    f = new Intl.DateTimeFormat(undefined, { hour: kind === "time" ? "2-digit" : "numeric", minute: "2-digit", hour12: h12 });
-    fmtCache.set(key, f);
-  }
-  return f;
+  return dateFormat({ hour: kind === "time" ? "2-digit" : "numeric", minute: "2-digit", hour12: hour12() });
 }
 
 /** Clock time, for example 09:05 AM or 09:05. Follows the time format setting. */

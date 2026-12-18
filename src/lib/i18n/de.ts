@@ -1,7 +1,8 @@
 // German messages. The app talks to the user with "du". Webex terms follow the German Webex app.
-import type { MessageKey } from "./en";
+import { areas } from "./areas";
+import type { CoreKey, MessageKey } from "./en";
 
-export const de: Record<MessageKey, string> = {
+const core: Record<CoreKey, string> = {
   "app.noUnread": "Keine ungelesenen Bereiche",
   "app.resizeRooms": "Breite der Raumliste ändern",
   "app.resizeSplit": "Aufteilung der geteilten Ansicht ändern",
@@ -520,4 +521,22 @@ export const de: Record<MessageKey, string> = {
   "vip.added": "{name} ist jetzt ein VIP.",
   "vip.noId": "Diese Person hat keine ID, daher kann rustyex sie nicht markieren.",
   "vip.removed": "{name} ist kein VIP mehr.",
+};
+
+export const de: Record<MessageKey, string> = {
+  ...core,
+  ...areas.cfg.de,
+  ...areas.session.de,
+  ...areas.views.de,
+  ...areas.search.de,
+  ...areas.space.de,
+  ...areas.calls.de,
+  ...areas.dialog.de,
+  ...areas.media.de,
+  ...areas.notice.de,
+  ...areas.util.de,
+  ...areas.tray.de,
+  ...areas.logic.de,
+  ...areas.callx.de,
+  ...areas.misc.de,
 };

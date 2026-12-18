@@ -6,6 +6,7 @@
   import { sdkAvailable } from "./calls/availability";
   import { formatTime } from "./timefmt.svelte";
   import { OS } from "./platform";
+  import { t, tOr } from "./i18n.svelte";
   import { SDK_FEATURES, STATE_LABEL, diagnosticsReport, featureState, subscribe, type StatusSnapshot } from "./bridge/status";
 
   let snap = $state<StatusSnapshot | null>(null);
@@ -28,28 +29,28 @@
 </script>
 
 <div class="sdkstatus">
-  <h3>Webex SDK status</h3>
-  <p class="muted">Shows which features of the Webex SDK work in this session. A failure shows its time and a short reason.</p>
+  <h3>{t("cfg.status.title")}</h3>
+  <p class="muted">{t("cfg.status.intro")}</p>
   {#if snap}
     <ul class="list">
       {#each SDK_FEATURES as f (f.id)}
         {@const r = snap[f.id]}
         {@const state = featureState(r, env)}
         <li class={state}>
-          <span class="name">{f.label}</span>
-          <span class="state">{STATE_LABEL[state]}</span>
+          <span class="name">{tOr("cfg.status.feature." + f.id, f.label)}</span>
+          <span class="state">{tOr("cfg.status.state." + state, STATE_LABEL[state])}</span>
           {#if state === "failed" && r.failAt !== null}
-            <small class="muted detail">At {at(r.failAt)}. {r.reason ?? "No reason."}</small>
+            <small class="muted detail">{t("cfg.status.failedAt", { time: at(r.failAt), reason: r.reason ?? t("cfg.status.noReason") })}</small>
           {:else if state === "active" && r.okAt !== null}
-            <small class="muted detail">Last success at {at(r.okAt)}.{r.fails > 0 ? ` Failures since start ${r.fails}.` : ""}</small>
+            <small class="muted detail">{r.fails > 0 ? t("cfg.status.lastSuccessFails", { time: at(r.okAt), n: r.fails }) : t("cfg.status.lastSuccess", { time: at(r.okAt) })}</small>
           {/if}
         </li>
       {/each}
     </ul>
   {/if}
   <div class="actions">
-    <button class="btn" onclick={copyReport} disabled={!snap}>Copy diagnostics</button>
-    <small class="muted">The report has no names, ids, tokens or message text.</small>
+    <button class="btn" onclick={copyReport} disabled={!snap}>{t("cfg.status.copy")}</button>
+    <small class="muted">{t("cfg.status.copyNote")}</small>
   </div>
 </div>
 

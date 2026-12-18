@@ -1,5 +1,5 @@
 // Repair of the local data. The panel in Settings, Advanced shows the steps and their results.
-import { DEVICE } from "../platform";
+import { device, t, tn } from "../i18n.svelte";
 import { api } from "../api";
 import type { RepairInfo } from "../api/repair";
 import { describeSearch, describeServer, describeUnread } from "../repair";
@@ -61,9 +61,9 @@ export async function runRepair() {
 /** Asks first, then deletes the cached messages. The next sync loads them again. */
 export function confirmClearCache() {
   app.confirm = {
-    title: "Clear the message cache",
-    body: `rustyex deletes all cached messages on this ${DEVICE} and loads them again from Webex. Search and spaces are empty until that is done. Drafts, saved items and settings stay.`,
-    label: "Clear the cache",
+    title: t("logic.repair.clearTitle"),
+    body: t("logic.repair.clearBody", { device: device() }),
+    label: t("logic.repair.clearLabel"),
     danger: true,
     run: clearCache,
   };
@@ -76,7 +76,7 @@ async function clearCache() {
     app.noMore = {};
     await refreshRooms();
     if (app.selectedId) void selectRoom(app.selectedId);
-    repair.clearResult = "Deleted " + n + (n === 1 ? " message." : " messages.") + " rustyex loads the history again.";
+    repair.clearResult = tn("logic.repair.deleted", n);
     await loadRepairInfo();
   } catch (e) {
     notify(errText(e));

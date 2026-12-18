@@ -1,5 +1,6 @@
 // Composer snippets. They stay on this computer, in local storage.
 import { isTauri } from "../api";
+import { t } from "../i18n.svelte";
 import { hour12 } from "../timefmt.svelte";
 import { MOCK_SNIPPETS } from "../mock/snippets";
 import { checkSnippet, expandSnippet, firstName, MAX_SNIPPETS, parseSnippets, removeSnippet, snippetValues, upsertSnippet, usesClipboard, type Snippet } from "../snippets";
@@ -39,7 +40,7 @@ async function readClipboard(): Promise<string> {
   try {
     return await navigator.clipboard.readText();
   } catch {
-    notify("rustyex could not read the clipboard. The placeholder stays empty.");
+    notify(t("notice.snippets.clipboardFail"));
     return "";
   }
 }

@@ -5,6 +5,7 @@
   import Modal from "./Modal.svelte";
   import CopyRow from "./CopyRow.svelte";
   import Icon from "./Icon.svelte";
+  import { t } from "./i18n.svelte";
 
   const roomId = $derived(app.detailsRoomId);
   const room = $derived(app.rooms.find((r) => r.id === roomId));
@@ -33,40 +34,40 @@
 </script>
 
 {#if roomId && room}
-  <Modal title="Space details" width={520} onclose={() => (app.detailsRoomId = null)}>
+  <Modal title={t("menu.details")} width={520} onclose={() => (app.detailsRoomId = null)}>
     <h3 class="name">{d?.title ?? room.title}</h3>
-    {#if !d}<p class="muted">Loading...</p>{/if}
+    {#if !d}<p class="muted">{t("common.loading")}</p>{/if}
     {#if d && !d.isDirect}
-      <label class="lab" for="sd-desc">Description</label>
-      <textarea id="sd-desc" bind:value={description} rows="3" maxlength="1000" placeholder={canEdit ? "Add a description" : "No description"} readonly={!canEdit}></textarea>
+      <label class="lab" for="sd-desc">{t("space.details.description")}</label>
+      <textarea id="sd-desc" bind:value={description} rows="3" maxlength="1000" placeholder={canEdit ? t("space.details.addDescription") : t("space.details.noDescription")} readonly={!canEdit}></textarea>
       {#if canEdit && dirty}
-        <div class="save"><button class="btn small primary" onclick={save} disabled={busy}>{busy ? "Saving..." : "Save description"}</button><button class="btn small" onclick={() => (description = d.description ?? "")}>Revert</button></div>
+        <div class="save"><button class="btn small primary" onclick={save} disabled={busy}>{busy ? t("space.details.saving") : t("space.details.saveDescription")}</button><button class="btn small" onclick={() => (description = d.description ?? "")}>{t("space.details.revert")}</button></div>
       {/if}
     {/if}
     {#if d && !d.isDirect}
       <label class="announce">
         <input type="checkbox" checked={d.isAnnouncementOnly} disabled={!d.isModerator} onchange={(e) => void setSpaceAnnouncementOnly(d.id, e.currentTarget.checked)} />
-        <span>Announcement mode. Only moderators can post.</span>
+        <span>{t("space.details.announce")}</span>
       </label>
-      {#if !d.isModerator}<p class="muted hint">Only moderators can change this.</p>{/if}
+      {#if !d.isModerator}<p class="muted hint">{t("space.details.modOnly")}</p>{/if}
     {/if}
     <div class="rows">
-      <CopyRow label="Space ID" value={room.id} mono />
+      <CopyRow label={t("space.details.spaceId")} value={room.id} mono />
       {#if d}
         {#snippet openMeeting()}
-          <button class="icon-btn sm" onclick={() => openInBrowser(d.meetingLink)} aria-label="Open meeting link in browser" title="Open in browser"><Icon name="external" size={14} /></button>
+          <button class="icon-btn sm" onclick={() => openInBrowser(d.meetingLink)} aria-label={t("space.details.openMeeting")} title={t("space.details.openBrowser")}><Icon name="external" size={14} /></button>
         {/snippet}
-        <CopyRow label="Meeting link" value={d.meetingLink} extra={openMeeting} />
-        <CopyRow label="SIP address" value={d.sipAddress} mono />
-        <CopyRow label="Meeting number" value={d.meetingNumber} mono />
-        <CopyRow label="Creator" value={d.creatorName ?? d.creatorId} />
-        <CopyRow label="Created" value={formatDay(d.created)} />
-        <CopyRow label="Team" value={d.teamName} />
+        <CopyRow label={t("space.details.meetingLink")} value={d.meetingLink} extra={openMeeting} />
+        <CopyRow label={t("space.copy.sip")} value={d.sipAddress} mono />
+        <CopyRow label={t("space.copy.number")} value={d.meetingNumber} mono />
+        <CopyRow label={t("space.details.creator")} value={d.creatorName ?? d.creatorId} />
+        <CopyRow label={t("space.details.created")} value={formatDay(d.created)} />
+        <CopyRow label={t("space.details.team")} value={d.teamName} />
       {/if}
-      <CopyRow label="Webex link" value={spaceDeepLink(room.id)} mono />
+      <CopyRow label={t("space.details.webexLink")} value={spaceDeepLink(room.id)} mono />
     </div>
     {#snippet footer()}
-      <button class="btn" onclick={() => (app.detailsRoomId = null)}>Close</button>
+      <button class="btn" onclick={() => (app.detailsRoomId = null)}>{t("common.close")}</button>
     {/snippet}
   </Modal>
 {/if}

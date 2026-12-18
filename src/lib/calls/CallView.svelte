@@ -19,6 +19,7 @@
   import { transcription } from "../transcribe/session.svelte";
   import { callTx, closeStep, confirmConsent, modelDownloaded, requestTranscription, stopCallTranscription, toggleCaptions } from "../transcribe/callTranscribe.svelte";
   import CaptionOverlay from "../transcribe/CaptionOverlay.svelte";
+  import { t as tr, tn } from "../i18n.svelte";
 
   let now = $state(Date.now());
   let host = $state(hostHub.state);
@@ -35,7 +36,7 @@
   async function admit(ids: string[]) {
     admitting = true;
     try { await hostHub.controls?.admit(ids); }
-    catch { call.error = { code: "other", message: "Could not let the people in. Try again or use the participants list of the meeting window in the browser." }; call.errorFatal = false; }
+    catch { call.error = { code: "other", message: tr("calls.admitError") }; call.errorFatal = false; }
     finally { admitting = false; }
   }
 
@@ -75,15 +76,15 @@
 
   const duration = $derived(call.startedAt ? formatDuration((now - call.startedAt) / 1000) : null);
   const statusText = $derived(
-    call.status === "connecting" ? "Connecting..."
-    : call.status === "waiting" ? (call.direct ? "Ringing..." : "Waiting for others to join")
-    : call.status === "lobby" ? "Waiting in the lobby. The host lets you in."
-    : call.status === "ending" ? "Leaving..."
+    call.status === "connecting" ? tr("calls.status.connecting")
+    : call.status === "waiting" ? (call.direct ? tr("calls.status.ringing") : tr("calls.status.waitingOthers"))
+    : call.status === "lobby" ? tr("calls.status.lobbyWait")
+    : call.status === "ending" ? tr("calls.status.leaving")
     : "",
   );
   const tiles = $derived(call.remoteTiles.filter((t) => t.stream || t.name));
   const hasShare = $derived(!!call.remoteShare);
-  const selfName = $derived(call.participants.find((p) => p.self)?.name ?? "You");
+  const selfName = $derived(call.participants.find((p) => p.self)?.name ?? tr("calls.you"));
   const fatal = $derived(call.status === "error" && call.error);
   const retryable = $derived(!!call.error && ["no-device", "device-busy", "denied", "init", "join", "other"].includes(call.error.code));
   const MAX_GALLERY = 9;
@@ -105,33 +106,33 @@
 {#if call.prejoin}
   <PreJoin />
 {:else}
-<section class="call" aria-label="Call">
+<section class="call" aria-label={tr("calls.call")}>
   <header>
     <div class="ttl">
       <h1>{call.title}</h1>
       <span class="sub muted">
-        {#if duration && call.status !== "error"}<span class="time" aria-label="Call duration">{duration}</span>{/if}
+        {#if duration && call.status !== "error"}<span class="time" aria-label={tr("calls.duration")}>{duration}</span>{/if}
         {#if statusText}{duration ? " · " : ""}{statusText}{/if}
       </span>
     </div>
     <div class="hbtns">
       {#if transcribing}
-        <button class="txbadge" class:live={transcription.status === "running"} onclick={() => (callTx.panelOpen = !callTx.panelOpen)} aria-pressed={callTx.panelOpen} title={callTx.panelOpen ? "Hide the transcript" : "Show the transcript"}>
-          <span class="txdot" aria-hidden="true"></span>{transcription.status === "loading" ? "Starting transcription" : transcription.status === "stopping" ? "Saving transcript" : "Transcribing"}
+        <button class="txbadge" class:live={transcription.status === "running"} onclick={() => (callTx.panelOpen = !callTx.panelOpen)} aria-pressed={callTx.panelOpen} title={callTx.panelOpen ? tr("calls.tx.hide") : tr("calls.tx.show")}>
+          <span class="txdot" aria-hidden="true"></span>{transcription.status === "loading" ? tr("calls.tx.starting") : transcription.status === "stopping" ? tr("calls.tx.saving") : tr("calls.tx.running")}
         </button>
       {/if}
       {#if showLayoutToggle && !fatal}
-        <div class="seg" role="group" aria-label="Video layout">
-          <button aria-pressed={layout === "speaker"} onclick={() => chooseLayout("speaker")} title="Speaker view"><Icon name="video" size={14} /> Speaker</button>
-          <button aria-pressed={layout === "gallery"} onclick={() => chooseLayout("gallery")} title="Gallery view"><Icon name="users" size={14} /> Gallery</button>
+        <div class="seg" role="group" aria-label={tr("calls.layout.group")}>
+          <button aria-pressed={layout === "speaker"} onclick={() => chooseLayout("speaker")} title={tr("calls.layout.speakerView")}><Icon name="video" size={14} /> {tr("calls.layout.speaker")}</button>
+          <button aria-pressed={layout === "gallery"} onclick={() => chooseLayout("gallery")} title={tr("calls.layout.galleryView")}><Icon name="users" size={14} /> {tr("calls.layout.gallery")}</button>
         </div>
       {/if}
-      <button class="icon-btn" aria-pressed={showPeople} onclick={() => (showPeople = !showPeople)} aria-label={call.participants.length ? "Participants " + call.participants.length : "Participants"} title="Participants">
+      <button class="icon-btn" aria-pressed={showPeople} onclick={() => (showPeople = !showPeople)} aria-label={call.participants.length ? tr("calls.participantsN", { n: call.participants.length }) : tr("calls.participants")} title={tr("calls.participants")}>
         <Icon name="users" size={18} />
         {#if call.participants.length}<span class="count">{call.participants.length}</span>{/if}
         {#if hands}<span class="handdot" aria-hidden="true"></span>{/if}
       </button>
-      <button class="icon-btn" onclick={() => setMinimized(true)} aria-label="Minimize the call" title="Minimize the call"><Icon name="minimize" size={18} /></button>
+      <button class="icon-btn" onclick={() => setMinimized(true)} aria-label={tr("calls.minimize")} title={tr("calls.minimize")}><Icon name="minimize" size={18} /></button>
     </div>
   </header>
 
@@ -140,20 +141,20 @@
     <div class="stage">
       {#if cameraNotSent}
         <div class="banner" role="alert">
-          <span class="msg"><strong>Your camera is not sent.</strong> {call.error?.message ?? "The other people cannot see you."}</span>
-          <button class="btn small" onclick={retryCamera}>Retry</button>
+          <span class="msg"><strong>{tr("calls.camNotSent")}</strong> {call.error?.message ?? tr("calls.camNotSentHint")}</span>
+          <button class="btn small" onclick={retryCamera}>{tr("calls.retry")}</button>
           {#if call.fallbackUrl}
-            <button class="btn small" onclick={() => openInBrowser(call.fallbackUrl)}><Icon name="external" size={13} /> Open in browser</button>
+            <button class="btn small" onclick={() => openInBrowser(call.fallbackUrl)}><Icon name="external" size={13} /> {tr("calls.openInBrowser")}</button>
           {/if}
-          <button class="icon-btn sm" onclick={() => { call.cameraFailed = false; closeError(); }} aria-label="Dismiss"><Icon name="close" size={14} /></button>
+          <button class="icon-btn sm" onclick={() => { call.cameraFailed = false; closeError(); }} aria-label={tr("common.dismiss")}><Icon name="close" size={14} /></button>
         </div>
       {:else if call.error && !fatal}
         <div class="banner" role="alert">
           <span class="msg">{call.error.message}</span>
           {#if call.fallbackUrl && ["share-unavailable", "unsupported", "no-media-api"].includes(call.error.code)}
-            <button class="btn small" onclick={() => openInBrowser(call.fallbackUrl)}><Icon name="external" size={13} /> Open in browser</button>
+            <button class="btn small" onclick={() => openInBrowser(call.fallbackUrl)}><Icon name="external" size={13} /> {tr("calls.openInBrowser")}</button>
           {/if}
-          <button class="icon-btn sm" onclick={closeError} aria-label="Dismiss"><Icon name="close" size={14} /></button>
+          <button class="icon-btn sm" onclick={closeError} aria-label={tr("common.dismiss")}><Icon name="close" size={14} /></button>
         </div>
       {/if}
 
@@ -161,16 +162,16 @@
         <div class="lobby" role="status" aria-live="polite">
           <div class="lrow">
             <Icon name="users" size={16} />
-            <span class="lmsg"><strong>{lobbyCount === 1 ? "1 person is" : lobbyCount + " people are"} waiting</strong>{lobbyCount === 1 ? " " + host.lobby[0].name : ""}</span>
+            <span class="lmsg"><strong>{tn("calls.lobby.waiting", lobbyCount)}</strong>{lobbyCount === 1 ? " " + host.lobby[0].name : ""}</span>
             {#if lobbyCount > 1}
-              <button class="btn small ghost" aria-expanded={lobbyOpen} onclick={() => (lobbyOpen = !lobbyOpen)}>{lobbyOpen ? "Hide" : "Show"}</button>
+              <button class="btn small ghost" aria-expanded={lobbyOpen} onclick={() => (lobbyOpen = !lobbyOpen)}>{lobbyOpen ? tr("menu.hide") : tr("calls.show")}</button>
             {/if}
-            <button class="btn small primary" disabled={admitting} onclick={() => admit(host.lobby.map((l) => l.id))}>{lobbyCount === 1 ? "Admit" : "Admit all"}</button>
+            <button class="btn small primary" disabled={admitting} onclick={() => admit(host.lobby.map((l) => l.id))}>{lobbyCount === 1 ? tr("calls.admit") : tr("calls.admitAll")}</button>
           </div>
           {#if lobbyOpen && lobbyCount > 1}
             <ul class="llist">
               {#each host.lobby as l (l.id)}
-                <li><Avatar name={l.name} id={l.id} size={24} /><span class="n">{l.name}</span><button class="btn small" disabled={admitting} onclick={() => admit([l.id])}>Admit</button></li>
+                <li><Avatar name={l.name} id={l.id} size={24} /><span class="n">{l.name}</span><button class="btn small" disabled={admitting} onclick={() => admit([l.id])}>{tr("calls.admit")}</button></li>
               {/each}
             </ul>
           {/if}
@@ -184,22 +185,22 @@
       {#if fatal && call.error}
         <div class="fatal" role="alert">
           <div class="card">
-            <h2>The call could not start</h2>
+            <h2>{tr("calls.status.error")}</h2>
             <p>{call.error.message}</p>
             {#if call.error.detail}
-              <details><summary class="muted">Details</summary><pre>{call.error.detail}</pre></details>
+              <details><summary class="muted">{tr("calls.details")}</summary><pre>{call.error.detail}</pre></details>
             {/if}
             <div class="row">
-              {#if retryable}<button class="btn primary" onclick={retryCall}>Try again</button>{/if}
-              {#if call.fallbackUrl}<button class="btn" onclick={() => openInBrowser(call.fallbackUrl)}><Icon name="external" size={14} /> Open in browser</button>{/if}
-              <button class="btn ghost" onclick={closeError}>Close</button>
+              {#if retryable}<button class="btn primary" onclick={retryCall}>{tr("calls.tryAgain")}</button>{/if}
+              {#if call.fallbackUrl}<button class="btn" onclick={() => openInBrowser(call.fallbackUrl)}><Icon name="external" size={14} /> {tr("calls.openInBrowser")}</button>{/if}
+              <button class="btn ghost" onclick={closeError}>{tr("common.close")}</button>
             </div>
           </div>
         </div>
       {:else}
         <div class="media" class:share={hasShare || speakerMode}>
           {#if hasShare}
-            <div class="main"><VideoTile stream={call.remoteShare} name="" label={(call.sharerName ?? "Someone") + " is sharing"} fit="contain" /></div>
+            <div class="main"><VideoTile stream={call.remoteShare} name="" label={tr("calls.sharerSharing", { name: call.sharerName ?? tr("calls.someone") })} fit="contain" /></div>
           {/if}
           {#if mainTile}
             <div class="main"><VideoTile stream={mainTile.stream} name={mainTile.name} speaking={mainTile.speaking} videoOff={mainTile.videoMuted} /></div>
@@ -211,25 +212,25 @@
               <div class="wait">
                 <Avatar name={call.title} size={88} />
                 <p class="who">{call.title}</p>
-                <p class="muted">{statusText || "In the call"}</p>
+                <p class="muted">{statusText || tr("calls.status.inCall")}</p>
               </div>
             {/each}
           </div>
           <div class="floaters" aria-hidden="true">
             {#each call.reactions as r (r.id)}<span class="fl" style:--x="{(r.id * 37) % 60}px"><span class="em">{r.emoji}</span><small>{r.name}</small></span>{/each}
           </div>
-          <div class="self" aria-label="Your video">
-            <VideoTile stream={call.localStream} name={selfName} muted={call.audioMuted} videoOff={!call.videoOn} mirror id="me" label="You" />
+          <div class="self" aria-label={tr("calls.yourVideo")}>
+            <VideoTile stream={call.localStream} name={selfName} muted={call.audioMuted} videoOff={!call.videoOn} mirror id="me" label={tr("calls.you")} />
           </div>
           {#if call.sharing}
-            <div class="sharing"><Icon name="screen" size={14} /> You are sharing your screen</div>
-            <div class="sharepreview" aria-label="Preview of what you share">
+            <div class="sharing"><Icon name="screen" size={14} /> {tr("calls.youShareScreen")}</div>
+            <div class="sharepreview" aria-label={tr("calls.sharePreview")}>
               {#if call.localShare}
-                <VideoTile stream={call.localShare} name="" label="What you share" fit="contain" />
+                <VideoTile stream={call.localShare} name="" label={tr("calls.whatYouShare")} fit="contain" />
               {:else}
-                <div class="noprev muted">Sharing</div>
+                <div class="noprev muted">{tr("calls.sharing")}</div>
               {/if}
-              <button class="stopshare" onclick={toggleShare}>Stop sharing</button>
+              <button class="stopshare" onclick={toggleShare}>{tr("calls.stopSharing")}</button>
             </div>
           {/if}
         </div>
@@ -243,19 +244,19 @@
     {/if}
 
     {#if showPeople && !fatal && !txLive}
-      <aside class="people" aria-label="Participants">
-        <h2>Participants <span class="muted">{call.participants.length}</span></h2>
+      <aside class="people" aria-label={tr("calls.participants")}>
+        <h2>{tr("calls.participants")} <span class="muted">{call.participants.length}</span></h2>
         <ul>
           {#each people as p (p.id)}
             <li class:speaking={p.speaking}>
               <Avatar name={p.name} id={p.id} size={28} />
-              <span class="n">{p.name}{#if p.host}<small class="host muted">Host</small>{/if}</span>
-              {#if p.handRaised}<span class="hand" title="Hand raised" aria-label="Hand raised"><Icon name="hand" size={15} /></span>{/if}
-              <span class="st" class:off={p.audioMuted} title={p.audioMuted ? "Muted" : "Unmuted"}><Icon name={p.audioMuted ? "mic-off" : "mic"} size={15} /></span>
-              <span class="st" class:off={p.videoMuted} title={p.videoMuted ? "Video off" : "Video on"}><Icon name={p.videoMuted ? "video-off" : "video"} size={15} /></span>
+              <span class="n">{p.name}{#if p.host}<small class="host muted">{tr("calls.host")}</small>{/if}</span>
+              {#if p.handRaised}<span class="hand" title={tr("calls.handRaised")} aria-label={tr("calls.handRaised")}><Icon name="hand" size={15} /></span>{/if}
+              <span class="st" class:off={p.audioMuted} title={p.audioMuted ? tr("calls.muted") : tr("calls.unmuted")}><Icon name={p.audioMuted ? "mic-off" : "mic"} size={15} /></span>
+              <span class="st" class:off={p.videoMuted} title={p.videoMuted ? tr("calls.videoOff") : tr("calls.videoOn")}><Icon name={p.videoMuted ? "video-off" : "video"} size={15} /></span>
             </li>
           {:else}
-            <li class="muted none">Nobody has joined yet.</li>
+            <li class="muted none">{tr("calls.nobody")}</li>
           {/each}
         </ul>
       </aside>
@@ -264,63 +265,63 @@
 
   <footer class="glass bar">
     {#if menu === "react"}
-      <div class="reactmenu" role="menu" aria-label="Reactions">
+      <div class="reactmenu" role="menu" aria-label={tr("calls.reactions")}>
         {#each REACTIONS as r (r.type)}
-          <button role="menuitem" onclick={() => { menu = null; void sendReaction(r.type); }} aria-label={r.label} title={r.label}>{r.emoji}</button>
+          <button role="menuitem" onclick={() => { menu = null; void sendReaction(r.type); }} aria-label={tr(r.labelKey)} title={tr(r.labelKey)}>{r.emoji}</button>
         {/each}
       </div>
     {:else if menu}
-      <div class="devmenu" role="menu" aria-label="Devices">
+      <div class="devmenu" role="menu" aria-label={tr("calls.devices")}>
         {#if menu === "mic"}
-          <div class="sec">Microphone</div>
-          <button role="menuitemradio" aria-checked={savedId("mic") === ""} onclick={() => pick("mic", null)}>System default</button>
+          <div class="sec">{tr("set.mic")}</div>
+          <button role="menuitemradio" aria-checked={savedId("mic") === ""} onclick={() => pick("mic", null)}>{tr("calls.systemDefault")}</button>
           {#each devices.mics as d (d.deviceId)}<button role="menuitemradio" aria-checked={savedId("mic") === d.deviceId} onclick={() => pick("mic", d.deviceId)}>{d.label}</button>{/each}
-          <div class="sec">Speaker</div>
-          <button role="menuitemradio" aria-checked={savedId("speaker") === ""} onclick={() => pick("speaker", null)}>System default</button>
+          <div class="sec">{tr("set.speaker")}</div>
+          <button role="menuitemradio" aria-checked={savedId("speaker") === ""} onclick={() => pick("speaker", null)}>{tr("calls.systemDefault")}</button>
           {#each devices.speakers as d (d.deviceId)}<button role="menuitemradio" aria-checked={savedId("speaker") === d.deviceId} onclick={() => pick("speaker", d.deviceId)}>{d.label}</button>{/each}
         {:else}
-          <div class="sec">Camera</div>
-          <button role="menuitemradio" aria-checked={savedId("camera") === ""} onclick={() => pick("camera", null)}>System default</button>
+          <div class="sec">{tr("calls.camera")}</div>
+          <button role="menuitemradio" aria-checked={savedId("camera") === ""} onclick={() => pick("camera", null)}>{tr("calls.systemDefault")}</button>
           {#each devices.cameras as d (d.deviceId)}<button role="menuitemradio" aria-checked={savedId("camera") === d.deviceId} onclick={() => pick("camera", d.deviceId)}>{d.label}</button>{/each}
-          <div class="sec">Background</div>
+          <div class="sec">{tr("calls.background")}</div>
           <div class="bgrow"><BackgroundPicker small /></div>
         {/if}
       </div>
     {/if}
     <div class="grp">
-      <button class="ctl" class:off={call.audioMuted} onclick={toggleAudio} disabled={call.status === "error" || call.status === "connecting"} aria-pressed={call.audioMuted} aria-label={call.audioMuted ? "Unmute" : "Mute"} title={call.audioMuted ? "Unmute" : "Mute"}>
+      <button class="ctl" class:off={call.audioMuted} onclick={toggleAudio} disabled={call.status === "error" || call.status === "connecting"} aria-pressed={call.audioMuted} aria-label={call.audioMuted ? tr("menu.unmute") : tr("menu.mute")} title={call.audioMuted ? tr("menu.unmute") : tr("menu.mute")}>
         <Icon name={call.audioMuted ? "mic-off" : "mic"} size={20} />
       </button>
-      <button class="chev" onclick={() => openMenu("mic")} aria-haspopup="menu" aria-expanded={menu === "mic"} aria-label="Microphone and speaker" title="Microphone and speaker"><Icon name="chevron-down" size={12} /></button>
+      <button class="chev" onclick={() => openMenu("mic")} aria-haspopup="menu" aria-expanded={menu === "mic"} aria-label={tr("calls.micAndSpeaker")} title={tr("calls.micAndSpeaker")}><Icon name="chevron-down" size={12} /></button>
     </div>
     <div class="grp">
-      <button class="ctl" class:off={!call.videoOn} onclick={toggleVideo} disabled={call.status === "error" || call.status === "connecting"} aria-pressed={!call.videoOn} aria-label={call.videoOn ? "Stop video" : "Start video"} title={call.videoOn ? "Stop video" : "Start video"}>
+      <button class="ctl" class:off={!call.videoOn} onclick={toggleVideo} disabled={call.status === "error" || call.status === "connecting"} aria-pressed={!call.videoOn} aria-label={call.videoOn ? tr("calls.stopVideo") : tr("calls.startVideo")} title={call.videoOn ? tr("calls.stopVideo") : tr("calls.startVideo")}>
         <Icon name={call.videoOn ? "video" : "video-off"} size={20} />
       </button>
-      <button class="chev" onclick={() => openMenu("camera")} aria-haspopup="menu" aria-expanded={menu === "camera"} aria-label="Camera" title="Camera"><Icon name="chevron-down" size={12} /></button>
+      <button class="chev" onclick={() => openMenu("camera")} aria-haspopup="menu" aria-expanded={menu === "camera"} aria-label={tr("calls.camera")} title={tr("calls.camera")}><Icon name="chevron-down" size={12} /></button>
     </div>
-    <button class="ctl" class:on={call.sharing} onclick={toggleShare} disabled={call.status === "error" || call.status === "connecting" || call.status === "lobby"} aria-pressed={call.sharing} aria-label={call.sharing ? "Stop sharing" : "Share your screen"} title={call.sharing ? "Stop sharing" : "Share your screen"}>
+    <button class="ctl" class:on={call.sharing} onclick={toggleShare} disabled={call.status === "error" || call.status === "connecting" || call.status === "lobby"} aria-pressed={call.sharing} aria-label={call.sharing ? tr("calls.stopSharing") : tr("calls.shareScreen")} title={call.sharing ? tr("calls.stopSharing") : tr("calls.shareScreen")}>
       <Icon name="screen" size={20} />
     </button>
     {#if canRaiseHand()}
-      <button class="ctl" class:on={handUp} onclick={() => void toggleHand()} disabled={call.status !== "connected" && call.status !== "waiting"} aria-pressed={handUp} aria-label={handUp ? "Lower your hand" : "Raise your hand"} title={handUp ? "Lower your hand" : "Raise your hand"}>
+      <button class="ctl" class:on={handUp} onclick={() => void toggleHand()} disabled={call.status !== "connected" && call.status !== "waiting"} aria-pressed={handUp} aria-label={handUp ? tr("calls.lowerHand") : tr("calls.raiseHand")} title={handUp ? tr("calls.lowerHand") : tr("calls.raiseHand")}>
         <Icon name="hand" size={20} />
       </button>
     {/if}
     {#if canReact()}
       <div class="grp">
-        <button class="ctl" onclick={() => (menu = menu === "react" ? null : "react")} disabled={call.status !== "connected" && call.status !== "waiting"} aria-haspopup="menu" aria-expanded={menu === "react"} aria-label="Reactions" title="Send a reaction">
+        <button class="ctl" onclick={() => (menu = menu === "react" ? null : "react")} disabled={call.status !== "connected" && call.status !== "waiting"} aria-haspopup="menu" aria-expanded={menu === "react"} aria-label={tr("calls.reactions")} title={tr("calls.sendReaction")}>
           <Icon name="smile" size={20} />
         </button>
       </div>
     {/if}
-    <button class="ctl" class:on={callTx.captions} onclick={() => void toggleCaptions()} disabled={!callTx.captions && !canTranscribe} aria-pressed={callTx.captions} aria-label={callTx.captions ? "Turn captions off" : "Turn captions on"} title={callTx.captions ? "Turn captions off" : "Show live captions. They use the transcription on this computer"}>
+    <button class="ctl" class:on={callTx.captions} onclick={() => void toggleCaptions()} disabled={!callTx.captions && !canTranscribe} aria-pressed={callTx.captions} aria-label={callTx.captions ? tr("calls.captionsOff") : tr("calls.captionsOn")} title={callTx.captions ? tr("calls.captionsOff") : tr("calls.captionsHint")}>
       <Icon name="captions" size={20} />
     </button>
-    <button class="ctl" class:on={transcribing} onclick={() => (transcribing ? (callTx.panelOpen = !callTx.panelOpen) : void requestTranscription())} disabled={!transcribing && !canTranscribe} aria-pressed={transcribing} aria-label={transcribing ? "Show or hide the transcript" : "Transcribe"} title={transcribing ? "Show or hide the transcript" : "Transcribe this meeting on this computer"}>
+    <button class="ctl" class:on={transcribing} onclick={() => (transcribing ? (callTx.panelOpen = !callTx.panelOpen) : void requestTranscription())} disabled={!transcribing && !canTranscribe} aria-pressed={transcribing} aria-label={transcribing ? tr("calls.tx.toggle") : tr("calls.tx.start")} title={transcribing ? tr("calls.tx.toggle") : tr("calls.tx.startHint")}>
       <Icon name="quote" size={20} />
     </button>
-    <button class="ctl leave" onclick={() => (call.status === "error" ? closeError() : leaveCall())} aria-label="Leave the call" title="Leave the call">
+    <button class="ctl leave" onclick={() => (call.status === "error" ? closeError() : leaveCall())} aria-label={tr("calls.leave")} title={tr("calls.leave")}>
       <Icon name="hangup" size={22} />
     </button>
   </footer>

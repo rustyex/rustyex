@@ -1,16 +1,17 @@
 // Meeting reactions and raised hands. The pure parts live here so that tests can cover them.
+import { t, type MessageKey } from "../i18n.svelte";
 import type { Participant } from "./model";
 
-/** The reactions of the Webex SDK. The type is the id that Meeting.sendReaction takes. */
+/** The reactions of the Webex SDK. The type is the id that Meeting.sendReaction takes. The label is English. Render labelKey with t(). */
 export const REACTIONS = [
-  { type: "thumb_up", emoji: "👍", label: "Thumbs up" },
-  { type: "clap", emoji: "👏", label: "Clap" },
-  { type: "heart", emoji: "❤️", label: "Heart" },
-  { type: "haha", emoji: "😃", label: "Laugh" },
-  { type: "wow", emoji: "😮", label: "Wow" },
-  { type: "celebrate", emoji: "🎉", label: "Celebrate" },
-  { type: "sad", emoji: "😥", label: "Sad" },
-  { type: "thumb_down", emoji: "👎", label: "Thumbs down" },
+  { type: "thumb_up", emoji: "👍", label: "Thumbs up", labelKey: "callx.react.thumb_up" as MessageKey },
+  { type: "clap", emoji: "👏", label: "Clap", labelKey: "callx.react.clap" as MessageKey },
+  { type: "heart", emoji: "❤️", label: "Heart", labelKey: "callx.react.heart" as MessageKey },
+  { type: "haha", emoji: "😃", label: "Laugh", labelKey: "callx.react.haha" as MessageKey },
+  { type: "wow", emoji: "😮", label: "Wow", labelKey: "callx.react.wow" as MessageKey },
+  { type: "celebrate", emoji: "🎉", label: "Celebrate", labelKey: "callx.react.celebrate" as MessageKey },
+  { type: "sad", emoji: "😥", label: "Sad", labelKey: "callx.react.sad" as MessageKey },
+  { type: "thumb_down", emoji: "👎", label: "Thumbs down", labelKey: "callx.react.thumb_down" as MessageKey },
 ] as const;
 
 export type ReactionType = (typeof REACTIONS)[number]["type"];
@@ -64,6 +65,6 @@ export function selfRaised(list: Participant[]): boolean {
 export function handSummary(list: Participant[]): string {
   const names = list.filter((p) => p.handRaised).map((p) => p.name);
   if (names.length === 0) return "";
-  if (names.length === 1) return names[0] + " raised a hand";
-  return names.length + " people raised a hand";
+  if (names.length === 1) return t("callx.hand.single", { name: names[0] });
+  return t("callx.hand.many", { n: names.length });
 }

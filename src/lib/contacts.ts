@@ -1,4 +1,5 @@
 // Pure logic of the local contacts list. Contacts and groups stay on this Mac. Webex does not know them.
+import { t } from "./i18n.svelte";
 
 export interface Contact {
   /** Person id of Webex. */
@@ -55,9 +56,9 @@ export type Result = { ok: true; book: ContactBook } | { ok: false; error: strin
 
 /** Adds a person. A person that is already there keeps the entry. */
 export function addContact(book: ContactBook, person: { id: string; name: string; email: string | null; avatar: string | null }, groupIds: string[] = []): Result {
-  if (!person.id) return { ok: false, error: "This person has no id." };
-  if (book.contacts.some((c) => c.id === person.id)) return { ok: false, error: person.name + " is already in your contacts." };
-  if (book.contacts.length >= MAX_CONTACTS) return { ok: false, error: "The contacts list is full. The limit is " + MAX_CONTACTS + "." };
+  if (!person.id) return { ok: false, error: t("logic.contacts.noId") };
+  if (book.contacts.some((c) => c.id === person.id)) return { ok: false, error: t("logic.contacts.already", { name: person.name }) };
+  if (book.contacts.length >= MAX_CONTACTS) return { ok: false, error: t("logic.contacts.full", { max: MAX_CONTACTS }) };
   const groups = groupIds.filter((id) => book.groups.some((g) => g.id === id));
   return { ok: true, book: { ...book, contacts: [...book.contacts, { id: person.id, name: person.name, email: person.email, avatar: person.avatar, groups }] } };
 }
@@ -69,16 +70,16 @@ export function removeContact(book: ContactBook, id: string): ContactBook {
 /** Creates a group. The name must be new, ignoring case. */
 export function createGroup(book: ContactBook, name: string, id: string): Result {
   const n = cleanName(name);
-  if (!n) return { ok: false, error: "Type a name for the group." };
-  if (book.groups.length >= MAX_GROUPS) return { ok: false, error: "The limit is " + MAX_GROUPS + " groups." };
-  if (book.groups.some((g) => g.name.toLowerCase() === n.toLowerCase())) return { ok: false, error: "A group with this name exists." };
+  if (!n) return { ok: false, error: t("logic.contacts.groupName") };
+  if (book.groups.length >= MAX_GROUPS) return { ok: false, error: t("logic.contacts.groupLimit", { max: MAX_GROUPS }) };
+  if (book.groups.some((g) => g.name.toLowerCase() === n.toLowerCase())) return { ok: false, error: t("logic.contacts.groupExists") };
   return { ok: true, book: { ...book, groups: [...book.groups, { id, name: n }] } };
 }
 
 export function renameGroup(book: ContactBook, id: string, name: string): Result {
   const n = cleanName(name);
-  if (!n) return { ok: false, error: "Type a name for the group." };
-  if (book.groups.some((g) => g.id !== id && g.name.toLowerCase() === n.toLowerCase())) return { ok: false, error: "A group with this name exists." };
+  if (!n) return { ok: false, error: t("logic.contacts.groupName") };
+  if (book.groups.some((g) => g.id !== id && g.name.toLowerCase() === n.toLowerCase())) return { ok: false, error: t("logic.contacts.groupExists") };
   return { ok: true, book: { ...book, groups: book.groups.map((g) => (g.id === id ? { ...g, name: n } : g)) } };
 }
 
@@ -111,6 +112,6 @@ export function matches(c: Contact, query: string): boolean {
 export function sections(book: ContactBook, query = ""): Section[] {
   const out: Section[] = book.groups.map((g) => ({ id: g.id, name: g.name, contacts: book.contacts.filter((c) => c.groups.includes(g.id) && matches(c, query)).sort(byName) }));
   const other = book.contacts.filter((c) => c.groups.length === 0 && matches(c, query)).sort(byName);
-  if (other.length > 0) out.push({ id: null, name: "Other contacts", contacts: other });
+  if (other.length > 0) out.push({ id: null, name: t("logic.contacts.rest"), contacts: other });
   return query.trim() ? out.filter((s) => s.contacts.length > 0) : out;
 }

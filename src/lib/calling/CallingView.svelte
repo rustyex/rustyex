@@ -1,5 +1,6 @@
 <script lang="ts">
   import { hour12 } from "../timefmt.svelte";
+  import { t as tr, formatDateWith } from "../i18n.svelte";
   import { onMount } from "svelte";
   import Icon from "../Icon.svelte";
   import { answerCall, calling, dialNumber, hangUp, holdCall, muteCall, sendDigit } from "./service.svelte";
@@ -15,7 +16,7 @@
 
   const active = $derived(calling.active);
   const elapsed = $derived(active?.connectedAt ? formatDuration((now - active.connectedAt) / 1000) : "");
-  const statusLabel = $derived(active ? { dialing: "Dialing", ringing: "Ringing", connected: elapsed, held: "On hold", ended: "Ended" }[active.status] : "");
+  const statusLabel = $derived(active ? { dialing: tr("search.call.dialing"), ringing: tr("search.call.ringing"), connected: elapsed, held: tr("search.call.hold"), ended: tr("search.call.ended") }[active.status] : "");
 
   function press(k: string) {
     if (active) void sendDigit(k);
@@ -24,12 +25,12 @@
   function onKey(e: KeyboardEvent) {
     if (e.key === "Enter" && !active) void dialNumber(calling.dialField);
   }
-  const dirLabel = { outgoing: "Outgoing", incoming: "Incoming", missed: "Missed" };
-  const when = (iso: string) => new Date(iso).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit", hour12: hour12() });
+  const dirLabel = (d: "outgoing" | "incoming" | "missed") => ({ outgoing: tr("search.call.outgoing"), incoming: tr("search.call.incoming"), missed: tr("search.call.missed") })[d];
+  const when = (iso: string) => formatDateWith(iso, { weekday: "short", hour: "2-digit", minute: "2-digit", hour12: hour12() });
 </script>
 
-<section class="view" aria-label="Calling">
-  <header><h1>Calling</h1></header>
+<section class="view" aria-label={tr("search.call.title")}>
+  <header><h1>{tr("search.call.title")}</h1></header>
   <div class="body">
     <div class="pad">
       {#if active}
@@ -39,43 +40,43 @@
           <div class="state">{statusLabel}</div>
           <div class="controls">
             {#if active.direction === "incoming" && active.status !== "connected" && active.status !== "held"}
-              <button class="round ok" onclick={answerCall} aria-label="Answer"><Icon name="phone" size={20} /></button>
+              <button class="round ok" onclick={answerCall} aria-label={tr("search.call.answer")}><Icon name="phone" size={20} /></button>
             {:else}
-              <button class="chip" class:on={active.muted} onclick={() => muteCall(!active!.muted)} aria-pressed={active.muted}>{active.muted ? "Unmute" : "Mute"}</button>
-              <button class="chip" class:on={active.status === "held"} onclick={() => holdCall(active!.status !== "held")} aria-pressed={active.status === "held"}>{active.status === "held" ? "Resume" : "Hold"}</button>
+              <button class="chip" class:on={active.muted} onclick={() => muteCall(!active!.muted)} aria-pressed={active.muted}>{active.muted ? tr("search.call.unmute") : tr("search.call.mute")}</button>
+              <button class="chip" class:on={active.status === "held"} onclick={() => holdCall(active!.status !== "held")} aria-pressed={active.status === "held"}>{active.status === "held" ? tr("search.call.resume") : tr("search.call.holdBtn")}</button>
             {/if}
-            <button class="round end" onclick={hangUp} aria-label="End call"><Icon name="phone" size={20} /></button>
+            <button class="round end" onclick={hangUp} aria-label={tr("search.call.end")}><Icon name="phone" size={20} /></button>
           </div>
         </div>
       {:else}
-        <input class="num" type="tel" inputmode="tel" placeholder="Enter a number" aria-label="Phone number" bind:value={calling.dialField} onkeydown={onKey} />
+        <input class="num" type="tel" inputmode="tel" placeholder={tr("search.call.enterNumber")} aria-label={tr("search.call.phoneNumber")} bind:value={calling.dialField} onkeydown={onKey} />
       {/if}
-      <div class="keys" role="group" aria-label="Dial pad">
+      <div class="keys" role="group" aria-label={tr("search.call.dialPad")}>
         {#each KEYS as [k, sub] (k)}
           <button class="key" onclick={() => press(k)} aria-label={k}><span class="k">{k}</span><span class="s">{sub}</span></button>
         {/each}
       </div>
       {#if !active}
         <button class="dial" disabled={!isDialable(calling.dialField)} onclick={() => dialNumber(calling.dialField)}>
-          <Icon name="phone" size={18} /> Call
+          <Icon name="phone" size={18} /> {tr("search.call.call")}
         </button>
       {/if}
       {#if calling.error}<p class="err" role="alert">{calling.error}</p>{/if}
     </div>
 
     <div class="hist">
-      <h2>Recent calls</h2>
+      <h2>{tr("search.call.recent")}</h2>
       {#if calling.history.length === 0}
-        <p class="muted">No calls yet.</p>
+        <p class="muted">{tr("search.call.none")}</p>
       {:else}
         <ul>
           {#each calling.history as h (h.id)}
             <li class:missed={h.direction === "missed"}>
               <div class="info">
                 <span class="n">{h.name ?? h.number}</span>
-                <span class="muted m">{dirLabel[h.direction]} · {when(h.start)}{h.seconds ? " · " + formatDuration(h.seconds) : ""}</span>
+                <span class="muted m">{dirLabel(h.direction)} · {when(h.start)}{h.seconds ? " · " + formatDuration(h.seconds) : ""}</span>
               </div>
-              <button class="again" onclick={() => dialNumber(h.number)} disabled={!!active} aria-label="Call {h.name ?? h.number}" title="Call"><Icon name="phone" size={16} /></button>
+              <button class="again" onclick={() => dialNumber(h.number)} disabled={!!active} aria-label={tr("search.call.callName", { name: h.name ?? h.number })} title={tr("search.call.call")}><Icon name="phone" size={16} /></button>
             </li>
           {/each}
         </ul>

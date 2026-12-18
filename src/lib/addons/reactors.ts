@@ -1,5 +1,6 @@
 // Pure helpers for the reaction popover. The popover lists who reacted with one emoji.
 import type { ReactionSummary } from "../types";
+import { t as tr, tn } from "../i18n.svelte";
 
 /** What the app knows about one person. */
 export interface Who { name: string; avatar: string | null }
@@ -16,7 +17,7 @@ export function reactorRows(s: ReactionSummary, meId: string | undefined, lookup
     const who = lookup(id);
     const t = s.times?.[i] ?? 0;
     const me = id === meId;
-    return { id, name: me ? "You" : who?.name || "Unknown person", avatar: who?.avatar ?? null, at: t > 0 ? t : null, me };
+    return { id, name: me ? tr("media.react.you") : who?.name || tr("media.react.unknown"), avatar: who?.avatar ?? null, at: t > 0 ? t : null, me };
   });
   rows.sort((a, b) => Number(b.me) - Number(a.me));
   return { rows, more: Math.max(0, s.count - s.personIds.length) };
@@ -26,12 +27,13 @@ export function reactorRows(s: ReactionSummary, meId: string | undefined, lookup
 export function reactionTip(emoji: string, count: number, names: string[]): string {
   const shown = names.slice(0, 3);
   const rest = count - shown.length;
-  if (shown.length === 0) return count + (count === 1 ? " person" : " people") + " reacted with " + emoji;
-  const head = rest > 0 ? shown.join(", ") + " and " + rest + " more" : shown.length > 1 ? shown.slice(0, -1).join(", ") + " and " + shown[shown.length - 1] : shown[0];
-  return head + " reacted with " + emoji;
+  if (shown.length === 0) return tn("media.react.tipPeople", count, { emoji });
+  if (rest > 0) return tr("media.react.tipMore", { names: shown.join(", "), n: rest, emoji });
+  if (shown.length > 1) return tr("media.react.tipMany", { names: shown.slice(0, -1).join(", "), last: shown[shown.length - 1], emoji });
+  return tr("media.react.tipOne", { name: shown[0], emoji });
 }
 
 /** Label of the button at the bottom of the popover. */
 export function toggleLabel(emoji: string, mine: boolean): string {
-  return (mine ? "Remove " : "Add ") + emoji;
+  return tr(mine ? "media.react.removeEmoji" : "media.react.addEmoji", { emoji });
 }

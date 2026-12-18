@@ -2,6 +2,7 @@
 // The public People API of Webex only reads the status, so rustyex cannot set a text there.
 // The plane status shows in rustyex only. Other people see the status that Webex knows.
 import { api } from "../api";
+import { t } from "../i18n.svelte";
 import { errText } from "../util";
 import { cleanStatusText, MAX_REPLY, parseOutOfOffice, periodKey, phaseOf, replyDue, replyText, validateOutOfOffice, type OutOfOffice, type Phase } from "../outOfOffice";
 import type { MessageView } from "../types";
@@ -89,6 +90,6 @@ export async function maybeAutoReply(m: MessageView) {
   } catch (e) {
     delete answered.ids[m.authorId];
     write(ANSWERED_KEY, JSON.stringify(answered));
-    notify("Could not send the automatic reply. " + errText(e));
+    notify(t("notice.ownStatus.replyFail", { error: errText(e) }));
   }
 }

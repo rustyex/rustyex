@@ -29,6 +29,98 @@ pub struct TrayInfo {
     pub quiet_active: bool,
     /// Focus mode is on. The unread count already follows it.
     pub focus_active: bool,
+    /// Texts in the UI language. An older UI sends none and the menu shows English.
+    pub labels: TrayLabels,
+}
+
+/// Texts of the menu, the tooltip and the notifications that Rust shows. The UI translates them.
+/// Placeholders such as {title} are filled here.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct TrayLabels {
+    pub open: String,
+    pub join: String,
+    pub new_message: String,
+    pub palette: String,
+    pub quiet: String,
+    pub focus: String,
+    pub quit: String,
+    /// "Next: {title}, {time}"
+    pub next: String,
+    /// "Next: {title}"
+    pub next_untimed: String,
+    pub no_meetings: String,
+    /// "{n} unread"
+    pub unread: String,
+    pub focus_on: String,
+    /// "{title} starts in 1 minute"
+    pub meeting_soon: String,
+    pub meeting_click: String,
+    pub reminder: String,
+    pub reminder_missed: String,
+    pub message_deleted: String,
+    pub reply_failed: String,
+}
+
+impl Default for TrayLabels {
+    fn default() -> Self {
+        let s = |t: &str| t.to_owned();
+        Self {
+            open: s("Open rustyex"),
+            join: s("Join the meeting"),
+            new_message: s("New message"),
+            palette: s("Command palette"),
+            quiet: s("Quiet hours"),
+            focus: s("Focus mode"),
+            quit: s("Quit rustyex"),
+            next: s("Next: {title}, {time}"),
+            next_untimed: s("Next: {title}"),
+            no_meetings: s("No upcoming meetings"),
+            unread: s("{n} unread"),
+            focus_on: s("focus mode"),
+            meeting_soon: s("{title} starts in 1 minute"),
+            meeting_click: s("Click to join in rustyex."),
+            reminder: s("Reminder"),
+            reminder_missed: s("Missed reminder"),
+            message_deleted: s("Message deleted"),
+            reply_failed: s("Reply not sent"),
+        }
+    }
+}
+
+/// Fills placeholders such as {title} in one pass. A value that holds a placeholder stays as it is.
+pub(crate) fn fill(template: &str, vars: &[(&str, &str)]) -> String {
+    let mut out = String::with_capacity(template.len());
+    let mut rest = template;
+    while let Some(start) = rest.find('{') {
+        out.push_str(&rest[..start]);
+        let tail = &rest[start..];
+        let hit = tail.find('}').and_then(|end| {
+            let name = &tail[1..end];
+            vars.iter().find(|(k, _)| *k == name).map(|(_, v)| (end, *v))
+        });
+        match hit {
+            Some((end, value)) => {
+                out.push_str(value);
+                rest = &tail[end + 1..];
+            }
+            None => {
+                out.push('{');
+                rest = &tail[1..];
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+/// The texts from the last update of the UI. English before the first update.
+pub(crate) fn labels() -> TrayLabels {
+    LAST_INFO
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().map(|i| i.labels.clone()))
+        .unwrap_or_default()
 }
 
 static LAST_INFO: Mutex<Option<TrayInfo>> = Mutex::new(None);
@@ -48,10 +140,11 @@ pub(crate) fn title_text(info: &TrayInfo) -> String {
 
 /// The line that names the next meeting.
 pub(crate) fn meeting_label(info: &TrayInfo) -> String {
+    let l = &info.labels;
     match (&info.next_title, &info.next_time) {
-        (Some(title), Some(time)) => format!("Next: {title}, {time}"),
-        (Some(title), None) => format!("Next: {title}"),
-        _ => "No upcoming meetings".to_owned(),
+        (Some(title), Some(time)) => fill(&l.next, &[("title", title), ("time", time)]),
+        (Some(title), None) => fill(&l.next_untimed, &[("title", title)]),
+        _ => l.no_meetings.clone(),
     }
 }
 
@@ -61,15 +154,14 @@ pub(crate) fn can_join(info: &TrayInfo) -> bool {
 }
 
 fn tooltip(info: &TrayInfo) -> String {
-    let mut text = if info.unread > 0 {
-        format!("rustyex, {} unread", info.unread)
-    } else {
-        "rustyex".to_owned()
-    };
-    if info.focus_active {
-        text.push_str(", focus mode");
+    let mut parts = vec!["rustyex".to_owned()];
+    if info.unread > 0 {
+        parts.push(fill(&info.labels.unread, &[("n", &info.unread.to_string())]));
     }
-    text
+    if info.focus_active {
+        parts.push(info.labels.focus_on.clone());
+    }
+    parts.join(", ")
 }
 
 /// The registered global shortcut. None when it is off.
@@ -91,15 +183,16 @@ fn build_menu(app: &AppHandle, info: &TrayInfo) -> tauri::Result<Menu<tauri::Wry
 }
 
 fn build_menu_with(app: &AppHandle, info: &TrayInfo, hotkey: Option<&str>) -> tauri::Result<Menu<tauri::Wry>> {
-    let open = MenuItem::with_id(app, "open", "Open rustyex", true, None::<&str>)?;
+    let l = &info.labels;
+    let open = MenuItem::with_id(app, "open", &l.open, true, None::<&str>)?;
     let next = MenuItem::with_id(app, "next", meeting_label(info), false, None::<&str>)?;
-    let join = MenuItem::with_id(app, "join", "Join the meeting", can_join(info), None::<&str>)?;
-    let new = MenuItem::with_id(app, "new", "New message", true, None::<&str>)?;
-    let palette = MenuItem::with_id(app, "palette", "Command palette", true, hotkey)?;
+    let join = MenuItem::with_id(app, "join", &l.join, can_join(info), None::<&str>)?;
+    let new = MenuItem::with_id(app, "new", &l.new_message, true, None::<&str>)?;
+    let palette = MenuItem::with_id(app, "palette", &l.palette, true, hotkey)?;
     let quiet = CheckMenuItem::with_id(
         app,
         "quiet",
-        "Quiet hours",
+        &l.quiet,
         true,
         info.quiet_enabled,
         None::<&str>,
@@ -107,12 +200,12 @@ fn build_menu_with(app: &AppHandle, info: &TrayInfo, hotkey: Option<&str>) -> ta
     let focus = CheckMenuItem::with_id(
         app,
         "focus",
-        "Focus mode",
+        &l.focus,
         true,
         info.focus_active,
         None::<&str>,
     )?;
-    let quit = MenuItem::with_id(app, "quit", "Quit rustyex", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", &l.quit, true, None::<&str>)?;
     let sep = || PredefinedMenuItem::separator(app);
     Menu::with_items(
         app,
@@ -294,6 +387,8 @@ mod tests {
             ..info()
         };
         assert_eq!(meeting_label(&next), "Next: Standup, 10:30");
+        assert_eq!(tooltip(&TrayInfo { unread: 2, focus_active: true, ..info() }), "rustyex, 2 unread, focus mode");
+        assert_eq!(tooltip(&info()), "rustyex");
         assert!(can_join(&next));
         let no_link = TrayInfo {
             next_link: Some(String::new()),
@@ -321,5 +416,22 @@ mod tests {
         let focus = TrayInfo { unread: 1, focus_active: true, ..info() };
         assert_eq!(tooltip(&focus), "rustyex, 1 unread, focus mode");
         assert!(!info().focus_active);
+    }
+
+    #[test]
+    fn fill_replaces_known_placeholders_once() {
+        assert_eq!(fill("Next: {title}, {time}", &[("title", "A {time}"), ("time", "9:00")]), "Next: A {time}, 9:00");
+        assert_eq!(fill("{x} and {", &[]), "{x} and {");
+        assert_eq!(fill("{n} ungelesen", &[("n", "4")]), "4 ungelesen");
+    }
+
+    #[test]
+    fn labels_from_the_ui_win() {
+        let labels: TrayLabels = serde_json::from_str(r#"{"next":"Als Nächstes: {title}, {time}","noMeetings":"Keine Meetings"}"#).unwrap();
+        assert_eq!(labels.quit, "Quit rustyex");
+        let de = TrayInfo { labels, ..info() };
+        assert_eq!(meeting_label(&de), "Keine Meetings");
+        let next = TrayInfo { next_title: Some("Daily".into()), next_time: Some("10:30".into()), ..de };
+        assert_eq!(meeting_label(&next), "Als Nächstes: Daily, 10:30");
     }
 }

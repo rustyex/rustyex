@@ -8,6 +8,7 @@
   import { errText, formatBytes, formatDay, formatTime } from "../util";
   import Icon from "../Icon.svelte";
   import Modal from "../Modal.svelte";
+  import { t as tr, tn } from "../i18n.svelte";
   import { transcriptsUi } from "./callTranscribe.svelte";
   import { tick } from "svelte";
   import { parseTranscript } from "./transcriptText";
@@ -50,17 +51,17 @@
   function duration(s: number): string {
     if (!s) return "";
     const m = Math.max(1, Math.round(s / 60));
-    return m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m + " min";
+    return m >= 60 ? tr("calls.tl.durHM", { h: Math.floor(m / 60), m: m % 60 }) : tr("calls.tl.durM", { m });
   }
 
-  const spaceName = (id: string | null) => (id ? app.rooms.find((r) => r.id === id)?.title ?? "the meeting space" : "");
+  const spaceName = (id: string | null) => (id ? app.rooms.find((r) => r.id === id)?.title ?? tr("calls.tl.spaceFallback") : "");
 
   async function view(t: TranscriptInfo, line: number | null = null) {
     try {
       open = { info: t, text: await api.transcriptRead(t.name), line };
       if (line !== null) void tick().then(() => document.getElementById("tl-" + line)?.scrollIntoView({ block: "center" }));
     } catch (e) {
-      notify("Could not open the transcript. " + errText(e));
+      notify(tr("calls.tl.openFail", { error: errText(e) }));
     }
   }
 
@@ -68,23 +69,23 @@
     try {
       await api.transcriptReveal(t.name);
     } catch (e) {
-      notify("Could not show the file. " + errText(e));
+      notify(tr("calls.tl.revealFail", { error: errText(e) }));
     }
   }
 
   function share(t: TranscriptInfo) {
     if (!t.roomId || busy[t.name]) return;
     askConfirm({
-      title: "Share the transcript",
-      body: "This sends the file " + t.name + " to " + spaceName(t.roomId) + ". Everyone in the space can read it.",
-      label: "Share",
+      title: tr("calls.tl.shareTitle"),
+      body: tr("calls.tl.shareBody", { file: t.name, space: spaceName(t.roomId) }),
+      label: tr("calls.tl.share"),
       run: async () => {
         busy[t.name] = true;
         try {
           await api.transcriptShare(t.name, t.roomId);
-          notify("Shared the transcript to " + spaceName(t.roomId) + ".");
+          notify(tr("calls.tl.shared", { space: spaceName(t.roomId) }));
         } catch (e) {
-          notify("Could not share the transcript. " + errText(e));
+          notify(tr("calls.tl.shareFail", { error: errText(e) }));
         } finally {
           busy[t.name] = false;
         }
@@ -95,45 +96,45 @@
 
 <div class="tr">
   <div class="bar">
-    <p class="muted small">Transcripts are saved on this computer. Share sends one to its space only when you click.</p>
-    <button class="btn" onclick={load} disabled={loading}>{loading ? "Loading..." : "Refresh"}</button>
+    <p class="muted small">{tr("calls.tl.intro")}</p>
+    <button class="btn" onclick={load} disabled={loading}>{loading ? tr("common.loading") : tr("calls.tl.refresh")}</button>
   </div>
 
   {#if loading && rows.length === 0}
-    <p class="muted center">Loading transcripts...</p>
+    <p class="muted center">{tr("calls.tl.loading")}</p>
   {:else if error}
-    <p class="err center" role="alert">Could not load transcripts. {error}</p>
+    <p class="err center" role="alert">{tr("calls.tl.loadFail", { error })}</p>
   {:else if rows.length === 0}
-    <p class="muted center">No transcripts yet. Start one with the Transcribe button in a call.</p>
+    <p class="muted center">{tr("calls.tl.none")}</p>
   {:else}
     <ul>
       {#each rows as t (t.name)}
         <li>
           <div class="info">
-            <span class="title">{t.title || "Meeting"}</span>
+            <span class="title">{t.title || tr("calls.tl.meeting")}</span>
             <span class="sub muted">
               {#if t.started}{formatDay(t.started)}, {formatTime(t.started)}{/if}
               {#if t.durationSeconds} · {duration(t.durationSeconds)}{/if}
-              {#if t.lines} · {t.lines} {t.lines === 1 ? "line" : "lines"}{/if}
+              {#if t.lines} · {tn("calls.tl.lines", t.lines)}{/if}
               · {formatBytes(t.sizeBytes)}
             </span>
           </div>
-          <button class="btn" onclick={() => view(t)}><Icon name="file" size={15} /> Open</button>
-          <button class="btn" onclick={() => void summarizeTranscript(t)} title={"Write a summary with decisions and action items on this " + DEVICE} disabled={!t.lines}><Icon name="sparkles" size={15} /> Summarize</button>
-          <button class="btn ghost" onclick={() => void showSavedSummary(t)} title="Show the saved summary">Summary</button>
-          <button class="btn ghost" onclick={() => reveal(t)} title="Show the file in its folder"><Icon name="folder" size={15} /> {revealLabel()}</button>
-          <button class="btn ghost" onclick={() => share(t)} disabled={!t.roomId || busy[t.name]} title={t.roomId ? "Send the file to " + spaceName(t.roomId) : "No space is saved with this transcript"}>
-            <Icon name="send" size={15} /> {busy[t.name] ? "Sharing..." : "Share in space"}
+          <button class="btn" onclick={() => view(t)}><Icon name="file" size={15} /> {tr("calls.tl.open")}</button>
+          <button class="btn" onclick={() => void summarizeTranscript(t)} title={tr("calls.tl.summarizeHint", { device: DEVICE })} disabled={!t.lines}><Icon name="sparkles" size={15} /> {tr("calls.tl.summarize")}</button>
+          <button class="btn ghost" onclick={() => void showSavedSummary(t)} title={tr("calls.tl.showSummary")}>{tr("calls.tl.summary")}</button>
+          <button class="btn ghost" onclick={() => reveal(t)} title={tr("calls.tl.revealHint")}><Icon name="folder" size={15} /> {revealLabel()}</button>
+          <button class="btn ghost" onclick={() => share(t)} disabled={!t.roomId || busy[t.name]} title={t.roomId ? tr("calls.tl.sendHint", { space: spaceName(t.roomId) }) : tr("calls.tl.noSpace")}>
+            <Icon name="send" size={15} /> {busy[t.name] ? tr("calls.tl.sharing") : tr("calls.tl.shareInSpace")}
           </button>
         </li>
       {/each}
     </ul>
   {/if}
-  <p class="credit muted">Speech recognition uses NVIDIA Parakeet TDT 0.6B v3 in the ONNX export by istupakov. The model is licensed under CC-BY-4.0. It runs on this computer.</p>
+  <p class="credit muted">{tr("calls.tl.credit")}</p>
 </div>
 
 {#if open}
-  <Modal title={open.info.title || "Transcript"} width={640} onclose={() => (open = null)}>
+  <Modal title={open.info.title || tr("calls.tp.title")} width={640} onclose={() => (open = null)}>
     {#if parsed && parsed.entries.length > 0}
       <p class="head muted">{parsed.head.join(" · ")}</p>
       <ol class="lines">

@@ -1,5 +1,6 @@
 // "Remind me if nobody replies" and the Unanswered list. Everything stays on this computer.
 import { api, isTauri } from "../api";
+import { t, formatDateWith } from "../i18n.svelte";
 import type { MessageView } from "../types";
 import { errText } from "../util";
 import { app, notify } from "./core.svelte";
@@ -35,10 +36,10 @@ export const isWatched = (messageId: string): boolean => watches.list.some((w) =
 
 /** Starts a watch on a message that I sent. */
 export function watchForReply(m: MessageView, at: Date) {
-  if (!(at.getTime() > Date.now())) { notify("Pick a time in the future."); return; }
+  if (!(at.getTime() > Date.now())) { notify(t("composer.future")); return; }
   const room = app.rooms.find((r) => r.id === m.roomId);
   putWatches(addWatch(watches.list, makeWatch(m, room ? displayTitle(room) : "", at)));
-  notify("rustyex reminds you at " + at.toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }) + " if nobody replies.");
+  notify(t("notice.noReply.willRemind", { time: formatDateWith(at, { weekday: "short", hour: "numeric", minute: "2-digit" }) }));
 }
 
 export function cancelWatch(messageId: string) {
@@ -64,8 +65,8 @@ async function desktopNotify(title: string, body: string) {
 }
 
 async function fire(w: Watch) {
-  const title = "No reply yet" + (w.roomTitle ? " in " + w.roomTitle : "");
-  notify(title + ". " + w.text, { label: "Open", run: () => void jumpToMessage(w.roomId, w.id, w.threadId) });
+  const title = w.roomTitle ? t("notice.noReply.noneIn", { room: w.roomTitle }) : t("notice.noReply.none");
+  notify(title + ". " + w.text, { label: t("notice.open"), run: () => void jumpToMessage(w.roomId, w.id, w.threadId) });
   await desktopNotify(title, w.text);
 }
 
@@ -104,7 +105,7 @@ export async function loadUnanswered() {
     unanswered.items = lists.flat().sort((a, b) => b.message.created.localeCompare(a.message.created));
     unanswered.loaded = true;
   } catch (e) {
-    if (id === run) notify("Could not load the unanswered messages. " + errText(e));
+    if (id === run) notify(t("notice.noReply.loadFail", { error: errText(e) }));
   } finally {
     if (id === run) unanswered.loading = false;
   }

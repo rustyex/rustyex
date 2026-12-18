@@ -136,7 +136,7 @@ Settings, Advanced has an install helper for the file. It names the folder and t
 - Local AI. Transcription with Parakeet and summaries, rewrite and translation with Qwen3 4B. Everything runs on your computer.
 - First start. A login screen with the integration steps, a welcome sheet after the first login and an SDK install helper.
 - Desktop. A menu bar item, a global shortcut, Spotlight search, a link scheme for launchers and launch at login.
-- Languages. English and German. The app follows the system language, and Settings, General can pick one.
+- Languages. English and German. The app follows the system language, and Settings, General can pick one. Every screen, the menu bar item and the notifications follow the choice. Dates, times and numbers follow it too.
 - Look and feel. Light and dark themes, color themes, a liquid glass look, density and text size, and accessibility support.
 - Large accounts. The room list renders only the rows near the visible part. With 2000 spaces the longest frame at start is about 89 ms. [docs/PERFORMANCE.md](docs/PERFORMANCE.md) has the measurements.
 

@@ -13,6 +13,7 @@
   import { api } from "./api";
   import type { PersonView } from "./types";
   import { errText } from "./util";
+  import { t, tn } from "./i18n.svelte";
   import Modal from "./Modal.svelte";
   import PersonPicker from "./PersonPicker.svelte";
   import Avatar from "./Avatar.svelte";
@@ -31,7 +32,7 @@
     return app.rooms.filter((r) => !q || displayTitle(r).toLowerCase().includes(q) || r.title.toLowerCase().includes(q)).slice(0, 60);
   });
   const fileCount = $derived(source?.files.length ?? 0);
-  const roomTitle = $derived(roomLabel(source?.roomId) || "this space");
+  const roomTitle = $derived(roomLabel(source?.roomId) || t("dialog.forward.thisSpace"));
 
   // Reset the form each time the dialog opens for a new message.
   $effect(() => {
@@ -39,7 +40,7 @@
   });
 
   function pickPerson(p: PersonView) {
-    if (!p.email) { notify(p.displayName + " has no email address."); return; }
+    if (!p.email) { notify(t("dialog.noEmail", { name: p.displayName })); return; }
     target = { kind: "person", email: p.email, name: p.displayName };
   }
 
@@ -54,10 +55,10 @@
         target.kind === "person" ? target.email : null,
         comment.trim(),
       );
-      notify("Forwarded to " + target.name + ".");
+      notify(t("dialog.forward.done", { name: target.name }));
       source = null;
     } catch (err) {
-      notify("Could not forward the message. " + errText(err));
+      notify(t("dialog.forward.failed", { error: errText(err) }));
     } finally {
       busy = false;
     }
@@ -67,23 +68,23 @@
 </script>
 
 {#if source}
-  <Modal title="Forward message" onclose={closeForward} width={480}>
+  <Modal title={t("dialog.forward.title")} onclose={closeForward} width={480}>
     <form id="forward-form" onsubmit={send}>
       <blockquote>
-        <span class="from">Forwarded from {source.authorName} in {roomTitle}</span>
+        <span class="from">{t("dialog.forward.from", { author: source.authorName, room: roomTitle })}</span>
         {#if source.text}<span class="body">{preview(source.text)}</span>{/if}
-        {#if fileCount > 0}<span class="files muted">{fileCount === 1 ? "1 file" : fileCount + " files"} will be forwarded too.</span>{/if}
+        {#if fileCount > 0}<span class="files muted">{tn("dialog.forward.files", fileCount)}</span>{/if}
       </blockquote>
 
-      <span class="lab">To</span>
+      <span class="lab">{t("dialog.forward.to")}</span>
       {#if target}
         <div class="picked">
           <span class="n">{target.name}</span>
-          <button type="button" class="btn sm" onclick={() => (target = null)}>Change</button>
+          <button type="button" class="btn sm" onclick={() => (target = null)}>{t("dialog.forward.change")}</button>
         </div>
       {:else}
-        <input type="search" bind:value={filter} placeholder="Filter your spaces" aria-label="Filter spaces" data-autofocus />
-        <ul class="spaces" aria-label="Spaces">
+        <input type="search" bind:value={filter} placeholder={t("dialog.forward.filterPlaceholder")} aria-label={t("dialog.filterSpaces")} data-autofocus />
+        <ul class="spaces" aria-label={t("dialog.forward.spaces")}>
           {#each spaces as r (r.id)}
             <li>
               <button type="button" class="row" onclick={() => (target = { kind: "room", id: r.id, name: displayTitle(r) })}>
@@ -92,19 +93,19 @@
               </button>
             </li>
           {:else}
-            <li class="muted empty">No space matches.</li>
+            <li class="muted empty">{t("dialog.forward.noMatch")}</li>
           {/each}
         </ul>
-        <span class="lab">Or a person</span>
-        <PersonPicker onpick={pickPerson} label="Search people" />
+        <span class="lab">{t("dialog.forward.orPerson")}</span>
+        <PersonPicker onpick={pickPerson} label={t("dialog.forward.searchPeople")} />
       {/if}
 
-      <label for="fw-comment">Comment</label>
-      <textarea id="fw-comment" bind:value={comment} rows="2" placeholder="Add a comment, optional"></textarea>
+      <label for="fw-comment">{t("dialog.forward.comment")}</label>
+      <textarea id="fw-comment" bind:value={comment} rows="2" placeholder={t("dialog.forward.commentPlaceholder")}></textarea>
     </form>
     {#snippet footer()}
-      <button class="btn" onclick={closeForward}>Cancel</button>
-      <button class="btn primary" type="submit" form="forward-form" disabled={!target || busy}>{busy ? "Forwarding..." : "Forward"}</button>
+      <button class="btn" onclick={closeForward}>{t("common.cancel")}</button>
+      <button class="btn primary" type="submit" form="forward-form" disabled={!target || busy}>{busy ? t("dialog.forward.forwarding") : t("dialog.forward.submit")}</button>
     {/snippet}
   </Modal>
 {/if}

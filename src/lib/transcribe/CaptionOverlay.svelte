@@ -3,6 +3,7 @@
   // The captions fade out after a few seconds without new speech.
   import type { TranscriptLine } from "../types";
   import { lastCaptions } from "./captions";
+  import { t } from "../i18n.svelte";
 
   interface Props { lines: TranscriptLine[]; hideAfterMs?: number }
   let { lines, hideAfterMs = 8000 }: Props = $props();
@@ -23,7 +24,7 @@
 </script>
 
 {#if visible && captions.length > 0}
-  <div class="caps" role="log" aria-live="polite" aria-label="Live captions">
+  <div class="caps" role="log" aria-live="polite" aria-label={t("calls.captions")}>
     {#each captions as c (c.key)}
       <p><span class="who">{c.speaker}</span> {c.text}</p>
     {/each}

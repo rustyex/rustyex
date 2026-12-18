@@ -1,5 +1,6 @@
 // Runs rustyex:// links. The parser is in ../deepLink.ts. A link never sends a message.
 import { api } from "../api";
+import { t } from "../i18n.svelte";
 import { joinMeetingLink } from "../calls/entry";
 import { mergeDraft, parseDeepLink, type DeepRoute } from "../deepLink";
 import { messagePerson } from "../personActions";
@@ -31,29 +32,29 @@ export async function runRoute(route: DeepRoute) {
   closeOverlays();
   switch (route.kind) {
     case "space": {
-      if (!(await findRoom(route.roomId))) { notify("That space is not in your list."); return; }
+      if (!(await findRoom(route.roomId))) { notify(t("notice.deepLinks.spaceMissing")); return; }
       await selectRoom(route.roomId);
       return;
     }
     case "person":
-      await messagePerson({ id: route.personId, name: route.email ?? "this person", email: route.email, avatar: null });
+      await messagePerson({ id: route.personId, name: route.email ?? t("notice.deepLinks.thisPerson"), email: route.email, avatar: null });
       return;
     case "compose": {
-      if (!(await findRoom(route.roomId))) { notify("That space is not in your list."); return; }
+      if (!(await findRoom(route.roomId))) { notify(t("notice.deepLinks.spaceMissing")); return; }
       await selectRoom(route.roomId);
       // The link fills the draft. The user reads it and sends it. Saved drafts load first, so they merge.
       await loadDrafts();
       app.drafts[route.roomId] = mergeDraft(app.drafts[route.roomId] ?? "", route.text);
-      notify("A link filled this draft. Read it and press Enter to send.");
+      notify(t("notice.deepLinks.draftFilled"));
       return;
     }
     case "join": {
       // A link must not start a call alone. The user confirms first.
       const { link, title } = route;
       askConfirm({
-        title: "Join a meeting?",
-        body: `A link wants to join "${title}" at ${new URL(link).hostname}.`,
-        label: "Join",
+        title: t("notice.deepLinks.joinTitle"),
+        body: t("notice.deepLinks.joinBody", { title, host: new URL(link).hostname }),
+        label: t("top.join"),
         run: () => joinMeetingLink(link, title),
       });
       return;
@@ -71,7 +72,7 @@ export async function drainDeepLinks() {
   try { raw = await api.takeDeepLinks(); } catch { return; }
   for (const link of raw) {
     const route = parseDeepLink(link);
-    if (!route) { notify("rustyex could not read that link."); continue; }
+    if (!route) { notify(t("notice.deepLinks.badLink")); continue; }
     await runRoute(route);
   }
 }

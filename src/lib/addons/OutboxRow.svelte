@@ -3,6 +3,7 @@
   // makes, whose id starts with "outbox:". Real messages show nothing.
   import type { AddonProps } from "./index";
   import Icon from "../Icon.svelte";
+  import { t as tr, tn } from "../i18n.svelte";
   import { cancelOutbox, held, outbox, outboxLabel, sendOutboxNow } from "../state/outbox.svelte";
 
   let props: AddonProps = $props();
@@ -16,13 +17,13 @@
 {#if item}
   <div class="row" class:failed role="status" aria-live="polite">
     <Icon name={failed ? "alert" : "clock"} size={14} />
-    <span class="label">{outboxLabel(item)}{#if item.files.length > 0} · {item.files.length} {item.files.length === 1 ? "file" : "files"}{/if}</span>
+    <span class="label">{outboxLabel(item)}{#if item.files.length > 0} · {tn("media.outbox.file", item.files.length)}{/if}</span>
     <span class="actions">
       {#if scheduled || failed}
-        <button class="link" onclick={() => sendOutboxNow(item.id)}>{failed ? "Retry" : "Send now"}</button>
+        <button class="link" onclick={() => sendOutboxNow(item.id)}>{failed ? tr("media.outbox.retry") : tr("media.outbox.sendNow")}</button>
       {/if}
       {#if item.state !== "sending"}
-        <button class="link" onclick={() => cancelOutbox(item.id)}>Cancel</button>
+        <button class="link" onclick={() => cancelOutbox(item.id)}>{tr("common.cancel")}</button>
       {/if}
     </span>
   </div>

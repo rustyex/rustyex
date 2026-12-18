@@ -11,6 +11,7 @@
   import PdfView from "./PdfView.svelte";
   import { TEXT_MAX, blobType, extOf, prettyText, previewKind, stepIndex, type PreviewKind } from "./kind";
   import { isMac } from "../platform";
+  import { t } from "../i18n.svelte";
 
   type Load =
     | { status: "loading" }
@@ -72,7 +73,7 @@
       shown = { ...first, name, mime, size, kind };
       if (kind === "other") { load = { status: "ready", kind }; return; }
       if (kind === "text" && size !== null && size > TEXT_MAX) {
-        load = { status: "error", reason: "large", message: "This text file is larger than 2 MB." };
+        load = { status: "error", reason: "large", message: t("dialog.viewer.textTooLarge") };
         return;
       }
       try {
@@ -132,24 +133,24 @@
 
   async function openInApp() {
     if (!shown) return;
-    try { await api.fileOpen(shown.url); } catch (e) { notify("Could not open the file. " + errText(e)); }
+    try { await api.fileOpen(shown.url); } catch (e) { notify(t("dialog.viewer.openFailed", { error: errText(e) })); }
   }
   async function quickLook() {
     if (!shown) return;
-    try { await api.fileQuickLook(shown.url); } catch (e) { notify("Quick Look failed. " + errText(e)); }
+    try { await api.fileQuickLook(shown.url); } catch (e) { notify(t("dialog.viewer.quickLookFailed", { error: errText(e) })); }
   }
   async function copy() {
     if (!shown) return;
     try {
       if (load.status === "ready" && load.text !== undefined) {
         await navigator.clipboard.writeText(load.text);
-        notify("Copied the text.");
+        notify(t("dialog.viewer.copiedText"));
       } else {
         await api.fileCopy(shown.url);
-        notify(isTauri ? "Copied the file. Paste it in Finder or Mail." : "The demo copies nothing.");
+        notify(isTauri ? t("dialog.viewer.copiedFile") : t("dialog.viewer.demoCopy"));
       }
     } catch (e) {
-      notify("Could not copy. " + errText(e));
+      notify(t("dialog.viewer.copyFailed", { error: errText(e) }));
     }
   }
 
@@ -172,7 +173,7 @@
       bind:this={panel}
       role="dialog"
       aria-modal="true"
-      aria-label="Preview of {shown.name}"
+      aria-label={t("dialog.viewer.preview", { name: shown.name })}
       tabindex="-1"
       in:panelIn
       out:panelOut
@@ -183,38 +184,38 @@
           <h2 title={shown.name}>{shown.name}</h2>
           <p class="muted">
             {#each meta as part, i (i)}{#if i > 0}<span class="dot" aria-hidden="true">&middot;</span>{/if}<span>{part}</span>{/each}
-            {#if count > 1}<span class="dot" aria-hidden="true">&middot;</span><span class="counter">File {v.index + 1} of {count}</span>{/if}
+            {#if count > 1}<span class="dot" aria-hidden="true">&middot;</span><span class="counter">{t("dialog.viewer.fileOf", { n: v.index + 1, total: count })}</span>{/if}
           </p>
         </div>
         <div class="actions">
-          <button class="icon-btn" onclick={() => shown && downloadFile(shown.url, shown.name)} aria-label="Download" title="Download"><Icon name="download" /></button>
-          <button class="icon-btn" onclick={openInApp} aria-label="Open in default app" title="Open in default app"><Icon name="external" /></button>
+          <button class="icon-btn" onclick={() => shown && downloadFile(shown.url, shown.name)} aria-label={t("dialog.viewer.download")} title={t("dialog.viewer.download")}><Icon name="download" /></button>
+          <button class="icon-btn" onclick={openInApp} aria-label={t("dialog.viewer.openApp")} title={t("dialog.viewer.openApp")}><Icon name="external" /></button>
           <!-- Quick Look and copying a file need macOS. Copying text works everywhere. -->
-          {#if isMac}<button class="icon-btn" onclick={quickLook} aria-label="Quick Look" title="Quick Look"><Icon name="eye" /></button>{/if}
-          {#if isMac || (load.status === "ready" && load.text !== undefined)}<button class="icon-btn" onclick={copy} aria-label="Copy" title="Copy"><Icon name="copy" /></button>{/if}
+          {#if isMac}<button class="icon-btn" onclick={quickLook} aria-label={t("dialog.viewer.quickLook")} title={t("dialog.viewer.quickLook")}><Icon name="eye" /></button>{/if}
+          {#if isMac || (load.status === "ready" && load.text !== undefined)}<button class="icon-btn" onclick={copy} aria-label={t("dialog.viewer.copy")} title={t("dialog.viewer.copy")}><Icon name="copy" /></button>{/if}
           <span class="sep" aria-hidden="true"></span>
-          <button class="icon-btn" onclick={close} aria-label="Close" title="Close"><Icon name="close" /></button>
+          <button class="icon-btn" onclick={close} aria-label={t("common.close")} title={t("common.close")}><Icon name="close" /></button>
         </div>
       </header>
 
       <div class="body" class:dark={load.status === "ready" && (load.kind === "video")}>
         {#if load.status === "loading"}
-          <div class="center" role="status"><span class="spinner" aria-hidden="true"></span><span class="muted">Loading preview...</span></div>
+          <div class="center" role="status"><span class="spinner" aria-hidden="true"></span><span class="muted">{t("dialog.viewer.loading")}</span></div>
         {:else if load.status === "error"}
           <div class="center">
             <span class="big" aria-hidden="true"><Icon name={load.reason === "blocked" ? "lock" : ICONS[shown.kind]} size={44} /></span>
             {#if load.reason === "scanning"}
-              <p>Webex is still scanning this file.</p>
-              <button class="btn" onclick={() => retry++}>Try again</button>
+              <p>{t("dialog.viewer.scanning")}</p>
+              <button class="btn" onclick={() => retry++}>{t("dialog.viewer.retry")}</button>
             {:else if load.reason === "blocked"}
-              <p>Your organization blocks this file.</p>
+              <p>{t("dialog.viewer.blocked")}</p>
             {:else if load.reason === "large"}
-              <p>This file is too large to preview.</p>
-              <div class="row"><button class="btn primary" onclick={openInApp}><Icon name="external" size={14} /> Open in default app</button>{#if isMac}<button class="btn" onclick={quickLook}><Icon name="eye" size={14} /> Quick Look</button>{/if}</div>
+              <p>{t("dialog.viewer.tooLarge")}</p>
+              <div class="row"><button class="btn primary" onclick={openInApp}><Icon name="external" size={14} /> {t("dialog.viewer.openApp")}</button>{#if isMac}<button class="btn" onclick={quickLook}><Icon name="eye" size={14} /> {t("dialog.viewer.quickLook")}</button>{/if}</div>
             {:else}
-              <p>Could not load the preview.</p>
+              <p>{t("dialog.viewer.loadFailed")}</p>
               <p class="muted small">{load.message}</p>
-              <div class="row"><button class="btn" onclick={() => retry++}>Try again</button><button class="btn" onclick={openInApp}><Icon name="external" size={14} /> Open in default app</button></div>
+              <div class="row"><button class="btn" onclick={() => retry++}>{t("dialog.viewer.retry")}</button><button class="btn" onclick={openInApp}><Icon name="external" size={14} /> {t("dialog.viewer.openApp")}</button></div>
             {/if}
           </div>
         {:else if load.kind === "pdf" && load.bytes}
@@ -228,21 +229,21 @@
           <div class="center"><span class="big" aria-hidden="true"><Icon name="mic" size={44} /></span><audio src={load.src} controls></audio></div>
         {:else if load.kind === "text" && load.text !== undefined}
           <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-          <pre class="text" tabindex="0" aria-label="Text of {shown.name}">{load.text}</pre>
+          <pre class="text" tabindex="0" aria-label={t("dialog.viewer.textOf", { name: shown.name })}>{load.text}</pre>
         {:else}
           <div class="center">
-            <span class="big tile" aria-hidden="true"><Icon name="file" size={52} /><span class="ext">{extOf(shown.name) || "file"}</span></span>
-            <p>No preview for this file type.</p>
+            <span class="big tile" aria-hidden="true"><Icon name="file" size={52} /><span class="ext">{extOf(shown.name) || t("dialog.viewer.extFile")}</span></span>
+            <p>{t("dialog.viewer.noPreview")}</p>
             <div class="row">
-              <button class="btn primary" onclick={openInApp}><Icon name="external" size={14} /> Open in default app</button>
-              {#if isMac}<button class="btn" onclick={quickLook}><Icon name="eye" size={14} /> Quick Look</button>{/if}
+              <button class="btn primary" onclick={openInApp}><Icon name="external" size={14} /> {t("dialog.viewer.openApp")}</button>
+              {#if isMac}<button class="btn" onclick={quickLook}><Icon name="eye" size={14} /> {t("dialog.viewer.quickLook")}</button>{/if}
             </div>
           </div>
         {/if}
 
         {#if count > 1}
-          <button class="nav prev glass" onclick={() => step(-1)} aria-label="Previous file" title="Previous file"><span class="flip"><Icon name="chevron" size={18} /></span></button>
-          <button class="nav next glass" onclick={() => step(1)} aria-label="Next file" title="Next file"><Icon name="chevron" size={18} /></button>
+          <button class="nav prev glass" onclick={() => step(-1)} aria-label={t("dialog.viewer.prev")} title={t("dialog.viewer.prev")}><span class="flip"><Icon name="chevron" size={18} /></span></button>
+          <button class="nav next glass" onclick={() => step(1)} aria-label={t("dialog.viewer.next")} title={t("dialog.viewer.next")}><Icon name="chevron" size={18} /></button>
         {/if}
       </div>
     </div>

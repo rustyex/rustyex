@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "./i18n.svelte";
   import { openPersonMenu } from "./personActions";
   import type { PersonRef } from "./state.svelte";
   import Icon from "./Icon.svelte";
@@ -7,7 +8,7 @@
   let { person, roomId = null, reveal = false }: { person: PersonRef; roomId?: string | null; reveal?: boolean } = $props();
 </script>
 
-<button class="icon-btn sm dots" class:reveal type="button" aria-label="Actions for {person.name}" title="Actions" aria-haspopup="menu" onclick={(e) => openPersonMenu(e, person, roomId)}>
+<button class="icon-btn sm dots" class:reveal type="button" aria-label={t("misc.actionsFor", { name: person.name })} title={t("misc.actions")} aria-haspopup="menu" onclick={(e) => openPersonMenu(e, person, roomId)}>
   <Icon name="more" size={15} />
 </button>
 

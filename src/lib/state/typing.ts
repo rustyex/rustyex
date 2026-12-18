@@ -1,4 +1,5 @@
 // Who types in which space. Pure helpers. The state file adds the timer.
+import { t as tr } from "../i18n.svelte";
 
 /** A typing frame counts for this long. */
 export const TYPING_MS = 10_000;
@@ -44,7 +45,7 @@ export function typerNames(map: TypingMap, roomId: string, now: number): string[
 export function typingText(names: string[]): string {
   const first = (n: string) => n.split(" ")[0] || n;
   if (names.length === 0) return "";
-  if (names.length === 1) return first(names[0]) + " is typing";
-  if (names.length === 2) return first(names[0]) + " and " + first(names[1]) + " are typing";
-  return "Several people are typing";
+  if (names.length === 1) return tr("logic.typing.single", { name: first(names[0]) });
+  if (names.length === 2) return tr("logic.typing.two", { first: first(names[0]), second: first(names[1]) });
+  return tr("logic.typing.many");
 }

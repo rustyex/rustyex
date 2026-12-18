@@ -1,5 +1,6 @@
 import { api } from "../api";
 import { errText } from "../util";
+import { t } from "../i18n.svelte";
 import { app, notify } from "./core.svelte";
 import type { ViewerItem } from "./core.svelte";
 
@@ -8,9 +9,9 @@ import type { ViewerItem } from "./core.svelte";
 export async function downloadFile(url: string, name: string) {
   try {
     const path = await api.downloadFile(url);
-    notify("Saved " + name + " to Downloads.", { label: "Open", run: () => void api.openExternal(path).catch((e) => notify(errText(e))) });
+    notify(t("notice.files.saved", { name }), { label: t("notice.open"), run: () => void api.openExternal(path).catch((e) => notify(errText(e))) });
   } catch (e) {
-    notify("Download failed. " + errText(e));
+    notify(t("notice.files.fail", { error: errText(e) }));
   }
 }
 

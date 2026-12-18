@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
+  import { t as tr, tn } from "../i18n.svelte";
   import type { AddonProps } from "./index";
   import { app } from "../state/core.svelte";
   import { ensureRoom, reactionsAvailable, reactionsOf, toggleReaction } from "../state/reactions.svelte";
@@ -31,7 +32,7 @@
     const w = (app.messages[message.roomId] ?? []).find((x) => x.authorId === id);
     return w ? { name: w.authorName, avatar: w.authorAvatar } : null;
   }
-  const nameOf = (id: string) => (id === app.me?.id ? "You" : lookup(id)?.name ?? "");
+  const nameOf = (id: string) => (id === app.me?.id ? tr("media.react.you") : lookup(id)?.name ?? "");
   const list = $derived(open ? reactorRows(open, app.me?.id, lookup) : null);
 
   /** Loads the member list once when a pill names a person that no message names. */
@@ -102,14 +103,14 @@
 <svelte:window onresize={close} />
 
 {#if on && pills.length > 0}
-  <div class="reactions" role="group" aria-label="Reactions">
+  <div class="reactions" role="group" aria-label={tr("media.reactions")}>
     {#each pills as p (p.emoji)}
       <button type="button" class="pill" class:mine={p.mine} aria-haspopup="dialog" aria-expanded={openEmoji === p.emoji} title={tip(p.emoji, p.count, p.personIds)} onpointerenter={() => want(p.personIds)} onfocus={() => want(p.personIds)} onclick={(e) => toggle(e, p.emoji, p.personIds)}>
         <span class="e">{p.emoji}</span><span class="n">{p.count}</span>
       </button>
     {/each}
     <span class="add-wrap">
-      <button type="button" class="pill add" aria-label="Add reaction" title="Add reaction" aria-expanded={picking} onclick={() => { close(); picking = !picking; }}><Icon name="smile" size={14} /></button>
+      <button type="button" class="pill add" aria-label={tr("media.react.add")} title={tr("media.react.add")} aria-expanded={picking} onclick={() => { close(); picking = !picking; }}><Icon name="smile" size={14} /></button>
       {#if picking}
         <QuickReactions onpick={pick} onclose={() => (picking = false)} />
       {/if}
@@ -119,9 +120,9 @@
 
 {#if open && list}
   <div class="layer" use:portal>
-  <button type="button" class="scrim" aria-label="Close" tabindex="-1" onpointerdown={close}></button>
-  <div class="glass pop" style:left="{pos.left}px" style:top={pos.top === null ? null : pos.top + "px"} style:bottom={pos.bottom === null ? null : pos.bottom + "px"} role="dialog" aria-label={"Reactions with " + open.emoji} tabindex="-1" bind:this={popEl} onkeydown={keydown}>
-    <div class="head"><span class="big">{open.emoji}</span><span>{open.count} {open.count === 1 ? "reaction" : "reactions"}</span></div>
+  <button type="button" class="scrim" aria-label={tr("common.close")} tabindex="-1" onpointerdown={close}></button>
+  <div class="glass pop" style:left="{pos.left}px" style:top={pos.top === null ? null : pos.top + "px"} style:bottom={pos.bottom === null ? null : pos.bottom + "px"} role="dialog" aria-label={tr("media.react.with", { emoji: open.emoji })} tabindex="-1" bind:this={popEl} onkeydown={keydown}>
+    <div class="head"><span class="big">{open.emoji}</span><span>{tn("media.react.count", open.count)}</span></div>
     <ul class="people">
       {#each list.rows as r (r.id)}
         <li class="row" tabindex="-1" data-nav title={r.at ? formatWhen(new Date(r.at).toISOString()) : undefined}>
@@ -133,7 +134,7 @@
       {#if list.more > 0}
         <li class="row more" tabindex="-1" data-nav>
           <span class="ghost"><Icon name="users" size={14} /></span>
-          <span class="name">{list.rows.length > 0 ? list.more + " more" : list.more === 1 ? "1 person" : list.more + " people"}</span>
+          <span class="name">{list.rows.length > 0 ? tr("media.react.more", { n: list.more }) : tn("media.react.people", list.more)}</span>
         </li>
       {/if}
     </ul>

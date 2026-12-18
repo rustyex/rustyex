@@ -1,5 +1,6 @@
 import { api, isTauri } from "../api";
 import { getSdk } from "../bridge/sdk";
+import { t } from "../i18n.svelte";
 import { availabilityOf, createLivePresence, createMockPresenceSdk, LONG_TTL_S, setMyStatus, type Availability, type LivePresence } from "../bridge/presence";
 import { errText } from "../util";
 import { app, notify } from "./core.svelte";
@@ -70,11 +71,11 @@ export async function setAvailability(mode: Availability, duration: Duration = "
   try {
     if (app.settings.bridge !== false) {
       const sdk = isTauri ? await getSdk(await api.accessToken()) : demoSdk();
-      if (!(await setMyStatus(sdk, mode, ttl))) throw new Error("Webex did not accept the status.");
+      if (!(await setMyStatus(sdk, mode, ttl))) throw new Error(t("notice.presence.refused"));
     }
   } catch (e) {
     applyOwn(before.mode, before.until);
-    notify("Could not change your status. " + errText(e));
+    notify(t("notice.presence.fail", { error: errText(e) }));
   } finally {
     pending = false;
   }

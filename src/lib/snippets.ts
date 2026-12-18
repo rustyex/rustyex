@@ -1,5 +1,6 @@
 // Composer snippets. A semicolon in the composer starts a snippet search.
 // Placeholders are {date}, {time}, {clipboard} and {name}. Snippets stay on this computer. Pure logic.
+import { t as tr } from "./i18n.svelte";
 
 export interface Snippet {
   id: string;
@@ -21,11 +22,11 @@ export function cleanTrigger(s: string): string {
 /** Returns an error text, or null when the snippet is fine. */
 export function checkSnippet(list: Snippet[], draft: { id: string; trigger: string; text: string }): string | null {
   const t = cleanTrigger(draft.trigger);
-  if (!t) return "Enter a short name with letters or digits.";
-  if (!draft.text.trim()) return "Enter the text of the snippet.";
-  if (draft.text.length > MAX_TEXT) return "The text is too long. The limit is " + MAX_TEXT + " characters.";
-  if (list.some((s) => s.trigger === t && s.id !== draft.id)) return "Another snippet has this name.";
-  if (!list.some((s) => s.id === draft.id) && list.length >= MAX_SNIPPETS) return "You can keep " + MAX_SNIPPETS + " snippets.";
+  if (!t) return tr("logic.snip.err.trigger");
+  if (!draft.text.trim()) return tr("logic.snip.err.text");
+  if (draft.text.length > MAX_TEXT) return tr("logic.snip.err.long", { max: MAX_TEXT });
+  if (list.some((s) => s.trigger === t && s.id !== draft.id)) return tr("logic.snip.err.duplicate");
+  if (!list.some((s) => s.id === draft.id) && list.length >= MAX_SNIPPETS) return tr("logic.snip.err.full", { max: MAX_SNIPPETS });
   return null;
 }
 
@@ -63,7 +64,7 @@ export function snippetValues(now: Date, clipboard: string, name: string | null,
   const date = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
   const h = now.getHours();
   const time = hour12 ? (h % 12 || 12) + ":" + pad(now.getMinutes()) + " " + (h < 12 ? "AM" : "PM") : pad(h) + ":" + pad(now.getMinutes());
-  return { date, time, clipboard, name: name?.trim() || "there" };
+  return { date, time, clipboard, name: name?.trim() || tr("logic.snip.there") };
 }
 
 export const usesClipboard = (text: string): boolean => text.includes("{clipboard}");

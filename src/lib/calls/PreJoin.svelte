@@ -11,6 +11,7 @@
   import Icon from "../Icon.svelte";
   import BackgroundPicker from "./background/BackgroundPicker.svelte";
   import { sdkAvailable } from "./availability";
+  import { t as tr, type MessageKey } from "../i18n.svelte";
 
   const SETTINGS_URL = "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera";
 
@@ -47,17 +48,18 @@
     return e && typeof e === "object" && "name" in e ? String((e as { name: unknown }).name) : "";
   }
 
-  function showError(e: unknown, what: string) {
+  function showError(e: unknown, what: "mic" | "cam" | "both") {
     const name = errorName(e);
+    const msg = (kind: "denied" | "missing" | "busy" | "failed") => tr(`calls.pre.${kind}.${what}` as MessageKey);
     if (/NotAllowed|PermissionDenied|Security/i.test(name)) {
       denied = true;
-      problem = "rustyex has no access to the " + what + ".";
+      problem = msg("denied");
     } else if (/NotFound|Overconstrained/i.test(name)) {
-      problem = "The selected " + what + " was not found.";
+      problem = msg("missing");
     } else if (/NotReadable|TrackStart|Abort/i.test(name)) {
-      problem = "The " + what + " is in use by another app.";
+      problem = msg("busy");
     } else {
-      problem = "The " + what + " did not start.";
+      problem = msg("failed");
     }
   }
 
@@ -67,7 +69,7 @@
       lists = splitDevices(m.fakeDevices());
       return;
     }
-    if (!navigator.mediaDevices?.enumerateDevices) { problem = "This window cannot list devices."; return; }
+    if (!navigator.mediaDevices?.enumerateDevices) { problem = tr("calls.pre.noList"); return; }
     let all = await navigator.mediaDevices.enumerateDevices();
     if (needsPermission(all.filter((d) => d.kind !== "audiooutput"))) {
       // Labels are empty until the first permission grant.
@@ -75,7 +77,7 @@
         const s = await navigator.mediaDevices.getUserMedia({ audio: true, video: wantsVideo });
         stopTracks(s);
       } catch (e) {
-        showError(e, "microphone or camera");
+        showError(e, "both");
       }
       all = await navigator.mediaDevices.enumerateDevices();
     }
@@ -89,8 +91,8 @@
     micId = mic.id ?? "";
     camId = cam.id ?? "";
     spkId = spk.id ?? "";
-    const gone = [mic.missing && "microphone", cam.missing && "camera", spk.missing && "speaker"].filter(Boolean);
-    if (gone.length) notify("Your saved " + gone.join(" and ") + " is not connected. rustyex uses the default.");
+    const gone = [mic.missing && tr("calls.pre.micName"), cam.missing && tr("calls.pre.camName"), spk.missing && tr("calls.pre.spkName")].filter(Boolean);
+    if (gone.length) notify(tr("calls.pre.savedGone", { devices: gone.join(tr("calls.pre.and")) }));
   }
 
   function stopMic() {
@@ -141,7 +143,7 @@
       silentTimer = setTimeout(() => { silent = peak < 0.003; }, 4000);
       problem = "";
     } catch (e) {
-      showError(e, "microphone");
+      showError(e, "mic");
     }
   }
 
@@ -186,7 +188,7 @@
       if (run !== camRun) { stopTracks(s); return; }
       showCam(s);
     } catch (e) {
-      showError(e, "camera");
+      showError(e, "cam");
     }
   }
 
@@ -218,7 +220,7 @@
       await new Promise((r) => setTimeout(r, 1000));
       el.srcObject = null;
     } catch {
-      notify("The test tone did not play.");
+      notify(tr("calls.pre.tonePlayFail"));
     } finally {
       void ctx.close().catch(() => {});
       toneOn = false;
@@ -247,7 +249,7 @@
       const { openUrl } = await import("@tauri-apps/plugin-opener");
       await openUrl(SETTINGS_URL);
     } catch {
-      notify(isMac ? "Open System Settings, then Privacy & Security, then Camera and Microphone." : "Allow the camera and microphone in " + privacySettings() + ".");
+      notify(isMac ? tr("calls.pre.privacyMac") : tr("calls.pre.privacyOther", { where: privacySettings() }));
     }
   }
 
@@ -278,11 +280,11 @@
 
 <svelte:window onkeydown={(e) => { if (e.key === "Escape") cancel(); }} />
 
-<section class="pre" aria-label="Join {call.title}">
+<section class="pre" aria-label={tr("calls.pre.join", { title: call.title })}>
   <div class="card">
     <header>
       <h1>{call.title}</h1>
-      <p class="muted">Check your camera and microphone before you join.</p>
+      <p class="muted">{tr("calls.pre.intro")}</p>
     </header>
 
     <div class="cols">
@@ -293,14 +295,14 @@
           {:else}
             <div class="nocam">
               <Icon name="video-off" size={28} />
-              <span>{wantsVideo ? "No camera preview" : "Camera is off"}</span>
-              {#if !wantsVideo}<button class="btn small" onclick={startCam}>Show preview</button>{/if}
+              <span>{wantsVideo ? tr("calls.pre.noPreview") : tr("calls.pre.camOff")}</span>
+              {#if !wantsVideo}<button class="btn small" onclick={startCam}>{tr("calls.pre.showPreview")}</button>{/if}
             </div>
           {/if}
         </div>
         {#if effectsAvailable}
           <div class="bg">
-            <span class="lbl">Background</span>
+            <span class="lbl">{tr("calls.background")}</span>
             <BackgroundPicker small />
           </div>
         {/if}
@@ -308,57 +310,57 @@
 
       <div class="form">
         <label>
-          <span class="lbl">Microphone</span>
+          <span class="lbl">{tr("set.mic")}</span>
           <select bind:value={micId} onchange={startMic} disabled={!ready}>
-            <option value="">System default</option>
+            <option value="">{tr("calls.systemDefault")}</option>
             {#each lists.mics as d (d.deviceId)}<option value={d.deviceId}>{d.label}</option>{/each}
           </select>
         </label>
         <div class="meterbox">
-          <div class="meter" role="meter" aria-label="Microphone level" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(level * 100)}>
+          <div class="meter" role="meter" aria-label={tr("calls.pre.micLevel")} aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(level * 100)}>
             <span class="fill" style:width="{Math.round(level * 100)}%"></span>
           </div>
-          <button class="link" type="button" onclick={() => openSettings(app, "av")}>Change in Settings</button>
-          <span class="hint muted">{silent ? "No sound heard. A closed laptop lid turns off the built-in microphone. " + (isMac ? "Choose another input in System Settings, Sound, Input. rustyex uses the macOS default input." : "Choose another input in the sound settings of the system. rustyex uses the default input.") : "Speak. The bar moves when the microphone hears you."}</span>
+          <button class="link" type="button" onclick={() => openSettings(app, "av")}>{tr("calls.pre.changeInSettings")}</button>
+          <span class="hint muted">{silent ? (isMac ? tr("calls.pre.silentMac") : tr("calls.pre.silentOther")) : tr("calls.pre.speakHint")}</span>
         </div>
 
         <label>
-          <span class="lbl">Camera</span>
+          <span class="lbl">{tr("calls.camera")}</span>
           <select bind:value={camId} onchange={startCam} disabled={!ready}>
-            <option value="">System default</option>
+            <option value="">{tr("calls.systemDefault")}</option>
             {#each lists.cameras as d (d.deviceId)}<option value={d.deviceId}>{d.label}</option>{/each}
           </select>
         </label>
 
         <label>
-          <span class="lbl">Speaker</span>
+          <span class="lbl">{tr("set.speaker")}</span>
           <select bind:value={spkId} disabled={!ready || !sinkSupported && isTauri}>
-            <option value="">System default</option>
+            <option value="">{tr("calls.systemDefault")}</option>
             {#each lists.speakers as d (d.deviceId)}<option value={d.deviceId}>{d.label}</option>{/each}
           </select>
         </label>
         <div class="tone">
-          <button class="btn small" onclick={playTone} disabled={toneOn}>{toneOn ? "Playing..." : "Play test tone"}</button>
-          {#if !sinkSupported && isTauri}<span class="hint muted">This window plays sound on the system output.</span>{/if}
+          <button class="btn small" onclick={playTone} disabled={toneOn}>{toneOn ? tr("calls.pre.playing") : tr("calls.pre.playTone")}</button>
+          {#if !sinkSupported && isTauri}<span class="hint muted">{tr("calls.pre.systemOutput")}</span>{/if}
         </div>
 
         {#if problem}
           <div class="problem" role="alert">
             <span>{problem}</span>
-            {#if denied && isMac}<button class="btn small" onclick={openPrivacy}>Open System Settings</button>{/if}
+            {#if denied && isMac}<button class="btn small" onclick={openPrivacy}>{tr("calls.pre.openSystemSettings")}</button>{/if}
           </div>
         {/if}
       </div>
     </div>
 
     <footer>
-      <button class="btn primary" onclick={() => join(true)}><Icon name="video" size={15} /> Join with video</button>
-      <button class="btn" onclick={() => join(false)}><Icon name="phone" size={15} /> Join with audio only</button>
+      <button class="btn primary" onclick={() => join(true)}><Icon name="video" size={15} /> {tr("calls.pre.joinVideo")}</button>
+      <button class="btn" onclick={() => join(false)}><Icon name="phone" size={15} /> {tr("calls.pre.joinAudio")}</button>
       {#if call.fallbackUrl}
-        <button class="btn ghost" onclick={() => openInBrowser(call.fallbackUrl)}><Icon name="external" size={14} /> Open in browser</button>
+        <button class="btn ghost" onclick={() => openInBrowser(call.fallbackUrl)}><Icon name="external" size={14} /> {tr("calls.openInBrowser")}</button>
       {/if}
       <span class="sp"></span>
-      <button class="btn ghost" onclick={cancel}>Cancel</button>
+      <button class="btn ghost" onclick={cancel}>{tr("common.cancel")}</button>
     </footer>
   </div>
 </section>

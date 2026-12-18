@@ -7,6 +7,7 @@
   import { api } from "../api";
   import { notify } from "../state.svelte";
   import { errText } from "../util";
+  import { t as tr } from "../i18n.svelte";
   import type { MessageView } from "../types";
 
   // Cards by message id. All rows of the list share them.
@@ -69,7 +70,7 @@
   const HTTPS = /^https:\/\//i;
   function openLink(url: string | undefined) {
     if (url && HTTPS.test(url)) api.openExternal(url).catch((e) => notify(errText(e)));
-    else notify("Only https links open from a card.");
+    else notify(tr("media.card.httpsOnly"));
   }
 
   AdaptiveCard.onAnchorClicked = (_el, anchor) => {
@@ -150,7 +151,7 @@
 
   function fallbackOf(json: Record<string, unknown>): string {
     const f = typeof json.fallbackText === "string" ? json.fallbackText.trim() : "";
-    return f || "This card cannot be shown here.";
+    return f || tr("media.card.fallback");
   }
 
   function setButton(action: Action, state: "busy" | "sent" | "idle", label: string) {
@@ -166,11 +167,11 @@
       s.setAttribute("aria-hidden", "true");
       btn.append(s);
     }
-    btn.append(document.createTextNode(state === "sent" ? "Sent" : state === "busy" ? "Sending" : label));
+    btn.append(document.createTextNode(state === "sent" ? tr("media.card.sent") : state === "busy" ? tr("media.card.sending") : label));
   }
 
   async function submit(action: SubmitActionBase) {
-    const title = action.title ?? "Send";
+    const title = action.title ?? tr("composer.send");
     const raw = (action.data ?? {}) as Record<string, unknown>;
     const inputs = action instanceof ExecuteAction ? { verb: action.verb, ...raw } : { ...raw };
     error = "";
@@ -180,7 +181,7 @@
       setButton(action, "sent", title);
     } catch (e) {
       setButton(action, "idle", title);
-      error = "Could not send. " + errText(e);
+      error = tr("media.card.failed", { error: errText(e) });
     }
   }
 
@@ -215,7 +216,7 @@
 </script>
 
 {#if card}
-  <div class="card" role="group" aria-label="Card from a bot">
+  <div class="card" role="group" aria-label={tr("media.card.label")}>
     <div class="host" bind:this={host}></div>
     {#if error}<p class="err" role="alert">{error}</p>{/if}
   </div>

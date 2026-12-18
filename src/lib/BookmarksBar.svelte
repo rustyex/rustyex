@@ -4,6 +4,7 @@
   import { openInBrowser } from "./calls/entry";
   import Icon from "./Icon.svelte";
   import Modal from "./Modal.svelte";
+  import { t } from "./i18n.svelte";
 
   let { roomId }: { roomId: string } = $props();
   const list = $derived(bookmarksOf(roomId));
@@ -35,39 +36,39 @@
   }
 </script>
 
-<div class="bar" role="toolbar" aria-label="Bookmarks">
+<div class="bar" role="toolbar" aria-label={t("space.bm.label")}>
   {#each list as b, i (b.id)}
     <span class="item" class:editing>
       {#if editing}
-        <button class="icon-btn sm" disabled={i === 0} onclick={() => moveBookmarkBy(roomId, b.id, -1)} aria-label="Move {b.title} left" title="Move left">&lsaquo;</button>
+        <button class="icon-btn sm" disabled={i === 0} onclick={() => moveBookmarkBy(roomId, b.id, -1)} aria-label={t("space.bm.moveLeft", { title: b.title })} title={t("space.bm.moveLeftTitle")}>&lsaquo;</button>
       {/if}
-      <button class="link" onclick={() => (editing ? openForm(b.id) : void openInBrowser(b.url))} title={editing ? "Edit " + b.url : b.url}>
+      <button class="link" onclick={() => (editing ? openForm(b.id) : void openInBrowser(b.url))} title={editing ? t("space.bm.edit", { url: b.url }) : b.url}>
         <Icon name={editing ? "edit" : "link"} size={12} /><span class="t">{b.title}</span>
       </button>
       {#if editing}
-        <button class="icon-btn sm" disabled={i === list.length - 1} onclick={() => moveBookmarkBy(roomId, b.id, 1)} aria-label="Move {b.title} right" title="Move right">&rsaquo;</button>
-        <button class="icon-btn sm" onclick={() => deleteBookmark(roomId, b.id)} aria-label="Remove {b.title}" title="Remove"><Icon name="close" size={12} /></button>
+        <button class="icon-btn sm" disabled={i === list.length - 1} onclick={() => moveBookmarkBy(roomId, b.id, 1)} aria-label={t("space.bm.moveRight", { title: b.title })} title={t("space.bm.moveRightTitle")}>&rsaquo;</button>
+        <button class="icon-btn sm" onclick={() => deleteBookmark(roomId, b.id)} aria-label={t("space.bm.remove", { title: b.title })} title={t("common.remove")}><Icon name="close" size={12} /></button>
       {/if}
     </span>
   {/each}
-  <button class="add" onclick={() => openForm(null)} disabled={list.length >= MAX_BOOKMARKS} aria-label="Add bookmark" title="Add bookmark"><Icon name="plus" size={12} /><span>Add link</span></button>
+  <button class="add" onclick={() => openForm(null)} disabled={list.length >= MAX_BOOKMARKS} aria-label={t("space.bm.add")} title={t("space.bm.add")}><Icon name="plus" size={12} /><span>{t("space.bm.addLink")}</span></button>
   {#if list.length > 0}
-    <button class="add" onclick={() => (editing = !editing)} aria-pressed={editing} title="Edit, reorder or remove bookmarks">{editing ? "Done" : "Edit"}</button>
+    <button class="add" onclick={() => (editing = !editing)} aria-pressed={editing} title={t("space.bm.editHint")}>{editing ? t("common.done") : t("menu.edit")}</button>
   {/if}
 </div>
 
 {#if form}
-  <Modal title={form.id ? "Edit bookmark" : "Add bookmark"} width={420} onclose={closeForm}>
+  <Modal title={form.id ? t("space.bm.editTitle") : t("space.bm.add")} width={420} onclose={closeForm}>
     <form id="bm-form-{roomId}" onsubmit={submit}>
-      <label for="bm-url">Web address</label>
+      <label for="bm-url">{t("space.bm.url")}</label>
       <input id="bm-url" bind:value={url} placeholder="https://example.com" autocomplete="off" data-autofocus />
-      <label for="bm-title">Name</label>
-      <input id="bm-title" bind:value={title} maxlength="60" placeholder="Optional" autocomplete="off" />
+      <label for="bm-title">{t("space.bm.name")}</label>
+      <input id="bm-title" bind:value={title} maxlength="60" placeholder={t("space.bm.optional")} autocomplete="off" />
       {#if error}<p class="err" role="alert">{error}</p>{/if}
     </form>
     {#snippet footer()}
-      <button class="btn" onclick={closeForm}>Cancel</button>
-      <button class="btn primary" type="submit" form="bm-form-{roomId}" disabled={!url.trim()}>Save</button>
+      <button class="btn" onclick={closeForm}>{t("common.cancel")}</button>
+      <button class="btn primary" type="submit" form="bm-form-{roomId}" disabled={!url.trim()}>{t("common.save")}</button>
     {/snippet}
   </Modal>
 {/if}

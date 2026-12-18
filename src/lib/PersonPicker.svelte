@@ -4,9 +4,10 @@
   import { notify } from "./state.svelte";
   import { errText } from "./util";
   import Avatar from "./Avatar.svelte";
+  import { t } from "./i18n.svelte";
 
   interface Props { onpick: (p: PersonView) => void; placeholder?: string; exclude?: string[]; label?: string }
-  let { onpick, placeholder = "Search by name or email", exclude = [], label = "Search people" }: Props = $props();
+  let { onpick, placeholder, exclude = [], label }: Props = $props();
 
   let query = $state("");
   let results = $state<PersonView[]>([]);
@@ -31,7 +32,7 @@
         const res = await api.searchPeople(q);
         if (mine === seq) results = res;
       } catch (e) {
-        if (mine === seq) { results = []; notify("Search failed. " + errText(e)); }
+        if (mine === seq) { results = []; notify(t("space.picker.failed", { error: errText(e) })); }
       } finally {
         if (mine === seq) busy = false;
       }
@@ -53,22 +54,22 @@
 
 <div class="pp">
   <input
-    type="text" bind:value={query} {oninput} onkeydown={keydown} {placeholder} aria-label={label}
+    type="text" bind:value={query} {oninput} onkeydown={keydown} placeholder={placeholder ?? t("space.people.search")} aria-label={label ?? t("space.picker.label")}
     role="combobox" aria-expanded={showList && shown.length > 0} aria-controls={id} aria-autocomplete="list" aria-activedescendant={shown.length ? id + "-" + active : undefined}
     autocomplete="off" spellcheck="false"
   />
   {#if query.trim().length >= 2}
-    <ul {id} role="listbox" aria-label="Results">
+    <ul {id} role="listbox" aria-label={t("space.picker.results")}>
       {#each shown as p, i (p.id)}
         <li id="{id}-{i}" role="option" aria-selected={i === active}>
           <button type="button" class:active={i === active} onclick={() => pick(p)} onpointermove={() => (active = i)} tabindex="-1">
             <Avatar name={p.displayName} id={p.id} src={p.avatar} size={28} />
-            <span class="who"><span class="n">{p.displayName}</span><span class="e muted">{p.email ?? "No email"}</span></span>
+            <span class="who"><span class="n">{p.displayName}</span><span class="e muted">{p.email ?? t("space.person.noEmail")}</span></span>
           </button>
         </li>
       {/each}
-      {#if busy}<li class="note muted">Searching...</li>
-      {:else if shown.length === 0}<li class="note muted">No people found.</li>{/if}
+      {#if busy}<li class="note muted">{t("space.picker.searching")}</li>
+      {:else if shown.length === 0}<li class="note muted">{t("space.picker.none")}</li>{/if}
     </ul>
   {/if}
 </div>

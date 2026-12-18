@@ -2,6 +2,7 @@
   import { stream } from "./media";
   import Avatar from "../Avatar.svelte";
   import Icon from "../Icon.svelte";
+  import { t } from "../i18n.svelte";
 
   interface Props {
     stream: MediaStream | null;
@@ -26,7 +27,7 @@
   {/if}
   {#if label ?? name}
     <figcaption>
-      {#if muted}<span class="mute" title="Muted"><Icon name="mic-off" size={11} /></span>{/if}
+      {#if muted}<span class="mute" title={t("calls.muted")}><Icon name="mic-off" size={11} /></span>{/if}
       <span class="nm">{label ?? name}</span>
     </figcaption>
   {/if}

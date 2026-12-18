@@ -7,10 +7,11 @@
   import { cancelSummary, closeSummary, llm } from "../state/llm.svelte";
   import { stageLabel } from "./summaryLogic";
   import { formatBytes } from "../util";
+  import { t } from "../i18n.svelte";
 
   const job = $derived(llm.job);
   const running = $derived(job?.status === "starting" || job?.status === "running");
-  const title = $derived(job ? (job.kind === "unread" ? "Unread in " : "Summary of ") + job.title : "");
+  const title = $derived(job ? t(job.kind === "unread" ? "dialog.summary.unread" : "dialog.summary.of", { title: job.title }) : "");
 
   function openModelSettings() {
     closeSummary();
@@ -21,9 +22,9 @@
     if (!job) return;
     try {
       await navigator.clipboard.writeText(job.text);
-      notify("Copied the summary.");
+      notify(t("dialog.summary.copied"));
     } catch {
-      notify("Could not copy the summary.");
+      notify(t("dialog.summary.copyFailed"));
     }
   }
 </script>
@@ -31,33 +32,33 @@
 {#if job}
   <Modal {title} width={560} onclose={closeSummary}>
     {#if llm.needsModel}
-      <p class="body">Summaries need a language model. The model is {llm.model ? formatBytes(llm.model.sizeBytes) : "large"} and runs on this computer. Text never leaves the {DEVICE}.</p>
-      <p class="body muted">Settings, Advanced shows the size and the license. The download starts only when you click there.</p>
+      <p class="body">{t("dialog.summary.needsModel", { size: llm.model ? formatBytes(llm.model.sizeBytes) : t("dialog.summary.large"), device: DEVICE })}</p>
+      <p class="body muted">{t("dialog.summary.needsModelHint")}</p>
     {:else}
       {#if running}
-        <p class="stage muted" role="status" aria-live="polite">{stageLabel(job) || "Writing..."}</p>
+        <p class="stage muted" role="status" aria-live="polite">{stageLabel(job) || t("dialog.summary.writing")}</p>
       {/if}
       {#if job.text}
         <div class="out" aria-live="polite">{job.text}</div>
       {/if}
-      {#if job.status === "error"}<p class="err" role="alert">The summary failed. {job.error}</p>{/if}
-      {#if job.status === "cancelled"}<p class="muted">You stopped the summary.{job.text ? " The text above is not complete." : ""}</p>{/if}
+      {#if job.status === "error"}<p class="err" role="alert">{t("dialog.summary.failed", { error: job.error ?? "" })}</p>{/if}
+      {#if job.status === "cancelled"}<p class="muted">{job.text ? t("dialog.summary.stoppedPartial") : t("dialog.summary.stopped")}</p>{/if}
       {#if job.status === "done" && job.saved}
-        <p class="muted small">Saved as {job.saved} next to the transcript.</p>
+        <p class="muted small">{t("dialog.summary.saved", { file: job.saved })}</p>
       {/if}
       {#if job.status === "done" || job.status === "cancelled" || job.status === "error"}
-        <p class="muted small">The model runs on this computer and can make mistakes.</p>
+        <p class="muted small">{t("dialog.summary.disclaimer")}</p>
       {/if}
     {/if}
     {#snippet footer()}
       {#if llm.needsModel}
-        <button class="btn" onclick={closeSummary}>Not now</button>
-        <button class="btn primary" onclick={openModelSettings}>Open Settings</button>
+        <button class="btn" onclick={closeSummary}>{t("dialog.summary.notNow")}</button>
+        <button class="btn primary" onclick={openModelSettings}>{t("dialog.summary.openSettings")}</button>
       {:else if running}
-        <button class="btn" onclick={cancelSummary}>Cancel</button>
+        <button class="btn" onclick={cancelSummary}>{t("common.cancel")}</button>
       {:else}
-        {#if job.text}<button class="btn" onclick={copy}>Copy</button>{/if}
-        <button class="btn primary" onclick={closeSummary}>Close</button>
+        {#if job.text}<button class="btn" onclick={copy}>{t("dialog.summary.copy")}</button>{/if}
+        <button class="btn primary" onclick={closeSummary}>{t("common.close")}</button>
       {/if}
     {/snippet}
   </Modal>

@@ -1,5 +1,6 @@
 // Local rules for spaces. A rule has a condition on the name or the type of a space and one action.
 // Rules run on this computer only. Webex does not know them. Pure logic.
+import { t } from "./i18n.svelte";
 
 export type NameOp = "contains" | "startsWith" | "endsWith" | "equals";
 export type SpaceType = "any" | "direct" | "group";
@@ -31,10 +32,10 @@ export const ACTION_LABELS: Record<ActionKind, string> = {
 
 /** Returns an error text for a rule that cannot work, or null. */
 export function checkRule(r: Rule): string | null {
-  if (r.nameText.trim() === "" && r.spaceType === "any") return "Add a name or choose a space type, so the rule does not match every space.";
-  if (r.action === "folder" && r.value.trim() === "") return "Enter a folder name.";
-  if (r.action === "folder" && r.value.trim().length > 40) return "A folder name has at most 40 characters.";
-  if (r.action === "notify" && !["all", "mentions", "off"].includes(r.value)) return "Choose a notification level.";
+  if (r.nameText.trim() === "" && r.spaceType === "any") return t("logic.rule.err.nameOrType");
+  if (r.action === "folder" && r.value.trim() === "") return t("logic.rule.err.folderName");
+  if (r.action === "folder" && r.value.trim().length > 40) return t("logic.rule.err.folderLong", { max: 40 });
+  if (r.action === "notify" && !["all", "mentions", "off"].includes(r.value)) return t("logic.rule.err.notifyLevel");
   return null;
 }
 
@@ -56,16 +57,13 @@ export const isWeekend = (d: Date) => d.getDay() === 0 || d.getDay() === 6;
 
 /** A short sentence that describes the rule. */
 export function describeRule(r: Rule): string {
-  const ops: Record<NameOp, string> = { contains: "contains", startsWith: "starts with", endsWith: "ends with", equals: "is" };
-  const parts: string[] = [];
-  if (r.spaceType === "direct") parts.push("a direct space");
-  else if (r.spaceType === "group") parts.push("a group space");
-  else parts.push("a space");
-  if (r.nameText.trim()) parts.push("whose name " + ops[r.nameOp] + " \"" + r.nameText.trim() + "\"");
-  const act = r.action === "folder" ? "move to folder " + r.value.trim()
-    : r.action === "notify" ? "notify for " + (r.value === "mentions" ? "mentions only" : r.value === "off" ? "nothing" : "all messages")
-    : ACTION_LABELS[r.action].toLowerCase();
-  return "For " + parts.join(" ") + ": " + act + ".";
+  const type = r.spaceType === "direct" ? t("logic.rule.type.direct") : r.spaceType === "group" ? t("logic.rule.type.group") : t("logic.rule.type.any");
+  const target = r.nameText.trim() ? t("logic.rule.target", { type, name: t(`logic.rule.name.${r.nameOp}`, { text: r.nameText.trim() }) }) : type;
+  const action = r.action === "folder" ? t("logic.rule.act.folder", { folder: r.value.trim() })
+    : r.action === "notify" ? t(r.value === "mentions" ? "logic.rule.act.notifyMentions" : r.value === "off" ? "logic.rule.act.notifyOff" : "logic.rule.act.notifyAll")
+    : r.action === "mute" ? t("logic.rule.act.mute")
+    : t("logic.rule.act.muteWeekends");
+  return t("logic.rule.sentence", { target, action });
 }
 
 export interface Plan { patches: Patch[]; weekendMuted: string[] }

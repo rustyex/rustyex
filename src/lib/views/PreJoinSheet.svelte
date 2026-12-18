@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { t as tr } from "../i18n.svelte";
   // Stub. The pre-join task fills this in.
 </script>
 
-<section class="stub" aria-label="Join a call">
-  <h1>Join a call</h1>
-  <p class="muted">Not available yet.</p>
+<section class="stub" aria-label={tr("views.stub.join")}>
+  <h1>{tr("views.stub.join")}</h1>
+  <p class="muted">{tr("views.stub.notYet")}</p>
 </section>
 
 <style>

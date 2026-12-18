@@ -3,7 +3,7 @@
   import { tick, untrack } from "svelte";
   import { actions, app, selectRoom } from "./state.svelte";
   import { messagePerson, refFromPerson } from "./personActions";
-  import { createPeopleSearch, PEOPLE_EMPTY_TEXT, PEOPLE_MIN_CHARS } from "./peopleSearch.svelte";
+  import { createPeopleSearch, PEOPLE_MIN_CHARS } from "./peopleSearch.svelte";
   import type { PersonView } from "./types";
   import TeamIcon from "./TeamIcon.svelte";
   import { displayTitle } from "./state/spaceTitle";
@@ -38,7 +38,7 @@
       ...actions().map((a): Item => ({ ...a, kind: "Action" })),
       ...app.rooms.map((r): Item => ({
         id: "room-" + r.id, title: displayTitle(r), kind: "Room", avatar: avatars.byRoom[r.id] ?? null, team: r.teamId ? { id: r.teamId, name: r.teamName ?? "" } : undefined,
-        hint: r.unreadCount > 0 ? r.unreadCount + " unread" : r.teamName ?? (r.isDirect ? "Direct" : ""),
+        hint: r.unreadCount > 0 ? t("space.pal.unread", { n: r.unreadCount }) : r.teamName ?? (r.isDirect ? t("side.direct") : ""),
         run: () => void selectRoom(r.id),
       })),
     ];
@@ -95,14 +95,14 @@
         {#each items as it, i (it.id)}
           <li id="cmd-{i}" role="option" aria-selected={i === active}>
             <button class:active={i === active} tabindex="-1" onclick={() => run(it)} onpointermove={() => (active = i)}>
-              <span class="kind muted">{it.kind}</span>
+              <span class="kind muted">{it.kind === "Action" ? t("space.pal.action") : t("space.pal.room")}</span>
               {#if it.avatar}<Avatar name={it.title} id={it.id} src={it.avatar} square size={18} />{:else if it.team}<TeamIcon name={it.team.name} id={it.team.id} size={16} src={teamAvatar(it.team.id)} />{/if}
               <span class="t">{it.title}</span>
               {#if it.hint}<span class="hint muted">{it.hint}</span>{/if}
             </button>
           </li>
         {/each}
-        {#if people.length > 0}<li class="sec" role="presentation">People</li>{/if}
+        {#if people.length > 0}<li class="sec" role="presentation">{t("space.pal.people")}</li>{/if}
         {#each people as person, j (person.id)}
           {@const i = items.length + j}
           <li role="option" aria-selected={i === active}>
@@ -111,7 +111,7 @@
         {/each}
         {#if total === 0}<li class="none muted">{dir.busy ? t("palette.searching") : t("palette.none")}</li>
         {:else if dir.busy}<li class="none muted">{t("palette.people")}</li>{/if}
-        {#if !dir.busy && people.length === 0 && query.trim().length >= PEOPLE_MIN_CHARS}<li class="none muted">{PEOPLE_EMPTY_TEXT}</li>{/if}
+        {#if !dir.busy && people.length === 0 && query.trim().length >= PEOPLE_MIN_CHARS}<li class="none muted">{t("space.pal.noPerson")}</li>{/if}
       </ul>
       {#if hotkeyKeys}<p class="foot muted">{t("palette.footBefore")} <kbd>{hotkeyKeys}</kbd></p>{/if}
     </div>

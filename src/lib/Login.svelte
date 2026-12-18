@@ -3,6 +3,9 @@
   import { api } from "./api";
   import { app, init, login } from "./state.svelte";
   import { errText, openExternal } from "./util";
+  import { t as tr, type MessageKey } from "./i18n.svelte";
+  /** Splits a message with one {link} placeholder into the text before and after it. */
+  const around = (key: MessageKey) => tr(key, { link: "\x01" }).split("\x01");
   let token = $state("");
   let hasClientId = $state(false);
   let showToken = $state(false);
@@ -20,8 +23,8 @@
   const SCOPES = "spark:all spark:kms meeting:schedules_read meeting:schedules_write meeting:preferences_read meeting:recordings_read";
   /** Optional scopes. Webex rejects a login that asks for a scope the integration lacks, so each one is off by default. */
   const OPTIONAL = [
-    { scope: "meeting:transcripts_read", label: "Webex transcripts of past meetings" },
-    { scope: "meeting:summaries_read", label: "Webex AI summaries of past meetings" },
+    { scope: "meeting:transcripts_read", label: "session.login.scope.transcripts" as MessageKey },
+    { scope: "meeting:summaries_read", label: "session.login.scope.summaries" as MessageKey },
   ];
   let optional = $state<string[]>([]);
 
@@ -43,8 +46,8 @@
     try {
       const s = await api.getSettings();
       const secret = clientSecret.trim();
-      if (!clientId.trim()) { setupError = "Paste the client ID of your integration."; return; }
-      if (!secret && !s.oauthClientSecret) { setupError = "Paste the client secret. Webex needs it for the login."; return; }
+      if (!clientId.trim()) { setupError = tr("session.login.errClientId"); return; }
+      if (!secret && !s.oauthClientSecret) { setupError = tr("session.login.errSecret"); return; }
       await api.saveSettings({ ...s, oauthClientId: clientId.trim() || null, oauthClientSecret: secret || s.oauthClientSecret || null, oauthOptionalScopes: optional });
       clientSecret = "";
       secretSaved = true;
@@ -86,66 +89,64 @@
 <main class="login">
   <form onsubmit={submit}>
     <h1>rustyex</h1>
-    <p class="muted">An open source Webex chat client.</p>
+    <p class="muted">{tr("session.login.tagline")}</p>
     {#if !hasClientId}
-      <p class="help">Log in with Webex needs your own Webex integration. It gives you a client ID and a client secret. Follow the steps below, or sign in with a personal access token. <a href={GUIDE_URL} onclick={ext(GUIDE_URL)}>Guide in the README</a></p>
+      <p class="help">{tr("session.login.helpNew")} <a href={GUIDE_URL} onclick={ext(GUIDE_URL)}>{tr("session.login.guide")}</a></p>
     {:else if !secretSaved}
-      <p class="help">The client secret is missing. Add it in the setup below, because Webex refuses the login without it.</p>
+      <p class="help">{tr("session.login.secretMissing")}</p>
     {/if}
 
     {#if hasClientId}
       {#if waiting}
-        <p role="status">Waiting for the browser...</p>
-        <button class="btn" type="button" onclick={cancel}>Cancel</button>
+        <p role="status">{tr("session.login.waiting")}</p>
+        <button class="btn" type="button" onclick={cancel}>{tr("common.cancel")}</button>
       {:else}
-        <button class="btn primary" type="button" onclick={loginWebex} disabled={app.loggingIn}>Log in with Webex</button>
+        <button class="btn primary" type="button" onclick={loginWebex} disabled={app.loggingIn}>{tr("session.login.webex")}</button>
       {/if}
       {#if oauthError}<p class="error" role="alert">{oauthError}</p>{/if}
       {#if !showToken && !waiting}
-        <button class="link" type="button" onclick={() => (showToken = true)}>Use an access token</button>
+        <button class="link" type="button" onclick={() => (showToken = true)}>{tr("session.login.useToken")}</button>
       {/if}
     {/if}
 
     {#if tokenForm && !waiting}
-      <label for="token">Personal access token</label>
-      <input id="token" type="password" autocomplete="off" spellcheck="false" bind:value={token} placeholder="Paste your token" aria-describedby="token-help" />
+      <label for="token">{tr("session.login.tokenLabel")}</label>
+      <input id="token" type="password" autocomplete="off" spellcheck="false" bind:value={token} placeholder={tr("session.login.tokenPlaceholder")} aria-describedby="token-help" />
       <p id="token-help" class="help">
-        You can copy a token from
-        <a href="https://developer.webex.com/docs/getting-started" onclick={(e) => { e.preventDefault(); void openExternal("https://developer.webex.com/docs/getting-started"); }}>developer.webex.com/docs/getting-started</a>.
-        Personal tokens expire after about 12 hours.
+        {around("session.login.tokenHelp")[0]}<a href="https://developer.webex.com/docs/getting-started" onclick={(e) => { e.preventDefault(); void openExternal("https://developer.webex.com/docs/getting-started"); }}>developer.webex.com/docs/getting-started</a>{around("session.login.tokenHelp")[1]}
       </p>
       {#if app.loginError}<p class="error" role="alert">{app.loginError}</p>{/if}
-      <button class="btn primary" type="submit" disabled={!token.trim() || app.loggingIn}>{app.loggingIn ? "Signing in..." : "Sign in"}</button>
+      <button class="btn primary" type="submit" disabled={!token.trim() || app.loggingIn}>{app.loggingIn ? tr("session.login.signingIn") : tr("session.login.signIn")}</button>
     {/if}
   </form>
 
   <section class="setup">
-    <button class="link" type="button" aria-expanded={setupOpen} onclick={() => (setupOpen = !setupOpen)}>{hasClientId ? "Change the Webex integration" : "Set up login with Webex"}</button>
+    <button class="link" type="button" aria-expanded={setupOpen} onclick={() => (setupOpen = !setupOpen)}>{hasClientId ? tr("session.login.changeSetup") : tr("session.login.setup")}</button>
     {#if setupOpen}
       <form onsubmit={saveSetup}>
         <ol class="help">
-          <li>Open <a href="https://developer.webex.com/my-apps/new/integration" onclick={ext("https://developer.webex.com/my-apps/new/integration")}>developer.webex.com</a> and create a new integration. Any name and icon work.</li>
-          <li>Add these redirect URIs.
-            {#each REDIRECTS as r (r)}<code class="copy"><span>{r}</span><button class="link" type="button" onclick={() => copy(r)}>Copy</button></code>{/each}
+          <li>{around("session.login.step1")[0]}<a href="https://developer.webex.com/my-apps/new/integration" onclick={ext("https://developer.webex.com/my-apps/new/integration")}>developer.webex.com</a>{around("session.login.step1")[1]}</li>
+          <li>{tr("session.login.step2")}
+            {#each REDIRECTS as r (r)}<code class="copy"><span>{r}</span><button class="link" type="button" onclick={() => copy(r)}>{tr("session.login.copy")}</button></code>{/each}
           </li>
-          <li>Select these scopes. <code class="copy"><span>{SCOPES}</span><button class="link" type="button" onclick={() => copy(SCOPES)}>Copy</button></code></li>
-          <li>Optional. Add these scopes to the integration, then tick them below.
+          <li>{tr("session.login.step3")} <code class="copy"><span>{SCOPES}</span><button class="link" type="button" onclick={() => copy(SCOPES)}>{tr("session.login.copy")}</button></code></li>
+          <li>{tr("session.login.step4")}
             {#each OPTIONAL as o (o.scope)}
-              <label class="opt"><input type="checkbox" checked={optional.includes(o.scope)} onchange={(e) => (optional = e.currentTarget.checked ? [...optional, o.scope] : optional.filter((x) => x !== o.scope))} /><code>{o.scope}</code> {o.label}</label>
+              <label class="opt"><input type="checkbox" checked={optional.includes(o.scope)} onchange={(e) => (optional = e.currentTarget.checked ? [...optional, o.scope] : optional.filter((x) => x !== o.scope))} /><code>{o.scope}</code> {tr(o.label)}</label>
             {/each}
-            Log in again after you change them.
+            {tr("session.login.step4b")}
           </li>
-          <li>Save the integration. Webex then shows the client ID and the client secret. Copy both.</li>
-          <li>Paste both values here and select Save. Then select Log in with Webex.</li>
+          <li>{tr("session.login.step5")}</li>
+          <li>{tr("session.login.step6")}</li>
         </ol>
-        <p class="help">The <a href={GUIDE_URL} onclick={ext(GUIDE_URL)}>README</a> has the same steps.</p>
-        <label for="cid">Client ID</label>
+        <p class="help">{around("session.login.readmeSame")[0]}<a href={GUIDE_URL} onclick={ext(GUIDE_URL)}>README</a>{around("session.login.readmeSame")[1]}</p>
+        <label for="cid">{tr("session.login.clientId")}</label>
         <input id="cid" autocomplete="off" spellcheck="false" bind:value={clientId} />
-        <label for="csec">Client secret</label>
-        <input id="csec" type="password" autocomplete="off" spellcheck="false" bind:value={clientSecret} placeholder={secretSaved ? "Saved. Paste a new one to replace it." : "Paste the client secret"} aria-describedby="csec-help" />
-        <p id="csec-help" class="help">Webex needs the secret for the login. rustyex keeps it like your Webex login, in the keychain of a release build.</p>
+        <label for="csec">{tr("session.login.clientSecret")}</label>
+        <input id="csec" type="password" autocomplete="off" spellcheck="false" bind:value={clientSecret} placeholder={secretSaved ? tr("session.login.secretSavedPh") : tr("session.login.secretPh")} aria-describedby="csec-help" />
+        <p id="csec-help" class="help">{tr("session.login.secretHelp")}</p>
         {#if setupError}<p class="error" role="alert">{setupError}</p>{/if}
-        <button class="btn primary" type="submit">Save</button>
+        <button class="btn primary" type="submit">{tr("common.save")}</button>
       </form>
     {/if}
   </section>

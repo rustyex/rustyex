@@ -3,6 +3,7 @@
   import { tick } from "svelte";
   import type { TranscriptLine } from "../types";
   import type { TranscribeStatus } from "./session.svelte";
+  import { t } from "../i18n.svelte";
 
   interface Props { lines: TranscriptLine[]; status: TranscribeStatus; error?: string; onstop?: () => void }
   let { lines, status, error = "", onstop }: Props = $props();
@@ -28,18 +29,18 @@
   });
 </script>
 
-<section class="panel" aria-label="Transcript">
+<section class="panel" aria-label={t("calls.tp.title")}>
   <header>
-    <h2>Transcript</h2>
+    <h2>{t("calls.tp.title")}</h2>
     {#if status === "running"}
-      <span class="badge live"><span class="dot" aria-hidden="true"></span>Transcribing</span>
+      <span class="badge live"><span class="dot" aria-hidden="true"></span>{t("calls.tx.running")}</span>
     {:else if status === "loading"}
-      <span class="badge">Loading the model...</span>
+      <span class="badge">{t("calls.tp.loadingModel")}</span>
     {:else if status === "stopping"}
-      <span class="badge">Saving...</span>
+      <span class="badge">{t("calls.tp.saving")}</span>
     {/if}
     {#if onstop && (status === "running" || status === "loading")}
-      <button class="btn small" onclick={onstop}>Stop</button>
+      <button class="btn small" onclick={onstop}>{t("calls.tp.stop")}</button>
     {/if}
   </header>
   {#if error}<p class="err" role="alert">{error}</p>{/if}
@@ -51,10 +52,10 @@
         <span class="text">{l.text}</span>
       </li>
     {:else}
-      <li class="empty">{status === "running" ? "Waiting for speech." : "No text yet."}</li>
+      <li class="empty">{status === "running" ? t("calls.tp.waiting") : t("calls.tp.empty")}</li>
     {/each}
   </ol>
-  <p class="note">Transcribed on this computer. The text may contain errors.</p>
+  <p class="note">{t("calls.tp.note")}</p>
 </section>
 
 <style>

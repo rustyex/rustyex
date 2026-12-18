@@ -3,6 +3,7 @@
 import { api } from "./api";
 import { canPrefetch, dragLabel, movedEnough } from "./dragOut";
 import { notify } from "./state/core.svelte";
+import { t } from "./i18n.svelte";
 
 export interface DragOutParams { url: string; name: string; size?: number | null }
 
@@ -57,10 +58,10 @@ export function dragOut(node: HTMLElement, params: DragOutParams) {
     busy = true;
     try {
       const path = paths.get(p.url) ?? (await loading.get(p.url));
-      if (!path) { notify("The file is not ready yet. Try again in a moment."); return; }
+      if (!path) { notify(t("logic.drag.notReady")); return; }
       await api.startFileDrag(path, dragImage(dragLabel(p.name)));
     } catch (err) {
-      notify("Could not start the drag. " + String(err));
+      notify(t("logic.drag.failed", { error: String(err) }));
     } finally {
       busy = false;
     }

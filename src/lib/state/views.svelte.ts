@@ -1,5 +1,6 @@
 import { api } from "../api";
 import type { MessageView } from "../types";
+import { t } from "../i18n.svelte";
 import { errText } from "../util";
 import { app, notify } from "./core.svelte";
 import type { View } from "./core.svelte";
@@ -16,7 +17,7 @@ export function setView(v: View) {
 
 export async function loadThreads(quiet = false) {
   if (!quiet) app.threadsLoading = true;
-  try { app.threads = await api.threads(); } catch (e) { if (!quiet) notify("Could not load threads. " + errText(e)); }
+  try { app.threads = await api.threads(); } catch (e) { if (!quiet) notify(t("notice.views.threadsFail", { error: errText(e) })); }
   finally { app.threadsLoading = false; }
 }
 
@@ -38,13 +39,13 @@ export const inTimeline = (m: MessageView) => !m.parentId || app.settings.showTh
 
 export async function loadMeetings() {
   app.meetingsLoading = true;
-  try { app.meetings = await api.meetings(); } catch (e) { notify("Could not load meetings. " + errText(e)); }
+  try { app.meetings = await api.meetings(); } catch (e) { notify(t("notice.views.meetingsFail", { error: errText(e) })); }
   finally { app.meetingsLoading = false; }
 }
 
 export async function loadMentions() {
   app.mentionsLoading = true;
-  try { app.mentions = await api.mentions(); } catch (e) { notify("Could not load mentions. " + errText(e)); }
+  try { app.mentions = await api.mentions(); } catch (e) { notify(t("notice.views.mentionsFail", { error: errText(e) })); }
   finally { app.mentionsLoading = false; }
 }
 

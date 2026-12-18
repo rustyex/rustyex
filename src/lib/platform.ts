@@ -1,5 +1,6 @@
 // The operating system of the app. Shortcuts, key hints and the window chrome depend on it.
 // The query flag ?platform=linux or ?platform=windows shows another layout in the demo.
+import { t } from "./i18n.svelte";
 
 export type Os = "macos" | "linux" | "windows";
 
@@ -40,14 +41,12 @@ export function deviceName(os: Os = OS): string {
 
 /** The app that shows files. "Reveal in Finder" on macOS, "Show in Explorer" on Windows. */
 export function revealLabel(os: Os = OS): string {
-  return os === "macos" ? "Reveal in Finder" : os === "windows" ? "Show in Explorer" : "Show in folder";
+  return t(os === "macos" ? "logic.os.revealMac" : os === "windows" ? "logic.os.revealWindows" : "logic.os.revealLinux");
 }
 
 /** Where the user allows the microphone and the camera. */
 export function privacySettings(os: Os = OS): string {
-  return os === "macos" ? "System Settings under Privacy & Security"
-    : os === "windows" ? "the Windows settings under Privacy & security"
-    : "the privacy settings of the system";
+  return t(os === "macos" ? "logic.os.privacyMac" : os === "windows" ? "logic.os.privacyWindows" : "logic.os.privacyLinux");
 }
 
 /** The device word of this window. */

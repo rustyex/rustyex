@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { DEVICE } from "../platform";
+  import { device, t } from "../i18n.svelte";
   // Settings for the local language model. The download starts only when the user clicks.
   import { onMount } from "svelte";
   import { cancelLlmDownload, downloadLlmModel, llm, refreshLlmModel, removeLlmModel } from "../state/llm.svelte";
@@ -13,48 +13,48 @@
 </script>
 
 <div class="row stack">
-  <span class="label">Local summaries</span>
+  <span class="label">{t("cfg.llm.title")}</span>
   {#if m}
     <small class="muted">
-      Summaries of transcripts and unread messages use the language model {m.label}. It runs on this computer. Text never leaves the {DEVICE}.
-      The file is {formatBytes(m.sizeBytes)}. The license is
+      {t("cfg.llm.intro", { model: m.label, device: device() })}
+      {t("cfg.llm.fileSize", { size: formatBytes(m.sizeBytes) })}
       <a href={m.licenseUrl} onclick={(e) => { e.preventDefault(); void openExternal(m.licenseUrl); }}>{m.license}</a>.
     </small>
     {#if m.present}
       <div class="line">
-        <span>Downloaded</span>
-        <button class="btn" onclick={() => void removeLlmModel()}>Remove the model</button>
+        <span>{t("cfg.llm.downloaded")}</span>
+        <button class="btn" onclick={() => void removeLlmModel()}>{t("cfg.llm.removeModel")}</button>
       </div>
     {:else if llm.downloading}
-      <div class="bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Download progress"><div class="fill" style:width="{pct}%"></div></div>
+      <div class="bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={t("cfg.llm.progress")}><div class="fill" style:width="{pct}%"></div></div>
       <div class="line">
-        <small class="muted">{formatBytes(llm.downloaded)} of {formatBytes(llm.total)}</small>
-        <button class="btn" onclick={cancelLlmDownload}>Cancel download</button>
+        <small class="muted">{t("cfg.llm.of", { done: formatBytes(llm.downloaded), total: formatBytes(llm.total) })}</small>
+        <button class="btn" onclick={cancelLlmDownload}>{t("cfg.llm.cancel")}</button>
       </div>
     {:else}
       <div class="line">
-        <span class="muted">Not downloaded</span>
-        <button class="btn primary" onclick={() => void downloadLlmModel()}>Download {formatBytes(m.sizeBytes)}</button>
+        <span class="muted">{t("cfg.llm.notDownloaded")}</span>
+        <button class="btn primary" onclick={() => void downloadLlmModel()}>{t("cfg.llm.download", { size: formatBytes(m.sizeBytes) })}</button>
       </div>
-      <small class="muted">The download comes from Hugging Face and runs once. The app checks the file with a SHA-256 hash.</small>
+      <small class="muted">{t("cfg.llm.downloadNote")}</small>
     {/if}
     {#if llm.error}<small class="err" role="alert">{llm.error}</small>{/if}
     <div class="line">
-      <label for="set-translate">Translate messages to</label>
+      <label for="set-translate">{t("cfg.llm.translateTo")}</label>
       <select id="set-translate" value={translatePref.language} onchange={(e) => setTranslateLanguage(e.currentTarget.value)}>
-        <option value="auto">Language of the app ({currentTranslateLanguage()})</option>
+        <option value="auto">{t("cfg.llm.appLanguage", { language: currentTranslateLanguage() })}</option>
         {#each languageChoices as l (l)}<option value={l}>{l}</option>{/each}
       </select>
     </div>
-    <small class="muted">The Translate action in the message menu uses this language. The same model does the work on this computer.</small>
+    <small class="muted">{t("cfg.llm.translateNote")}</small>
     <small class="muted attribution">
-      Model: Qwen3 4B by the Qwen team at Alibaba Cloud, GGUF Q4_K_M, licensed under
+      {t("cfg.llm.model")}
       <a href={m.licenseUrl} onclick={(e) => { e.preventDefault(); void openExternal(m.licenseUrl); }}>Apache-2.0</a>.
-      Source: <a href={m.sourceUrl} onclick={(e) => { e.preventDefault(); void openExternal(m.sourceUrl); }}>Hugging Face</a>.
-      Runtime: llama.cpp by Georgi Gerganov and contributors, MIT license, through the llama-cpp-2 crate.
+      {t("cfg.llm.source")} <a href={m.sourceUrl} onclick={(e) => { e.preventDefault(); void openExternal(m.sourceUrl); }}>Hugging Face</a>.
+      {t("cfg.llm.runtime")}
     </small>
   {:else}
-    <small class="muted">{llm.error || "Loading..."}</small>
+    <small class="muted">{llm.error || t("common.loading")}</small>
   {/if}
 </div>
 

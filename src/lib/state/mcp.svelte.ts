@@ -1,5 +1,6 @@
 // State of the MCP server. The settings tab Integrations and the approval dialog use it.
 import { api, onMcpEvent } from "../api";
+import { t as tr } from "../i18n.svelte";
 import { addActivity, parsePort, toolMode } from "../mcpConfig";
 import type { McpActivityEntry, McpApprovalRequest, McpEvent, McpStatus, McpToolInfo, McpToolMode } from "../types";
 import { errText } from "../util";
@@ -64,7 +65,7 @@ export async function setMcpEnabled(on: boolean) {
 export async function setMcpPort(text: string): Promise<boolean> {
   const port = parsePort(text);
   if (port === null) {
-    notify("The port must be a number from 1024 to 65535.");
+    notify(tr("notice.mcp.portInvalid"));
     return false;
   }
   mcp.busy = true;
@@ -88,12 +89,12 @@ export async function setToolMode(tool: string, mode: McpToolMode) {
 /** Asks first. A new token ends all agent connections that use the old one. */
 export function confirmRegenerateToken() {
   app.confirm = {
-    title: "Make a new token",
-    body: "The old token stops working at once. Agents that use it cannot connect until you put the new token in their config.",
-    label: "Make a new token",
+    title: tr("notice.mcp.tokenTitle"),
+    body: tr("notice.mcp.tokenBody"),
+    label: tr("notice.mcp.tokenTitle"),
     danger: true,
     run: async () => {
-      try { mcp.token = await api.mcpRegenerateToken(); notify("New token made."); }
+      try { mcp.token = await api.mcpRegenerateToken(); notify(tr("notice.mcp.tokenMade")); }
       catch (e) { notify(errText(e)); }
     },
   };

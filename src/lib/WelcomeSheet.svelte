@@ -7,10 +7,17 @@
   import { SDK_BUNDLED, SDK_DOCS_URL } from "./calls/availability";
   import { DEFAULT_HOTKEY, hotkeySymbols } from "./hotkey";
   import { DEVICE } from "./platform";
+  import { i18n, t } from "./i18n.svelte";
   import { openExternal } from "./util";
 
   const hotkey = $derived(hotkeySymbols(app.settings.globalHotkey ?? DEFAULT_HOTKEY));
 
+  /** The device word. German capitalizes the noun. */
+  const device = $derived(i18n.locale === "de" && DEVICE !== "Mac" ? "Computer" : DEVICE);
+  /** The sentence around the shortcut, so the key sits in a kbd element. */
+  const keyParts = $derived(t("session.welcome.s3.on", { keys: "\x01" }).split("\x01"));
+  const keysBefore = $derived(keyParts[0] ?? "");
+  const keysAfter = $derived(keyParts[1] ?? "");
   /** Closes the sheet first, because both dialogs sit on the same layer. */
   function toSettings(tab: SettingsTab) {
     closeWelcome();
@@ -19,38 +26,38 @@
 </script>
 
 {#if welcomeSheet.open}
-  <Modal title="Welcome to rustyex" width={520} onclose={closeWelcome}>
+  <Modal title={t("session.welcome.title")} width={520} onclose={closeWelcome}>
     <ol class="steps">
       <li>
-        <h3>Your Webex in a fast desktop app</h3>
-        <p>rustyex shows your Webex spaces, direct messages, meetings and calls. It keeps a local cache on this {DEVICE}, so spaces open fast and search covers your whole history.</p>
+        <h3>{t("session.welcome.s1.title")}</h3>
+        <p>{t("session.welcome.s1.body", { device })}</p>
       </li>
       <li>
-        <h3>Optional. The Webex SDK file</h3>
+        <h3>{t("session.welcome.s2.title")}</h3>
         {#if SDK_BUNDLED}
-          <p>This build has the Webex SDK inside. Calls run in rustyex and more features sync with Webex.</p>
+          <p>{t("session.welcome.s2.bundled")}</p>
         {:else}
-          <p>Without it, calls open in the Webex app. With it, calls run in rustyex and reactions, read markers and favorites sync with Webex. rustyex never downloads the file. You add it yourself.</p>
+          <p>{t("session.welcome.s2.body")}</p>
           <div class="acts">
-            <button class="btn small" onclick={() => void openExternal(SDK_DOCS_URL)}>Open the install guide</button>
-            <button class="btn small ghost" onclick={() => toSettings("advanced")}>Open the SDK helper</button>
+            <button class="btn small" onclick={() => void openExternal(SDK_DOCS_URL)}>{t("session.welcome.s2.guide")}</button>
+            <button class="btn small ghost" onclick={() => toSettings("advanced")}>{t("session.welcome.s2.helper")}</button>
           </div>
         {/if}
       </li>
       <li>
-        <h3>The global shortcut</h3>
+        <h3>{t("session.welcome.s3.title")}</h3>
         {#if hotkey}
-          <p>Press <kbd>{hotkey}</kbd> in any app. rustyex comes to the front and opens the command palette.</p>
+          <p>{keysBefore}<kbd>{hotkey}</kbd>{keysAfter}</p>
         {:else}
-          <p>The global shortcut is off. Turn it on to reach rustyex from any app.</p>
+          <p>{t("session.welcome.s3.off")}</p>
         {/if}
         <div class="acts">
-          <button class="btn small ghost" onclick={() => toSettings("general")}>Change the shortcut</button>
+          <button class="btn small ghost" onclick={() => toSettings("general")}>{t("session.welcome.s3.change")}</button>
         </div>
       </li>
     </ol>
     {#snippet footer()}
-      <button class="btn primary" data-autofocus onclick={closeWelcome}>Get started</button>
+      <button class="btn primary" data-autofocus onclick={closeWelcome}>{t("session.welcome.start")}</button>
     {/snippet}
   </Modal>
 {/if}

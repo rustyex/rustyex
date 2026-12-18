@@ -5,6 +5,7 @@
   import Modal from "./Modal.svelte";
   import PersonPicker from "./PersonPicker.svelte";
   import Icon from "./Icon.svelte";
+  import { t } from "./i18n.svelte";
 
   const editing = mtg.editing;
   const isEdit = editing !== null;
@@ -57,19 +58,19 @@
   let busy = $state(false);
 
   const durations = $derived([15, 30, 45, 60, 90, 120, 180, 240].includes(minutes) ? [15, 30, 45, 60, 90, 120, 180, 240] : [...[15, 30, 45, 60, 90, 120, 180, 240], minutes].sort((a, b) => a - b));
-  const label = (m: number) => (m >= 60 ? Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min");
+  const label = (m: number) => (m >= 60 ? (m % 60 ? t("dialog.meeting.dur.hmin", { h: Math.floor(m / 60), m: m % 60 }) : t("dialog.meeting.dur.h", { h: Math.floor(m / 60) })) : t("dialog.meeting.dur.min", { m }));
   const spaces = $derived(app.rooms.filter((r) => !r.isDirect).sort((a, b) => a.title.localeCompare(b.title)));
   const startDate = $derived(new Date(date + "T" + time));
   const valid = $derived(title.trim().length > 0 && !Number.isNaN(startDate.getTime()) && minutes > 0);
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   function addPerson(p: PersonView) {
-    if (!p.email) { notify(p.displayName + " has no email address."); return; }
+    if (!p.email) { notify(t("dialog.noEmail", { name: p.displayName })); return; }
     addEmail(p.email, p.displayName);
   }
   function addEmail(email: string, name = "") {
     const e = email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { notify(email.trim() + " is not an email address."); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { notify(t("dialog.meeting.notEmail", { email: email.trim() })); return; }
     if (!invitees.some((x) => x.email === e)) invitees.push({ email: e, name: name || e });
   }
   function emailKey(e: KeyboardEvent) {
@@ -106,46 +107,46 @@
   }
 </script>
 
-<Modal title={isEdit ? (seriesEdit ? "Edit the series" : "Edit meeting") : "Schedule a meeting"} width={500} onclose={closeForm}>
+<Modal title={isEdit ? (seriesEdit ? t("dialog.meeting.editSeries") : t("dialog.meeting.edit")) : t("dialog.meeting.schedule")} width={500} onclose={closeForm}>
   <form id="meeting-form" onsubmit={submit}>
-    <label for="mf-title">Title</label>
-    <input id="mf-title" bind:value={title} placeholder="Meeting title" maxlength="128" autocomplete="off" data-autofocus />
+    <label for="mf-title">{t("dialog.meeting.title")}</label>
+    <input id="mf-title" bind:value={title} placeholder={t("dialog.meeting.titlePlaceholder")} maxlength="128" autocomplete="off" data-autofocus />
 
     <div class="row">
       <div class="col">
-        <label for="mf-date">Date</label>
+        <label for="mf-date">{t("dialog.meeting.date")}</label>
         <input id="mf-date" type="date" bind:value={date} required />
       </div>
       <div class="col">
-        <label for="mf-time">Start</label>
+        <label for="mf-time">{t("dialog.meeting.start")}</label>
         <input id="mf-time" type="time" bind:value={time} required />
       </div>
       <div class="col">
-        <label for="mf-dur">Duration</label>
+        <label for="mf-dur">{t("dialog.meeting.duration")}</label>
         <select id="mf-dur" bind:value={minutes}>
           {#each durations as d (d)}<option value={d}>{label(d)}</option>{/each}
         </select>
       </div>
     </div>
-    <p class="hint">Time zone {zone}</p>
+    <p class="hint">{t("dialog.meeting.timeZone", { zone })}</p>
 
     {#if !isEdit || seriesEdit}
       <div class="row">
         <div class="col grow">
-          <label for="mf-rec">Repeat</label>
+          <label for="mf-rec">{t("dialog.meeting.repeat")}</label>
           <select id="mf-rec" bind:value={recurrence}>
-            <option value="none">Does not repeat</option>
-            <option value="daily">Every day</option>
-            <option value="weekdays">Every weekday</option>
-            <option value="weekly">Every week</option>
-            <option value="biweekly">Every 2 weeks</option>
-            <option value="monthly">Every month</option>
-            {#if r0.kind === "keep"}<option value="keep">Keep the current rule</option>{/if}
+            <option value="none">{t("dialog.meeting.repeat.none")}</option>
+            <option value="daily">{t("dialog.meeting.repeat.daily")}</option>
+            <option value="weekdays">{t("dialog.meeting.repeat.weekdays")}</option>
+            <option value="weekly">{t("dialog.meeting.repeat.weekly")}</option>
+            <option value="biweekly">{t("dialog.meeting.repeat.biweekly")}</option>
+            <option value="monthly">{t("dialog.meeting.repeat.monthly")}</option>
+            {#if r0.kind === "keep"}<option value="keep">{t("dialog.meeting.repeat.keep")}</option>{/if}
           </select>
         </div>
         {#if recurrence !== "none" && recurrence !== "keep"}
           <div class="col">
-            <label for="mf-count">Occurrences</label>
+            <label for="mf-count">{t("dialog.meeting.occurrences")}</label>
             <input id="mf-count" type="number" min="1" max="365" bind:value={count} />
           </div>
         {/if}
@@ -153,35 +154,35 @@
     {/if}
 
     {#if !isEdit}
-      <span class="lab">Invitees</span>
-      <PersonPicker onpick={addPerson} label="Add invitees" exclude={invitees.map((i) => i.email)} />
-      <input bind:value={emailText} onkeydown={emailKey} placeholder="Or type an email address and press Enter" aria-label="Invite by email" autocomplete="off" />
+      <span class="lab">{t("dialog.meeting.invitees")}</span>
+      <PersonPicker onpick={addPerson} label={t("dialog.meeting.addInvitees")} exclude={invitees.map((i) => i.email)} />
+      <input bind:value={emailText} onkeydown={emailKey} placeholder={t("dialog.meeting.emailPlaceholder")} aria-label={t("dialog.meeting.inviteByEmail")} autocomplete="off" />
       {#if invitees.length > 0}
         <ul>
           {#each invitees as p (p.email)}
             <li>
               <span class="n">{p.name}</span>
-              <button type="button" class="icon-btn sm" onclick={() => (invitees = invitees.filter((x) => x.email !== p.email))} aria-label="Remove {p.name}"><Icon name="close" size={12} /></button>
+              <button type="button" class="icon-btn sm" onclick={() => (invitees = invitees.filter((x) => x.email !== p.email))} aria-label={t("dialog.meeting.removeInvitee", { name: p.name })}><Icon name="close" size={12} /></button>
             </li>
           {/each}
         </ul>
       {/if}
     {:else}
-      <p class="hint">Webex changes invitees with a separate call. Edit them in the Webex site for now.</p>
+      <p class="hint">{t("dialog.meeting.editHint")}</p>
     {/if}
 
-    <label for="mf-space">Space</label>
+    <label for="mf-space">{t("dialog.meeting.space")}</label>
     <select id="mf-space" bind:value={roomId}>
-      <option value="">No space</option>
+      <option value="">{t("dialog.meeting.noSpace")}</option>
       {#each spaces as r (r.id)}<option value={r.id}>{r.title}</option>{/each}
     </select>
 
-    <label for="mf-agenda">Agenda</label>
-    <textarea id="mf-agenda" rows="3" bind:value={agenda} maxlength="1300" placeholder="Optional"></textarea>
+    <label for="mf-agenda">{t("dialog.meeting.agenda")}</label>
+    <textarea id="mf-agenda" rows="3" bind:value={agenda} maxlength="1300" placeholder={t("dialog.meeting.optional")}></textarea>
   </form>
   {#snippet footer()}
-    <button class="btn" onclick={closeForm}>Cancel</button>
-    <button class="btn primary" type="submit" form="meeting-form" disabled={!valid || busy}>{busy ? "Saving..." : isEdit ? "Save" : "Schedule"}</button>
+    <button class="btn" onclick={closeForm}>{t("common.cancel")}</button>
+    <button class="btn primary" type="submit" form="meeting-form" disabled={!valid || busy}>{busy ? t("dialog.meeting.saving") : isEdit ? t("common.save") : t("dialog.meeting.submit")}</button>
   {/snippet}
 </Modal>
 

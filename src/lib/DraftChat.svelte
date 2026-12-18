@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "./i18n.svelte";
   import { app, startDirect, type DraftDirect } from "./state.svelte";
   import Avatar from "./Avatar.svelte";
   import PersonLink from "./PersonLink.svelte";
@@ -55,7 +56,7 @@
   <div class="start">
     <PersonLink person={ref} kind="avatar"><Avatar name={person.name} id={person.id ?? person.email} src={person.avatar} size={72} /></PersonLink>
     <h2>{person.name}</h2>
-    <p class="muted">This is the start of your chat with {person.name}. Your first message creates it.</p>
+    <p class="muted">{t("misc.draft.start", { name: person.name })}</p>
   </div>
   <div class="composer">
     <div class="box">
@@ -65,13 +66,13 @@
         oninput={grow}
         onkeydown={onkey}
         rows="1"
-        placeholder="Message {person.name}"
-        aria-label="Message {person.name}"
+        placeholder={t("misc.draft.message", { name: person.name })}
+        aria-label={t("misc.draft.message", { name: person.name })}
         disabled={busy}
       ></textarea>
       <div class="bar">
-        <span class="hint muted">{app.settings.sendOnEnter ? "Enter sends" : keys("Mod+Enter") + " sends"}</span>
-        <button class="send" onclick={send} disabled={!text.trim() || busy} aria-label="Send" title="Send"><Icon name="send" size={16} /></button>
+        <span class="hint muted">{app.settings.sendOnEnter ? t("misc.draft.enterSends") : t("misc.draft.modSends", { keys: keys("Mod+Enter") })}</span>
+        <button class="send" onclick={send} disabled={!text.trim() || busy} aria-label={t("composer.send")} title={t("composer.send")}><Icon name="send" size={16} /></button>
       </div>
     </div>
   </div>

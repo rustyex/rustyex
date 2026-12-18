@@ -1,5 +1,6 @@
 // Pure logic of the emoji picker. The component in ../EmojiPicker.svelte only draws it.
 // The data comes from emoji.json. The file is built by scripts/gen-emoji.mjs.
+import type { MessageKey } from "../i18n/en";
 
 /** One emoji. "skins" is empty or has the five tone variants, light to dark. */
 export interface Emoji {
@@ -13,28 +14,28 @@ export interface Emoji {
 export type RawItem = [string, string, string, string[]?];
 export interface RawData { groups: RawItem[][] }
 
-export interface Category { id: string; label: string; icon: string }
+export interface Category { id: string; label: string; /** Catalog key of the label. The UI shows t(labelKey). */ labelKey: MessageKey; icon: string }
 
 /** The tabs. The first one holds the recent picks. */
 export const CATEGORIES: Category[] = [
-  { id: "recent", label: "Recent", icon: "🕘" },
-  { id: "smileys", label: "Smileys and people", icon: "😀" },
-  { id: "animals", label: "Animals and nature", icon: "🐻" },
-  { id: "food", label: "Food and drink", icon: "🍔" },
-  { id: "activities", label: "Activities", icon: "⚽" },
-  { id: "travel", label: "Travel and places", icon: "✈️" },
-  { id: "objects", label: "Objects", icon: "💡" },
-  { id: "symbols", label: "Symbols", icon: "🔣" },
-  { id: "flags", label: "Flags", icon: "🏁" },
+  { id: "recent", label: "Recent", labelKey: "media.cat.recent", icon: "🕘" },
+  { id: "smileys", label: "Smileys and people", labelKey: "media.cat.smileys", icon: "😀" },
+  { id: "animals", label: "Animals and nature", labelKey: "media.cat.animals", icon: "🐻" },
+  { id: "food", label: "Food and drink", labelKey: "media.cat.food", icon: "🍔" },
+  { id: "activities", label: "Activities", labelKey: "media.cat.activities", icon: "⚽" },
+  { id: "travel", label: "Travel and places", labelKey: "media.cat.travel", icon: "✈️" },
+  { id: "objects", label: "Objects", labelKey: "media.cat.objects", icon: "💡" },
+  { id: "symbols", label: "Symbols", labelKey: "media.cat.symbols", icon: "🔣" },
+  { id: "flags", label: "Flags", labelKey: "media.cat.flags", icon: "🏁" },
 ];
 
-export const TONES = [
-  { id: 0, label: "Default", swatch: "👋" },
-  { id: 1, label: "Light skin tone", swatch: "👋🏻" },
-  { id: 2, label: "Medium-light skin tone", swatch: "👋🏼" },
-  { id: 3, label: "Medium skin tone", swatch: "👋🏽" },
-  { id: 4, label: "Medium-dark skin tone", swatch: "👋🏾" },
-  { id: 5, label: "Dark skin tone", swatch: "👋🏿" },
+export const TONES: { id: number; label: string; labelKey: MessageKey; swatch: string }[] = [
+  { id: 0, label: "Default", labelKey: "media.tone.0", swatch: "👋" },
+  { id: 1, label: "Light skin tone", labelKey: "media.tone.1", swatch: "👋🏻" },
+  { id: 2, label: "Medium-light skin tone", labelKey: "media.tone.2", swatch: "👋🏼" },
+  { id: 3, label: "Medium skin tone", labelKey: "media.tone.3", swatch: "👋🏽" },
+  { id: 4, label: "Medium-dark skin tone", labelKey: "media.tone.4", swatch: "👋🏾" },
+  { id: 5, label: "Dark skin tone", labelKey: "media.tone.5", swatch: "👋🏿" },
 ];
 
 export const RECENT_MAX = 24;
@@ -163,10 +164,10 @@ function lay(sections: Section[], cols: number, showHeads: boolean): Layout {
 }
 
 /** The rows of the browse view. Every category is one section. */
-export function browseLayout(groups: Emoji[][], recent: Emoji[], cols = COLS): Layout {
+export function browseLayout(groups: Emoji[][], recent: Emoji[], cols = COLS, recentEmpty = "Emoji you pick show up here."): Layout {
   const sections: Section[] = CATEGORIES.map((c, i) =>
     i === 0
-      ? { cat: 0, label: c.label, items: recent, empty: "Emoji you pick show up here." }
+      ? { cat: 0, label: c.label, items: recent, empty: recentEmpty }
       : { cat: i, label: c.label, items: groups[i - 1] ?? [] },
   );
   return lay(sections, cols, true);

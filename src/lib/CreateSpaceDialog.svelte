@@ -12,7 +12,7 @@
   let busy = $state(false);
 
   function add(p: PersonView) {
-    if (!p.email) { notify(p.displayName + " has no email address."); return; }
+    if (!p.email) { notify(t("err.noEmail", { name: p.displayName })); return; }
     if (!people.some((x) => x.id === p.id)) people.push(p);
   }
 
@@ -47,8 +47,8 @@
       {/if}
     </form>
     {#snippet footer()}
-      <button class="btn" onclick={() => (app.dialog = null)}>Cancel</button>
-      <button class="btn primary" type="submit" form="create-form" disabled={!title.trim() || busy}>{busy ? "Creating..." : "Create"}</button>
+      <button class="btn" onclick={() => (app.dialog = null)}>{t("common.cancel")}</button>
+      <button class="btn primary" type="submit" form="create-form" disabled={!title.trim() || busy}>{busy ? t("misc.creating") : t("common.create")}</button>
     {/snippet}
   </Modal>
 {/if}

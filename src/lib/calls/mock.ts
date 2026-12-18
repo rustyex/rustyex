@@ -1,4 +1,5 @@
 // Demo backend. It runs in a normal browser without the SDK. Video comes from canvas streams.
+import { t } from "../i18n.svelte";
 import { hostHub } from "./model";
 import type { Backend, CallLayout, HostControls, JoinOptions, JoinResult, LobbyMember, Participant, RemoteTile, Session, SessionHooks } from "./model";
 import type { DeviceInfo } from "./devices";
@@ -114,7 +115,7 @@ export class MockSession implements Session, HostControls {
       this.emit();
     }, 2000);
     if (camFails) {
-      return { videoError: { code: "denied", message: "rustyex has no access to the camera. Allow access in System Settings under Privacy & Security, then try again." } };
+      return { videoError: { code: "denied", message: t("callx.err.noCameraDenied") } };
     }
     return {};
   }

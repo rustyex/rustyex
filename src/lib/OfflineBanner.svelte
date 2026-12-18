@@ -1,11 +1,12 @@
 <script lang="ts">
   import { app } from "./state.svelte";
+  import { t } from "./i18n.svelte";
 </script>
 
 {#if app.conn === "offline"}
   <div class="offline" role="status" aria-live="polite">
     <span class="dot" aria-hidden="true"></span>
-    Offline. Showing saved messages.
+    {t("session.offline")}
   </div>
 {/if}
 

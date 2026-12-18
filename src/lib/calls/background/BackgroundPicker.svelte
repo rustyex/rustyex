@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { DEVICE } from "../../platform";
+  import { device, t, tOr } from "../../i18n.svelte";
   // Picks the video background. The choice is saved as the default and applies at once.
   import { app } from "../../state.svelte";
   import Icon from "../../Icon.svelte";
@@ -7,7 +7,7 @@
   import { formatBackground, parseBackground, type BackgroundChoice } from "./choice";
   import { chooseBackground, customBackground, uploadBackground } from "./store.svelte";
 
-  let { label = "Video background", small = false }: { label?: string; small?: boolean } = $props();
+  let { label, small = false }: { label?: string; small?: boolean } = $props();
 
   const current = $derived(formatBackground(parseBackground(app.settings.videoBackground)));
   let fileInput: HTMLInputElement | undefined = $state();
@@ -24,25 +24,25 @@
   }
 </script>
 
-<div class="bgpick" class:small role="radiogroup" aria-label={label}>
-  <button type="button" role="radio" aria-checked={current === "none"} title="No effect" onclick={() => pick({ kind: "none" })}>
-    <span class="sw none"><Icon name="video" size={16} /></span><span class="cap">None</span>
+<div class="bgpick" class:small role="radiogroup" aria-label={label ?? t("cfg.bg.label")}>
+  <button type="button" role="radio" aria-checked={current === "none"} title={t("cfg.bg.noneTitle")} onclick={() => pick({ kind: "none" })}>
+    <span class="sw none"><Icon name="video" size={16} /></span><span class="cap">{t("cfg.bg.none")}</span>
   </button>
-  <button type="button" role="radio" aria-checked={current === "blur"} title="Blur the background" onclick={() => pick({ kind: "blur" })}>
-    <span class="sw blur"></span><span class="cap">Blur</span>
+  <button type="button" role="radio" aria-checked={current === "blur"} title={t("cfg.bg.blurTitle")} onclick={() => pick({ kind: "blur" })}>
+    <span class="sw blur"></span><span class="cap">{t("cfg.bg.blur")}</span>
   </button>
   {#each BUILTIN_BACKGROUNDS as b (b.id)}
-    <button type="button" role="radio" aria-checked={current === "image:" + b.id} title={b.label} onclick={() => pick({ kind: "image", id: b.id })}>
-      <span class="sw" style:background-image="url({b.url})"></span><span class="cap">{b.label}</span>
+    <button type="button" role="radio" aria-checked={current === "image:" + b.id} title={tOr("cfg.bg." + b.id, b.label)} onclick={() => pick({ kind: "image", id: b.id })}>
+      <span class="sw" style:background-image="url({b.url})"></span><span class="cap">{tOr("cfg.bg." + b.id, b.label)}</span>
     </button>
   {/each}
   {#if customBackground.url}
-    <button type="button" role="radio" aria-checked={current === "custom"} title="Your image" onclick={() => pick({ kind: "custom" })}>
-      <span class="sw" style:background-image="url({customBackground.url})"></span><span class="cap">Yours</span>
+    <button type="button" role="radio" aria-checked={current === "custom"} title={t("cfg.bg.yourTitle")} onclick={() => pick({ kind: "custom" })}>
+      <span class="sw" style:background-image="url({customBackground.url})"></span><span class="cap">{t("cfg.bg.yours")}</span>
     </button>
   {/if}
-  <button type="button" class="add" title={"Use an image from this " + DEVICE} disabled={busy} onclick={() => fileInput?.click()}>
-    <span class="sw none"><Icon name="plus" size={16} /></span><span class="cap">{customBackground.url ? "Replace" : "Upload"}</span>
+  <button type="button" class="add" title={t("cfg.bg.useImage", { device: device() })} disabled={busy} onclick={() => fileInput?.click()}>
+    <span class="sw none"><Icon name="plus" size={16} /></span><span class="cap">{customBackground.url ? t("cfg.bg.replace") : t("cfg.bg.upload")}</span>
   </button>
   <input bind:this={fileInput} type="file" accept="image/png,image/jpeg,image/webp,image/heic" hidden onchange={onFile} />
 </div>

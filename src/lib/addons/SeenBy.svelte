@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { AddonProps } from "./index";
+  import { t as tr } from "../i18n.svelte";
   import { app } from "../state/core.svelte";
   import { reactionsAvailable, rx } from "../state/reactions.svelte";
   import Avatar from "../Avatar.svelte";
@@ -19,7 +20,7 @@
     const m = (app.members[message.roomId] ?? []).find((x) => x.personId === id);
     if (m) return { name: m.displayName, avatar: m.avatar };
     if (room?.isDirect && room.personId === id) return { name: room.title, avatar: room.avatar };
-    return { name: "Someone", avatar: null };
+    return { name: tr("media.seen.someone"), avatar: null };
   }
   const refOf = (id: string, p: { name: string; avatar: string | null }) => ({ id, name: p.name, email: null, avatar: p.avatar });
   const direct = $derived(!!room?.isDirect);
@@ -29,20 +30,20 @@
   <div class="seen" class:direct>
     {#if direct}
       {@const p = person(readers[0].personId)}
-      <span class="who" title="Seen by {p.name}"><PersonLink person={refOf(readers[0].personId, p)} kind="avatar"><Avatar name={p.name} id={readers[0].personId} src={p.avatar} size={14} /></PersonLink><span class="sr">Seen by {p.name}</span></span>
+      <span class="who" title={tr("media.seen.by", { name: p.name })}><PersonLink person={refOf(readers[0].personId, p)} kind="avatar"><Avatar name={p.name} id={readers[0].personId} src={p.avatar} size={14} /></PersonLink><span class="sr">{tr("media.seen.by", { name: p.name })}</span></span>
     {:else}
-      <button type="button" class="group" aria-expanded={open} onclick={() => (open = !open)} title="See who read this">
+      <button type="button" class="group" aria-expanded={open} onclick={() => (open = !open)} title={tr("media.seen.who")}>
         <span class="stack">
           {#each readers.slice(0, 3) as r (r.personId)}
             {@const p = person(r.personId)}
             <Avatar name={p.name} id={r.personId} src={p.avatar} size={14} />
           {/each}
         </span>
-        <span class="label">Seen by {readers.length}</span>
+        <span class="label">{tr("media.seen.count", { n: readers.length })}</span>
       </button>
       {#if open}
-        <button type="button" class="scrim" aria-label="Close" tabindex="-1" onpointerdown={() => (open = false)}></button>
-        <ul class="glass pop" aria-label="Seen by">
+        <button type="button" class="scrim" aria-label={tr("common.close")} tabindex="-1" onpointerdown={() => (open = false)}></button>
+        <ul class="glass pop" aria-label={tr("media.seen.list")}>
           {#each readers as r (r.personId)}
             {@const p = person(r.personId)}
             <li><PersonLink person={refOf(r.personId, p)} kind="avatar"><Avatar name={p.name} id={r.personId} src={p.avatar} size={20} /></PersonLink><span><PersonLink person={refOf(r.personId, p)}>{p.name}</PersonLink></span></li>

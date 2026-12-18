@@ -6,22 +6,23 @@
   import PersonLink from "./PersonLink.svelte";
   import { refFromMessage } from "./personActions";
   import { formatWhen, plainText } from "./util";
+  import { t as tr } from "./i18n.svelte";
 
   function open(h: SearchHit) {
     void jumpToMessage(h.message.roomId, h.message.id, h.message.parentId);
   }
 </script>
 
-<section class="view" aria-label="Mentions">
+<section class="view" aria-label={tr("views.mentions.title")}>
   <header>
-    <h1>Mentions</h1>
-    <button class="btn" onclick={loadMentions} disabled={app.mentionsLoading}>{app.mentionsLoading ? "Refreshing..." : "Refresh"}</button>
+    <h1>{tr("views.mentions.title")}</h1>
+    <button class="btn" onclick={loadMentions} disabled={app.mentionsLoading}>{app.mentionsLoading ? tr("views.refreshing") : tr("views.refresh")}</button>
   </header>
   <div class="scroll">
     {#if app.mentionsLoading && app.mentions.length === 0}
-      <p class="muted center">Loading...</p>
+      <p class="muted center">{tr("common.loading")}</p>
     {:else if app.mentions.length === 0}
-      <p class="muted center">Nobody has mentioned you in the cached messages.</p>
+      <p class="muted center">{tr("views.mentions.empty")}</p>
     {/if}
     <ul>
       {#each app.mentions as h (h.message.id)}
@@ -29,7 +30,7 @@
           <button onclick={() => open(h)}>
             <PersonLink person={refFromMessage(h.message)} kind="avatar"><Avatar name={h.message.authorName} id={h.message.authorId} src={h.message.authorAvatar} /></PersonLink>
             <span class="main">
-              <span class="top"><span class="who"><PersonLink person={refFromMessage(h.message)}>{h.message.authorName}</PersonLink></span> <span class="muted">in {roomLabel(h.message.roomId, h.roomTitle)}</span><span class="when muted">{formatWhen(h.message.created)}</span></span>
+              <span class="top"><span class="who"><PersonLink person={refFromMessage(h.message)}>{h.message.authorName}</PersonLink></span> <span class="muted">{tr("views.inRoom", { room: roomLabel(h.message.roomId, h.roomTitle) })}</span><span class="when muted">{formatWhen(h.message.created)}</span></span>
               <span class="snip">{plainText(h.snippet || h.message.text)}</span>
             </span>
           </button>

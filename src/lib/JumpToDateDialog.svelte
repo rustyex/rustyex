@@ -1,6 +1,7 @@
 <script lang="ts">
   import { app } from "./state.svelte";
   import Modal from "./Modal.svelte";
+  import { t } from "./i18n.svelte";
   import { jumpDialog, jumpToDate } from "./state/spaceTools.svelte";
   import { dateInputValue } from "./state/jumpDate";
 
@@ -21,15 +22,15 @@
 </script>
 
 {#if jumpDialog.roomId && room}
-  <Modal title="Jump to date" width={360} onclose={close}>
+  <Modal title={t("dialog.jump.title")} width={360} onclose={close}>
     <form id="jump-form" onsubmit={submit}>
-      <label for="jump-day">Show messages from</label>
+      <label for="jump-day">{t("dialog.jump.label")}</label>
       <input id="jump-day" type="date" bind:value={day} max={dateInputValue(new Date())} />
-      <p class="muted hint">rustyex loads older messages until it reaches this day.</p>
+      <p class="muted hint">{t("dialog.jump.hint")}</p>
     </form>
     {#snippet footer()}
-      <button class="btn" onclick={close}>Cancel</button>
-      <button class="btn primary" type="submit" form="jump-form" disabled={!day}>Jump</button>
+      <button class="btn" onclick={close}>{t("common.cancel")}</button>
+      <button class="btn primary" type="submit" form="jump-form" disabled={!day}>{t("dialog.jump.submit")}</button>
     {/snippet}
   </Modal>
 {/if}

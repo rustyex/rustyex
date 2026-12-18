@@ -4,6 +4,7 @@
   import { app } from "./state.svelte";
   import { DEFAULT_HOTKEY, hotkeySymbols } from "./hotkey";
   import { keys } from "./platform";
+  import { t, tOr } from "./i18n.svelte";
 
   const hotkeyKeys = $derived(hotkeySymbols(app.settings.globalHotkey ?? DEFAULT_HOTKEY));
 
@@ -11,25 +12,25 @@
   let { open, onclose }: Props = $props();
 
   const groups = ["General", "Navigation", "Messages", "View"] as const;
-  const extra: Record<string, { chord: string; label: string }[]> = {
-    General: [{ chord: "Esc", label: "Close the top overlay" }],
-    Navigation: [{ chord: keys("Mod+[ and Mod+]"), label: "Back and forward through spaces (planned)" }],
-    Messages: [{ chord: "T", label: "Open the thread of the focused message" }],
-  };
+  const extra = $derived<Record<string, { chord: string; label: string }[]>>({
+    General: [{ chord: "Esc", label: t("space.sc.esc") }],
+    Navigation: [{ chord: t("space.sc.and", { a: keys("Mod+["), b: keys("Mod+]") }), label: t("space.sc.back") }],
+    Messages: [{ chord: "T", label: t("space.sc.thread") }],
+  });
 </script>
 
 {#if open}
-  <Modal title="Keyboard shortcuts" {onclose} width={520}>
+  <Modal title={t("space.sc.title")} {onclose} width={520}>
     {#each groups as g (g)}
-      <section aria-label={g}>
-        <h3>{g}</h3>
+      <section aria-label={tOr("space.sc.group." + g, g)}>
+        <h3>{tOr("space.sc.group." + g, g)}</h3>
         <dl>
           {#each BINDINGS.filter((b) => b.group === g) as b (b.id)}
-            <dt>{b.label}</dt>
+            <dt>{tOr("space.sc.key." + b.id, b.label)}</dt>
             <dd><kbd>{chordLabel(b)}</kbd></dd>
           {/each}
           {#if g === "General" && hotkeyKeys}
-            <dt>Command palette from any app</dt>
+            <dt>{t("space.sc.hotkey")}</dt>
             <dd><kbd>{hotkeyKeys}</kbd></dd>
           {/if}
           {#each extra[g] ?? [] as x (x.chord)}
@@ -39,9 +40,9 @@
         </dl>
       </section>
     {/each}
-    <p class="muted note">Single key shortcuts work when no text field has focus. Cmd chords work everywhere.</p>
+    <p class="muted note">{t("space.sc.note")}</p>
     {#snippet footer()}
-      <button class="btn primary" onclick={onclose}>Done</button>
+      <button class="btn primary" onclick={onclose}>{t("common.done")}</button>
     {/snippet}
   </Modal>
 {/if}

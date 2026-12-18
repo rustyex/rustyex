@@ -2,6 +2,7 @@
   // Plays an audio attachment inside the message list. The bytes load on the first click on Play.
   import { tick } from "svelte";
   import { api } from "../api";
+  import { t as tr } from "../i18n.svelte";
   import { errText, formatBytes } from "../util";
   import { blobType } from "../viewer/kind";
   import Icon from "../Icon.svelte";
@@ -36,7 +37,7 @@
 
   async function load(): Promise<boolean> {
     if (src) return true;
-    if (size !== null && size > MAX_BYTES) { error = "This clip is larger than 50 MB. Download it to play it."; return false; }
+    if (size !== null && size > MAX_BYTES) { error = tr("media.audio.tooBig"); return false; }
     loading = true;
     error = "";
     try {
@@ -84,13 +85,13 @@
   }
 </script>
 
-<div class="player" role="group" aria-label="Audio {name}">
-  <button type="button" class="play" onclick={() => void toggle()} disabled={loading} aria-label={playing ? "Pause" : "Play"} title={playing ? "Pause" : "Play"}>
+<div class="player" role="group" aria-label={tr("media.audio.group", { name })}>
+  <button type="button" class="play" onclick={() => void toggle()} disabled={loading} aria-label={playing ? tr("media.audio.pause") : tr("media.audio.play")} title={playing ? tr("media.audio.pause") : tr("media.audio.play")}>
     <Icon name={playing ? "pause" : "play"} size={16} />
   </button>
   <div class="mid">
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <div class="track" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0" aria-valuemax={Math.round(duration)} aria-valuenow={Math.round(current)} onclick={seek} onkeydown={seekKey}>
+    <div class="track" role="slider" tabindex="0" aria-label={tr("media.audio.position")} aria-valuemin="0" aria-valuemax={Math.round(duration)} aria-valuenow={Math.round(current)} onclick={seek} onkeydown={seekKey}>
       <Waveform {peaks} {progress} height={30} />
     </div>
     <span class="meta">
@@ -100,7 +101,7 @@
     </span>
     {#if error}<span class="err" role="alert">{error}</span>{/if}
   </div>
-  <button type="button" class="icon-btn sm" onclick={ondownload} aria-label="Download {name}" title="Download"><Icon name="download" size={14} /></button>
+  <button type="button" class="icon-btn sm" onclick={ondownload} aria-label={tr("media.audio.downloadAria", { name })} title={tr("media.audio.download")}><Icon name="download" size={14} /></button>
   {#if src}
     <audio bind:this={audio} {src} preload="auto"
       onplay={() => (playing = true)} onpause={() => (playing = false)} onended={() => { playing = false; current = 0; }}

@@ -9,10 +9,11 @@
   import { refreshSdkFile } from "./calls/sdkFile";
   import { initCalls } from "./calls/service.svelte";
   import { SDK_FILE_NAME, sdkHelperVerdict } from "./sdkHelper";
+  import { t } from "./i18n.svelte";
 
   const st = $derived(sdkFile.status);
   const verdict = $derived(sdkHelperVerdict(st, sdkFile.checking, sdkFile.error));
-  const folderLabel = isMac ? "Open in Finder" : OS === "windows" ? "Open in Explorer" : "Open the folder";
+  const folderLabel = $derived(isMac ? t("cfg.helper.openFinder") : OS === "windows" ? t("cfg.helper.openExplorer") : t("cfg.helper.openFolder"));
 
   $effect(() => { if (!SDK_BUNDLED && !sdkFile.status && !sdkFile.checking) void refreshSdkFile(); });
 
@@ -30,21 +31,21 @@
 
 {#if !SDK_BUNDLED}
   <section class="sdkhelp" aria-labelledby="sdkhelp-title">
-    <h3 id="sdkhelp-title">Install the Webex SDK file</h3>
-    <p class="muted">The SDK file turns on calls inside rustyex and more features synced with Webex. rustyex never downloads it. You fetch it from npm yourself and accept the Cisco terms for it. <a href={SDK_DOCS_URL} onclick={guide}>Open the install guide</a></p>
+    <h3 id="sdkhelp-title">{t("cfg.helper.title")}</h3>
+    <p class="muted">{t("cfg.helper.intro")} <a href={SDK_DOCS_URL} onclick={guide}>{t("cfg.helper.guide")}</a></p>
     <ol>
-      <li>Get the file <code>umd/webex.min.js</code> from the npm package <code>webex</code>. rustyex was tested with version 3.13.1.</li>
+      <li>{t("cfg.helper.step1a")} <code>umd/webex.min.js</code> {t("cfg.helper.step1b")} <code>webex</code>. {t("cfg.helper.step1c")}</li>
       <li>
-        Rename it to <code>{SDK_FILE_NAME}</code> and put it in this folder.
+        {t("cfg.helper.step2a")} <code>{SDK_FILE_NAME}</code> {t("cfg.helper.step2b")}
         {#if st}<code class="path">{st.dir}</code>{/if}
         <span class="act"><button class="btn small" onclick={openFolder}>{folderLabel}</button></span>
       </li>
       <li>
-        Check the file after you placed it.
-        <span class="act"><button class="btn small" onclick={check} disabled={sdkFile.checking}>Check the file</button></span>
+        {t("cfg.helper.step3")}
+        <span class="act"><button class="btn small" onclick={check} disabled={sdkFile.checking}>{t("cfg.helper.check")}</button></span>
       </li>
     </ol>
-    <p class="verdict {verdict.tone}" role="status" aria-label="SDK file check">{verdict.text}</p>
+    <p class="verdict {verdict.tone}" role="status" aria-label={t("cfg.helper.verdictLabel")}>{verdict.text}</p>
   </section>
 {/if}
 

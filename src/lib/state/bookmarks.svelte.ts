@@ -1,5 +1,6 @@
 // Space bookmarks. They stay on this computer, in local storage.
 import { notify } from "./core.svelte";
+import { t } from "../i18n.svelte";
 import { addBookmark, moveBookmark, parseBookmarks, removeBookmark, updateBookmark, type BookmarkMap } from "../bookmarks";
 
 const KEY = "rustyex.bookmarks";
@@ -51,7 +52,7 @@ export function deleteBookmark(roomId: string, id: string) {
   const before = bookmarksOf(roomId);
   const gone = before.find((b) => b.id === id);
   put(roomId, removeBookmark(before, id));
-  if (gone) notify("Removed the bookmark " + gone.title + ".", { label: "Undo", run: () => put(roomId, before) });
+  if (gone) notify(t("notice.bookmarks.removed", { title: gone.title }), { label: t("common.undo"), run: () => put(roomId, before) });
 }
 
 export function moveBookmarkBy(roomId: string, id: string, delta: number) {

@@ -1,5 +1,6 @@
 // Space tools. Jump to a date and export a space.
 import { tick } from "svelte";
+import { t, tn } from "../i18n.svelte";
 import { api } from "../api";
 import type { RoomView } from "../types";
 import { errText, formatDate } from "../util";
@@ -28,11 +29,11 @@ const MAX_DATE_PAGES = 200;
  */
 export async function jumpToDate(roomId: string, day: string) {
   const start = dayStartMs(day);
-  if (Number.isNaN(start)) { notify("Pick a date."); return; }
+  if (Number.isNaN(start)) { notify(t("notice.spaceTools.pickDate")); return; }
   await selectRoom(roomId);
   const list = () => app.messages[roomId] ?? [];
-  if (list().length === 0) { notify("This space has no messages yet."); return; }
-  if (!reachesDate(list(), start) && !app.noMore[roomId]) notify("Loading messages back to " + formatDate(new Date(start).toISOString()) + ".");
+  if (list().length === 0) { notify(t("notice.spaceTools.noMessages")); return; }
+  if (!reachesDate(list(), start) && !app.noMore[roomId]) notify(t("notice.spaceTools.loadingBack", { date: formatDate(new Date(start).toISOString()) }));
   app.loadingOlder = true;
   try {
     for (let page = 0; page < MAX_DATE_PAGES && !reachesDate(list(), start) && !app.noMore[roomId]; page++) {
@@ -46,8 +47,8 @@ export async function jumpToDate(roomId: string, day: string) {
   const target = firstOnOrAfter(list(), start);
   if (!target) return;
   const at = new Date(target.created).getTime();
-  if (at < start) notify("No messages on or after that date. Showing the newest message.");
-  else if (!reachesDate(list(), start) && at > start + 86_400_000) notify("The history of this space starts later. Showing the oldest message.");
+  if (at < start) notify(t("notice.spaceTools.noneAfter"));
+  else if (!reachesDate(list(), start) && at > start + 86_400_000) notify(t("notice.spaceTools.historyLater"));
   await tick();
   app.jump = { id: target.id, n: (app.jump?.n ?? 0) + 1 };
 }
@@ -58,14 +59,14 @@ export async function jumpToDate(roomId: string, day: string) {
 export async function exportSpace(room: RoomView, format: "md" | "json") {
   try {
     const messages = await api.exportMessages(room.id);
-    if (messages.length === 0) { notify("The cache has no messages for this space yet."); return; }
+    if (messages.length === 0) { notify(t("notice.spaceTools.cacheEmpty")); return; }
     // The files table knows the names. Files stay as links.
     const names = nameMap(await api.roomFiles(room.id).catch(() => []));
     const text = format === "md" ? toMarkdown(room.title, messages, names) : toJson(room.title, room.id, messages, names);
     const saved = await api.saveTextFile(exportFileName(room.title, format), text);
     // Linux and Windows save to the Downloads folder without a dialog, so the path is part of the note.
-    if (saved) notify("Exported " + messages.length + (messages.length === 1 ? " message" : " messages") + (isMac ? "." : " to " + saved + "."));
+    if (saved) notify(isMac ? tn("notice.spaceTools.exported", messages.length) : tn("notice.spaceTools.exportedTo", messages.length, { path: saved }));
   } catch (e) {
-    notify("Export failed. " + errText(e));
+    notify(t("notice.spaceTools.exportFail", { error: errText(e) }));
   }
 }

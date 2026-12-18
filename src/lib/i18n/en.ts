@@ -1,6 +1,9 @@
 // English messages. English is the source language. Every key needs a German text in de.ts.
 // Placeholders such as {name} get their values from t(). Keys that end in .one and .other are plural forms for tn().
-export const en = {
+// The parts in ./areas hold the messages of single screen groups.
+import { areas } from "./areas";
+
+const core = {
   "app.noUnread": "No unread spaces",
   "app.resizeRooms": "Resize room list",
   "app.resizeSplit": "Resize split view",
@@ -519,6 +522,28 @@ export const en = {
   "vip.added": "{name} is a VIP now.",
   "vip.noId": "This person has no id, so rustyex cannot mark them.",
   "vip.removed": "{name} is no longer a VIP.",
+} as const;
+
+/** Keys of the main catalog. The parts in ./areas add the rest. */
+export type CoreKey = keyof typeof core;
+export const coreEn: Record<CoreKey, string> = core;
+
+export const en = {
+  ...core,
+  ...areas.cfg.en,
+  ...areas.session.en,
+  ...areas.views.en,
+  ...areas.search.en,
+  ...areas.space.en,
+  ...areas.calls.en,
+  ...areas.dialog.en,
+  ...areas.media.en,
+  ...areas.notice.en,
+  ...areas.util.en,
+  ...areas.tray.en,
+  ...areas.logic.en,
+  ...areas.callx.en,
+  ...areas.misc.en,
 } as const;
 
 export type MessageKey = keyof typeof en;

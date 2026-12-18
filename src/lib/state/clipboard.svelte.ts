@@ -1,4 +1,5 @@
 import { notify } from "./core.svelte";
+import { t } from "../i18n.svelte";
 
 // ---------- clipboard ----------
 
@@ -15,7 +16,7 @@ export async function copyText(text: string) {
     el.select();
     const ok = document.execCommand("copy");
     el.remove();
-    if (!ok) { notify("Could not copy."); return; }
+    if (!ok) { notify(t("notice.clipboard.fail")); return; }
   }
-  notify("Copied");
+  notify(t("notice.clipboard.copied"));
 }

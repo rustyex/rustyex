@@ -5,6 +5,7 @@
   import { slidePill } from "./pill";
   import { loadEmoji } from "./emoji/data";
   import GifPanel from "./GifPanel.svelte";
+  import { t as tr } from "./i18n.svelte";
   import type { GifItem } from "./emoji/gif";
   import {
     CATEGORIES, COLS, HEAD_H, TONES, activeCategory, browseLayout, listLayout, loadRecent, loadTone, moveCursor,
@@ -54,9 +55,9 @@
 
   const layout = $derived.by(() => {
     const q = query.trim();
-    if (allowed) return listLayout(q ? search(allowedEmoji, q) : allowedEmoji, "No reaction found.");
+    if (allowed) return listLayout(q ? search(allowedEmoji, q) : allowedEmoji, tr("media.emoji.noReaction"));
     if (!groups) return listLayout([], "");
-    return q ? listLayout(search(all, q), "No emoji found.") : browseLayout(groups, recentEmoji);
+    return q ? listLayout(search(all, q), tr("media.emoji.noEmoji")) : browseLayout(groups, recentEmoji, COLS, tr("media.emoji.recentEmpty"));
   });
   const range = $derived(visibleRange(layout.rows, scrollTop, viewH));
   const visible = $derived(layout.rows.slice(range[0], range[1] + 1));
@@ -131,7 +132,7 @@
 
 <div class="backdrop" role="presentation" onpointerdown={onclose}></div>
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<div class="glass picker" role="dialog" aria-label={allowed ? "Reactions" : "Emoji"} tabindex="-1" onkeydown={keydown}>
+<div class="glass picker" role="dialog" aria-label={allowed ? tr("media.reactions") : tr("media.emoji.title")} tabindex="-1" onkeydown={keydown}>
   <div class="top">
     <input
       bind:this={searchEl}
@@ -139,31 +140,31 @@
       type="search"
       autocomplete="off"
       spellcheck="false"
-      placeholder={mode === "gif" ? "Search GIFs" : allowed ? "Search reactions" : "Search emoji"}
-      aria-label={mode === "gif" ? "Search GIFs" : "Search emoji"}
+      placeholder={mode === "gif" ? tr("media.emoji.searchGifs") : allowed ? tr("media.emoji.searchReactions") : tr("media.emoji.searchEmoji")}
+      aria-label={mode === "gif" ? tr("media.emoji.searchGifs") : tr("media.emoji.searchEmoji")}
       aria-activedescendant={mode === "emoji" && layout.flat[cursor] ? "emo-" + cursor : undefined}
       bind:value={query}
     />
     {#if !allowed && mode === "emoji"}
-      <button type="button" class="tone-btn" title="Skin tone" aria-label="Skin tone" aria-expanded={toneOpen} onclick={() => (toneOpen = !toneOpen)}>{TONES[tone].swatch}</button>
+      <button type="button" class="tone-btn" title={tr("media.emoji.skinTone")} aria-label={tr("media.emoji.skinTone")} aria-expanded={toneOpen} onclick={() => (toneOpen = !toneOpen)}>{TONES[tone].swatch}</button>
     {/if}
     {#if toneOpen}
-      <div class="tones" role="menu" aria-label="Skin tone">
+      <div class="tones" role="menu" aria-label={tr("media.emoji.skinTone")}>
         {#each TONES as t (t.id)}
-          <button type="button" role="menuitemradio" aria-checked={tone === t.id} class:on={tone === t.id} title={t.label} aria-label={t.label} onclick={() => setTone(t.id)}>{t.swatch}</button>
+          <button type="button" role="menuitemradio" aria-checked={tone === t.id} class:on={tone === t.id} title={tr(t.labelKey)} aria-label={tr(t.labelKey)} onclick={() => setTone(t.id)}>{t.swatch}</button>
         {/each}
       </div>
     {/if}
   </div>
 
   {#if !allowed}
-    <div class="tabs" role="tablist" aria-label="Emoji categories" use:slidePill>
+    <div class="tabs" role="tablist" aria-label={tr("media.emoji.categories")} use:slidePill>
       {#each CATEGORIES as c, i (c.id)}
         {@const on = mode === "emoji" && browsing && activeCat === i}
-        <button type="button" role="tab" class="tab" aria-selected={on} tabindex={on ? 0 : -1} title={c.label} aria-label={c.label} onclick={() => goTab(i)}>{c.icon}</button>
+        <button type="button" role="tab" class="tab" aria-selected={on} tabindex={on ? 0 : -1} title={tr(c.labelKey)} aria-label={tr(c.labelKey)} onclick={() => goTab(i)}>{c.icon}</button>
       {/each}
       {#if ongif}
-        <button type="button" role="tab" class="tab gif" aria-selected={mode === "gif"} tabindex={mode === "gif" ? 0 : -1} title="GIFs" aria-label="GIFs" onclick={goGif}>GIF</button>
+        <button type="button" role="tab" class="tab gif" aria-selected={mode === "gif"} tabindex={mode === "gif" ? 0 : -1} title={tr("media.emoji.gifs")} aria-label={tr("media.emoji.gifs")} onclick={goGif}>GIF</button>
       {/if}
     </div>
   {/if}
@@ -175,7 +176,7 @@
       <div class="space" style:height="{layout.height}px">
         {#each visible as row (row.top)}
           {#if row.kind === "head"}
-            <div class="head" style:top="{row.top}px" style:height="{row.h}px">{row.label}</div>
+            <div class="head" style:top="{row.top}px" style:height="{row.h}px">{CATEGORIES[row.cat] ? tr(CATEGORIES[row.cat].labelKey) : row.label}</div>
           {:else if row.kind === "note"}
             <div class="empty" style:top="{row.top}px" style:height="{row.h}px">{row.text}</div>
           {:else}
@@ -187,7 +188,7 @@
             </div>
           {/if}
         {/each}
-        {#if !groups && !allowed}<div class="empty" style:top="0px" style:height="34px">Loading</div>{/if}
+        {#if !groups && !allowed}<div class="empty" style:top="0px" style:height="34px">{tr("media.loading")}</div>{/if}
       </div>
     </div>
   {/if}

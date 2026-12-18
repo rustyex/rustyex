@@ -1,6 +1,7 @@
 <script lang="ts">
   // The quick reaction list. The reaction pills and the message toolbar both open it.
   import { QUICK_REACTIONS } from "../bridge/reactions";
+  import { t as tr } from "../i18n.svelte";
 
   interface Props {
     onpick: (emoji: string) => void;
@@ -15,8 +16,8 @@
   }
 </script>
 
-<button type="button" class="scrim" aria-label="Close" tabindex="-1" onpointerdown={onclose}></button>
-<div class="glass quick {placement}" role="menu" tabindex="-1" aria-label="Reactions" onkeydown={key}>
+<button type="button" class="scrim" aria-label={tr("common.close")} tabindex="-1" onpointerdown={onclose}></button>
+<div class="glass quick {placement}" role="menu" tabindex="-1" aria-label={tr("media.reactions")} onkeydown={key}>
   {#each QUICK_REACTIONS as e (e)}
     <button type="button" role="menuitem" onclick={() => onpick(e)} aria-label={e}>{e}</button>
   {/each}

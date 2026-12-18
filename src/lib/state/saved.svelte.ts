@@ -1,6 +1,7 @@
 // State of flags, reminders and read later items (S10).
 // Reminders stay on this computer. Flags sync with Webex through the bridge when it is on.
 import { api, isTauri } from "../api";
+import { t } from "../i18n.svelte";
 import { getSdk } from "../bridge/sdk";
 import { createFlag, deleteFlag, listFlags } from "../bridge/flags";
 import { reportFail } from "../bridge/status";
@@ -55,7 +56,7 @@ export async function saveAs(m: MessageRef, kind: SavedKind, at: Date | null = n
     return;
   }
   if (kind === "flag") {
-    if (savedOf("flag").length >= FLAG_WARN_AT) notify("You have " + savedOf("flag").length + " flags. Webex may limit flags to 200.");
+    if (savedOf("flag").length >= FLAG_WARN_AT) notify(t("notice.saved.flagsWarn", { n: savedOf("flag").length }));
     const url = await withSdk((sdk) => createFlag(sdk, m.roomId, m.id));
     if (url) { await api.setRemoteFlag(m.id, url).catch(() => {}); await loadSaved(); }
   }
@@ -97,7 +98,7 @@ export function remindPresets(now: Date = new Date()): RemindPreset[] {
 
 /** Sets a reminder. Webex allows reminders up to 28 days, rustyex has no limit. */
 export async function remindAt(m: MessageRef, at: Date) {
-  if (!(at.getTime() > Date.now())) { notify("Pick a time in the future."); return; }
+  if (!(at.getTime() > Date.now())) { notify(t("composer.future")); return; }
   await saveAs(m, "reminder", at);
 }
 
@@ -117,8 +118,8 @@ export async function checkReminders() {
     if (fired.length === 0) return;
     await loadSaved();
     for (const i of fired.slice(0, 3)) {
-      const text = i.deleted ? "Message deleted" : (i.roomTitle ? i.roomTitle + ": " : "") + i.text;
-      notify((i.missed ? "Missed reminder. " : "Reminder. ") + text, { label: "Open", run: () => openSaved(i) });
+      const text = i.deleted ? t("notice.saved.deleted") : (i.roomTitle ? i.roomTitle + ": " : "") + i.text;
+      notify(t(i.missed ? "notice.saved.missed" : "notice.saved.reminder", { text }), { label: t("notice.open"), run: () => openSaved(i) });
     }
   } catch {
     // The core is not ready yet. The next poll tries again.

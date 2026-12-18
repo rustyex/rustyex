@@ -10,6 +10,7 @@ import { toggleQuietHours, quietEnabled } from "./quiet.svelte";
 import { focusIsActive, startFocus, stopFocus, toggleFocus } from "./attention.svelte";
 import { keys } from "../platform";
 import { popOutSpace } from "./popout.svelte";
+import { t as tr, tOr } from "../i18n.svelte";
 
 // ---------- overlays ----------
 
@@ -36,35 +37,37 @@ export function escape(): boolean {
 
 export interface Action { id: string; title: string; hint?: string; run: () => void }
 
+const onOff = (on: boolean) => tr(on ? "space.act.on" : "space.act.off");
+
 export function actions(): Action[] {
   const room = app.rooms.find((r) => r.id === app.selectedId);
   const list: Action[] = [
-    { id: "msgs", title: "Go to Messaging", run: () => setView("messaging") },
-    { id: "threads", title: "Go to Threads", run: () => setView("threads") },
-    { id: "meet", title: "Go to Meetings", run: () => setView("meetings") },
-    { id: "ment", title: "Go to Mentions", run: () => setView("mentions") },
-    { id: "split", title: split.roomId ? "Close split view" : "Open split view", hint: keys("Mod+\\"), run: toggleSplit },
-    { id: "personal", title: "My personal room", run: openPersonalRoom },
-    { id: "create", title: "Create a space", run: () => openDialog("createSpace") },
-    { id: "direct", title: "Message a person", run: () => openDialog("direct") },
-    { id: "settings", title: "Open settings", run: () => openDialog("settings") },
-    { id: "theme", title: "Toggle theme", hint: "Now " + app.settings.theme, run: toggleTheme },
-    { id: "density", title: "Toggle compact mode", hint: app.settings.density === "compact" ? "On" : "Off", run: toggleDensity },
-    { id: "replies", title: "Toggle thread replies in timeline", hint: app.settings.showThreadReplies ? "On" : "Off", run: () => void updateSettings({ showThreadReplies: !app.settings.showThreadReplies }) },
-    { id: "enter", title: "Toggle send on Enter", hint: app.settings.sendOnEnter ? "On" : "Off", run: toggleSendOnEnter },
-    { id: "quiet", title: "Toggle quiet hours", hint: quietEnabled() ? "On" : "Off", run: toggleQuietHours },
-    { id: "focus", title: "Toggle focus mode", hint: focusIsActive() ? "On" : "Off", run: toggleFocus },
-    ...(focusIsActive() ? [] : [{ id: "focus-1h", title: "Start focus mode for 1 hour", run: () => startFocus(60) }]),
-    ...(focusIsActive() ? [{ id: "focus-off", title: "Stop focus mode", run: stopFocus }] : []),
-    { id: "search", title: "Search messages", hint: keys("Mod+Shift+F"), run: openSearch },
-    { id: "logout", title: "Log out", run: () => void logout() },
+    { id: "msgs", title: tr("space.act.msgs"), run: () => setView("messaging") },
+    { id: "threads", title: tr("space.act.threads"), run: () => setView("threads") },
+    { id: "meet", title: tr("space.act.meet"), run: () => setView("meetings") },
+    { id: "ment", title: tr("space.act.ment"), run: () => setView("mentions") },
+    { id: "split", title: split.roomId ? tr("space.act.splitClose") : tr("space.act.splitOpen"), hint: keys("Mod+\\"), run: toggleSplit },
+    { id: "personal", title: tr("space.act.personal"), run: openPersonalRoom },
+    { id: "create", title: tr("space.act.create"), run: () => openDialog("createSpace") },
+    { id: "direct", title: tr("space.act.direct"), run: () => openDialog("direct") },
+    { id: "settings", title: tr("space.act.settings"), run: () => openDialog("settings") },
+    { id: "theme", title: tr("space.act.theme"), hint: tr("space.act.themeNow", { theme: tOr("space.act.theme." + app.settings.theme, app.settings.theme) }), run: toggleTheme },
+    { id: "density", title: tr("space.act.density"), hint: onOff(app.settings.density === "compact"), run: toggleDensity },
+    { id: "replies", title: tr("space.act.replies"), hint: onOff(!!app.settings.showThreadReplies), run: () => void updateSettings({ showThreadReplies: !app.settings.showThreadReplies }) },
+    { id: "enter", title: tr("space.act.enter"), hint: onOff(!!app.settings.sendOnEnter), run: toggleSendOnEnter },
+    { id: "quiet", title: tr("space.act.quiet"), hint: onOff(!!quietEnabled()), run: toggleQuietHours },
+    { id: "focus", title: tr("space.act.focus"), hint: onOff(!!focusIsActive()), run: toggleFocus },
+    ...(focusIsActive() ? [] : [{ id: "focus-1h", title: tr("space.act.focus1h"), run: () => startFocus(60) }]),
+    ...(focusIsActive() ? [{ id: "focus-off", title: tr("space.act.focusOff"), run: stopFocus }] : []),
+    { id: "search", title: tr("space.act.search"), hint: keys("Mod+Shift+F"), run: openSearch },
+    { id: "logout", title: tr("space.act.logout"), run: () => void logout() },
   ];
   if (room) {
     list.push(
-      { id: "pin", title: room.pinned ? "Unpin this room" : "Pin this room", run: () => void setPrefs(room.id, { pinned: !room.pinned }) },
-      { id: "mute", title: room.muted ? "Unmute this room" : "Mute this room", run: () => void setPrefs(room.id, { muted: !room.muted }) },
-      { id: "details", title: "Space details", run: () => openDetails(room.id) },
-      { id: "popout", title: "Open this space in a new window", run: () => void popOutSpace(room) },
+      { id: "pin", title: room.pinned ? tr("space.act.unpinRoom") : tr("space.act.pinRoom"), run: () => void setPrefs(room.id, { pinned: !room.pinned }) },
+      { id: "mute", title: room.muted ? tr("space.act.unmuteRoom") : tr("space.act.muteRoom"), run: () => void setPrefs(room.id, { muted: !room.muted }) },
+      { id: "details", title: tr("space.act.details"), run: () => openDetails(room.id) },
+      { id: "popout", title: tr("space.act.popout"), run: () => void popOutSpace(room) },
     );
   }
   return list;

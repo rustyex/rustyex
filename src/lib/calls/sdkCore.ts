@@ -7,6 +7,7 @@ import { createDeviceOnlyAdapter, probeDeviceAdapter, scrubStoredNamespaces } fr
 import { hostHub } from "./model";
 import type { Backend, CallLayout, HostControls, JoinOptions, JoinResult, Participant, RemoteTile, Session, SessionHooks } from "./model";
 import { toCallError } from "./errors";
+import { t } from "../i18n.svelte";
 import { installHttpShimForTauri } from "../bridge/httpShim";
 import { installWsShimForTauri } from "../bridge/wsShim";
 import { currentLook, onBackgroundChange, reportBackgroundMissing } from "./background/store.svelte";
@@ -507,7 +508,7 @@ class WebexSession implements Session, HostControls {
   }
 
   async setAudioMuted(muted: boolean): Promise<void> {
-    if (!this.mic) throw new Error("No microphone");
+    if (!this.mic) throw new Error(t("callx.err.noMic"));
     this.mic.setUserMuted(muted);
   }
 

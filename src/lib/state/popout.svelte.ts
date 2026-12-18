@@ -1,6 +1,7 @@
 // A space in its own window. The main window opens it. The popped out window runs initPopout.
 // Both windows get the same core events from Rust, so messages, edits and typing stay in sync.
 import { api, onCoreEvent } from "../api";
+import { t } from "../i18n.svelte";
 import type { CoreEvent, RoomView } from "../types";
 import { errText } from "../util";
 import { displayTitle } from "./spaceTitle";
@@ -18,7 +19,7 @@ export async function popOutSpace(room: Pick<RoomView, "id" | "title" | "isDirec
   try {
     await api.openSpaceWindow(room.id, displayTitle(room as RoomView));
   } catch (e) {
-    notify("Could not open the window. " + errText(e));
+    notify(t("notice.popout.openFail", { error: errText(e) }));
   }
 }
 
@@ -71,7 +72,7 @@ export async function initPopout(roomId: string): Promise<() => void> {
   applyTheme();
   try {
     if ((await api.sessionStatus()) !== "loggedIn") {
-      app.loginError = "Log in with the main window of rustyex first.";
+      app.loginError = t("notice.popout.loginFirst");
       app.phase = "login";
       return () => {};
     }

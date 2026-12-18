@@ -1,5 +1,6 @@
 // State of saved room filters, the folder filter and empty folders. They stay on this computer.
 import { app, notify } from "./core.svelte";
+import { t } from "../i18n.svelte";
 import { cleanName, isDefaultCriteria, parseFilters, parseFolders, sameCriteria, suggestName, type FilterCriteria, type SavedFilter } from "./filters";
 
 const FILTERS_KEY = "rustyex.savedFilters";
@@ -43,7 +44,7 @@ export function clearFilter() {
 export function saveCurrentFilter(name: string): boolean {
   const c = currentCriteria();
   const n = cleanName(name || suggestName(c), filters.saved.map((f) => f.name));
-  if (!n) { notify("Enter a name that no other filter has."); return false; }
+  if (!n) { notify(t("notice.filters.name")); return false; }
   filters.saved = [...filters.saved, { id: "f" + Date.now().toString(36), name: n, ...c }];
   write(FILTERS_KEY, filters.saved);
   return true;

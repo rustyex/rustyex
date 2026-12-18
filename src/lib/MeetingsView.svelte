@@ -1,5 +1,6 @@
 <script lang="ts">
   import { slidePill } from "./pill";
+  import { t as tr, formatDateWith } from "./i18n.svelte";
   import { onMount, tick } from "svelte";
   import { app, loadMeetings, selectRoom } from "./state.svelte";
   import { callsExternal, joinMeetingLink, openInBrowser } from "./calls/entry";
@@ -77,26 +78,25 @@
 
   function minutes(m: MeetingView): string {
     const mins = Math.round((new Date(m.end).getTime() - new Date(m.start).getTime()) / 60_000);
-    return mins >= 60 ? Math.floor(mins / 60) + " h" + (mins % 60 ? " " + (mins % 60) + " min" : "") : mins + " min";
+    if (mins < 60) return tr("search.meet.dur.min", { n: mins });
+    return mins % 60 ? tr("search.meet.dur.hmin", { h: Math.floor(mins / 60), m: mins % 60 }) : tr("search.meet.dur.h", { h: Math.floor(mins / 60) });
   }
 
   function items(m: MeetingView): MenuItem[] {
     const started = new Date(m.start).getTime() <= now;
     return [
-      ...(started ? [{ label: "Transcript and summary", icon: "quote", run: () => { calMenu = null; notesFor = m; } } as MenuItem] : []),
-      { label: "Edit", icon: "edit", run: () => { calMenu = null; requestEdit(m); } },
-      { label: "Copy link", icon: "link", run: () => { calMenu = null; void copyMeetingLink(m); } },
-      { label: "Copy invitation", icon: "copy", run: () => { calMenu = null; void copyInvitation(m); } },
-      { label: "Open in browser", icon: "external", run: () => { calMenu = null; void openInBrowser(m.webLink); } },
-      { label: "Cancel meeting", icon: "trash", danger: true, sep: true, run: () => { calMenu = null; requestCancel(m); } },
+      ...(started ? [{ label: tr("search.meet.menu.transcript"), icon: "quote", run: () => { calMenu = null; notesFor = m; } } as MenuItem] : []),
+      { label: tr("search.meet.menu.edit"), icon: "edit", run: () => { calMenu = null; requestEdit(m); } },
+      { label: tr("search.meet.menu.copyLink"), icon: "link", run: () => { calMenu = null; void copyMeetingLink(m); } },
+      { label: tr("search.meet.menu.copyInvite"), icon: "copy", run: () => { calMenu = null; void copyInvitation(m); } },
+      { label: tr("search.meet.menu.browser"), icon: "external", run: () => { calMenu = null; void openInBrowser(m.webLink); } },
+      { label: tr("search.meet.menu.cancel"), icon: "trash", danger: true, sep: true, run: () => { calMenu = null; requestCancel(m); } },
     ];
   }
   const dropItems = (m: MeetingView): DropItem[] => items(m).map((i) => ({ label: i.label, icon: i.icon, run: i.run, danger: i.danger, separatorBefore: i.sep }));
 
   // ---------- week calendar ----------
   const HOUR = 48;
-  const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric" });
-  const rangeFmt = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
 
   const days = $derived.by(() => {
     const out: { start: number; label: string; today: boolean; events: { m: MeetingView; top: number; height: number; lane: number; lanes: number }[] }[] = [];
@@ -119,11 +119,11 @@
         laneEnds[lane] = me;
         return { m, lane, top: ((ms - s) / 3_600_000) * HOUR, height: Math.max(((me - ms) / 3_600_000) * HOUR, 20) };
       });
-      out.push({ start: s, label: dayFmt.format(d), today: new Date(s).toDateString() === new Date().toDateString(), events: placed.map((p) => ({ ...p, lanes: laneEnds.length })) });
+      out.push({ start: s, label: formatDateWith(d, { weekday: "short", day: "numeric" }), today: new Date(s).toDateString() === new Date().toDateString(), events: placed.map((p) => ({ ...p, lanes: laneEnds.length })) });
     }
     return out;
   });
-  const weekLabel = $derived(rangeFmt.format(new Date(mtg.weekStart)) + " to " + rangeFmt.format(new Date(mtg.weekStart + 6 * 86_400_000)));
+  const weekLabel = $derived(tr("search.meet.range", { from: formatDateWith(mtg.weekStart, { month: "short", day: "numeric" }), to: formatDateWith(mtg.weekStart + 6 * 86_400_000, { month: "short", day: "numeric" }) }));
   const nowTop = $derived(((now - new Date(new Date(now).setHours(0, 0, 0, 0)).getTime()) / 3_600_000) * HOUR);
 
   $effect(() => {
@@ -135,22 +135,22 @@
   }
 </script>
 
-<section class="view" aria-label="Meetings">
+<section class="view" aria-label={tr("search.meet.title")}>
   <header>
-    <h1>Meetings</h1>
-    <div class="tabs" role="tablist" aria-label="Meetings sections" use:slidePill>
-      <button role="tab" class="tab" class:on={section === "meetings"} aria-selected={section === "meetings"} onclick={() => (section = "meetings")}>Calendar</button>
-      <button role="tab" class="tab" class:on={section === "recordings"} aria-selected={section === "recordings"} onclick={() => (section = "recordings")}>Recordings</button>
-      <button role="tab" class="tab" class:on={section === "transcripts"} aria-selected={section === "transcripts"} onclick={() => (section = "transcripts")}>Transcripts</button>
+    <h1>{tr("search.meet.title")}</h1>
+    <div class="tabs" role="tablist" aria-label={tr("search.meet.sections")} use:slidePill>
+      <button role="tab" class="tab" class:on={section === "meetings"} aria-selected={section === "meetings"} onclick={() => (section = "meetings")}>{tr("search.meet.tab.calendar")}</button>
+      <button role="tab" class="tab" class:on={section === "recordings"} aria-selected={section === "recordings"} onclick={() => (section = "recordings")}>{tr("search.meet.tab.recordings")}</button>
+      <button role="tab" class="tab" class:on={section === "transcripts"} aria-selected={section === "transcripts"} onclick={() => (section = "transcripts")}>{tr("search.meet.tab.transcripts")}</button>
     </div>
     {#if section === "meetings"}
     <div class="actions">
-      <div class="seg" role="group" aria-label="Layout" use:slidePill>
-        <button class:on={mtg.mode === "list"} onclick={() => setMode("list")} aria-pressed={mtg.mode === "list"}>List</button>
-        <button class:on={mtg.mode === "week"} onclick={() => setMode("week")} aria-pressed={mtg.mode === "week"}>Week</button>
+      <div class="seg" role="group" aria-label={tr("search.meet.layout")} use:slidePill>
+        <button class:on={mtg.mode === "list"} onclick={() => setMode("list")} aria-pressed={mtg.mode === "list"}>{tr("search.meet.list")}</button>
+        <button class:on={mtg.mode === "week"} onclick={() => setMode("week")} aria-pressed={mtg.mode === "week"}>{tr("search.meet.week")}</button>
       </div>
-      <button class="btn" onclick={() => { void loadMeetings(); if (mtg.mode === "week") void loadWeek(); }} disabled={app.meetingsLoading || mtg.weekLoading}>{app.meetingsLoading || mtg.weekLoading ? "Refreshing..." : "Refresh"}</button>
-      <button class="btn primary" onclick={openSchedule}><Icon name="plus" size={15} /> Schedule</button>
+      <button class="btn" onclick={() => { void loadMeetings(); if (mtg.mode === "week") void loadWeek(); }} disabled={app.meetingsLoading || mtg.weekLoading}>{app.meetingsLoading || mtg.weekLoading ? tr("search.meet.refreshing") : tr("search.meet.refresh")}</button>
+      <button class="btn primary" onclick={openSchedule}><Icon name="plus" size={15} /> {tr("search.meet.schedule")}</button>
     </div>
     {/if}
   </header>
@@ -160,9 +160,9 @@
     <div class="recs"><TranscriptsList /></div>
   {:else if mtg.mode === "week"}
     <div class="weekbar">
-      <button class="icon-btn" onclick={() => shiftWeek(-1)} aria-label="Previous week"><span class="flip"><Icon name="chevron" size={16} /></span></button>
-      <button class="btn small" onclick={() => shiftWeek(0)}>Today</button>
-      <button class="icon-btn" onclick={() => shiftWeek(1)} aria-label="Next week"><Icon name="chevron" size={16} /></button>
+      <button class="icon-btn" onclick={() => shiftWeek(-1)} aria-label={tr("search.meet.prevWeek")}><span class="flip"><Icon name="chevron" size={16} /></span></button>
+      <button class="btn small" onclick={() => shiftWeek(0)}>{tr("search.meet.today")}</button>
+      <button class="icon-btn" onclick={() => shiftWeek(1)} aria-label={tr("search.meet.nextWeek")}><Icon name="chevron" size={16} /></button>
       <span class="range">{weekLabel}</span>
     </div>
     <div class="cal">
@@ -182,7 +182,7 @@
                 class="ev" class:now={isNow(ev.m)} class:past={isPast(ev.m)}
                 style:top="{ev.top}px" style:height="{ev.height}px"
                 style:left="calc({(ev.lane / ev.lanes) * 100}% + 2px)" style:width="calc({100 / ev.lanes}% - 4px)"
-                title="{ev.m.title}, {formatTime(ev.m.start)} to {formatTime(ev.m.end)}"
+                title={tr("search.meet.eventTip", { title: ev.m.title, start: formatTime(ev.m.start), end: formatTime(ev.m.end) })}
                 onclick={(e) => openCal(e, ev.m)}
               >
                 <b>{ev.m.title}</b>
@@ -195,13 +195,13 @@
     </div>
   {:else}
   <div class="scroll">
-    <h2 class="first">My personal room</h2>
+    <h2 class="first">{tr("search.meet.personalRoom")}</h2>
     <div class="personal"><PersonalRoomCard /></div>
-    <h2>Upcoming meetings</h2>
+    <h2>{tr("search.meet.upcoming")}</h2>
     {#if app.meetingsLoading && app.meetings.length === 0}
-      <p class="muted center">Loading...</p>
+      <p class="muted center">{tr("common.loading")}</p>
     {:else if groups.length === 0}
-      <p class="muted center">No meetings in the next 7 days.</p>
+      <p class="muted center">{tr("search.meet.none")}</p>
     {/if}
     {#each groups as g (g.label)}
       <h2>{g.label}</h2>
@@ -213,52 +213,52 @@
               <span class="muted d">{minutes(m)}</span>
             </div>
             <div class="info">
-              <span class="title">{m.title}{#if isNow(m)} <span class="live">Now</span>{/if}{#if m.seriesId || m.recurrence} <span class="rep" title="Part of a series">Series</span>{/if}</span>
+              <span class="title">{m.title}{#if isNow(m)} <span class="live">{tr("search.meet.now")}</span>{/if}{#if m.seriesId || m.recurrence} <span class="rep" title={tr("search.meet.seriesTip")}>{tr("search.meet.series")}</span>{/if}</span>
               <span class="sub muted">
-                {formatTime(m.start)} to {formatTime(m.end)}
-                {#if m.hostDisplayName} · Host {m.hostDisplayName}{/if}
+                {tr("search.meet.range", { from: formatTime(m.start), to: formatTime(m.end) })}
+                {#if m.hostDisplayName} · {tr("search.meet.host", { name: m.hostDisplayName })}{/if}
                 {#if m.meetingNumber} · {m.meetingNumber}{/if}
               </span>
             </div>
             {#if m.roomId}
-              <button class="btn ghost" onclick={() => selectRoom(m.roomId!)} title="Open the space">Space</button>
+              <button class="btn ghost" onclick={() => selectRoom(m.roomId!)} title={tr("search.meet.openSpaceTip")}>{tr("search.meet.space")}</button>
             {/if}
-            <Dropdown items={dropItems(m)} label="Actions for {m.title}" />
-            <button class="btn {isNow(m) ? 'primary' : ''}" onclick={() => joinMeetingLink(m.webLink, m.title, m.roomId)} disabled={call.status !== "idle"} title={callsExternal() ? "Join in the Webex app" : "Join in rustyex"}><Icon name="video" size={15} /> {callsExternal() ? "Join in Webex" : "Join"}</button>
+            <Dropdown items={dropItems(m)} label={tr("search.meet.actionsFor", { title: m.title })} />
+            <button class="btn {isNow(m) ? 'primary' : ''}" onclick={() => joinMeetingLink(m.webLink, m.title, m.roomId)} disabled={call.status !== "idle"} title={callsExternal() ? tr("search.meet.joinTipExt") : tr("search.meet.joinTip")}><Icon name="video" size={15} /> {callsExternal() ? tr("search.meet.joinExt") : tr("search.meet.join")}</button>
           </li>
         {/each}
       </ul>
     {/each}
     <!-- Calendar meetings need EventKit, so Linux and Windows skip this section. -->
     {#if isMac}
-    <h2>Mac calendar</h2>
+    <h2>{tr("search.meet.macCal")}</h2>
     {#if !cal.enabled}
       <div class="calbox">
-        <p>Show meetings from your Mac calendar. rustyex finds Webex, Zoom, Teams and Google Meet links and adds a Join button. It reads your calendar on this Mac only and sends nothing away.</p>
-        <button class="btn primary" onclick={() => void enableCalendar()} disabled={cal.loading}>Show my calendar</button>
+        <p>{tr("search.meet.calIntro")}</p>
+        <button class="btn primary" onclick={() => void enableCalendar()} disabled={cal.loading}>{tr("search.meet.showCal")}</button>
       </div>
     {:else if calProblem}
       <div class="calbox">
         <p>{calProblem}</p>
         <span class="row">
-          {#if cal.access === "denied"}<button class="btn" onclick={() => void openCalendarSettings()}>Open System Settings</button>{/if}
-          <button class="btn ghost" onclick={() => void refreshCalendar()}>Check again</button>
-          <button class="btn ghost" onclick={disableCalendar}>Turn off</button>
+          {#if cal.access === "denied"}<button class="btn" onclick={() => void openCalendarSettings()}>{tr("search.meet.openSysSettings")}</button>{/if}
+          <button class="btn ghost" onclick={() => void refreshCalendar()}>{tr("search.meet.checkAgain")}</button>
+          <button class="btn ghost" onclick={disableCalendar}>{tr("search.meet.turnOff")}</button>
         </span>
       </div>
     {:else if cal.access === "notDetermined"}
       <div class="calbox">
-        <p>rustyex needs your permission to read the calendar.</p>
+        <p>{tr("search.meet.calPermission")}</p>
         <span class="row">
-          <button class="btn primary" onclick={() => void enableCalendar()} disabled={cal.loading}>Allow calendar access</button>
-          <button class="btn ghost" onclick={disableCalendar}>Turn off</button>
+          <button class="btn primary" onclick={() => void enableCalendar()} disabled={cal.loading}>{tr("search.meet.allowCal")}</button>
+          <button class="btn ghost" onclick={disableCalendar}>{tr("search.meet.turnOff")}</button>
         </span>
       </div>
     {:else if cal.loading && calGroups.length === 0}
-      <p class="muted center">Loading...</p>
+      <p class="muted center">{tr("common.loading")}</p>
     {:else if calGroups.length === 0}
-      <p class="muted">No calendar events with a meeting link in the next 7 days.</p>
-      <button class="btn ghost small" onclick={disableCalendar}>Turn off calendar meetings</button>
+      <p class="muted">{tr("search.meet.calEmpty")}</p>
+      <button class="btn ghost small" onclick={disableCalendar}>{tr("search.meet.turnOffCal")}</button>
     {:else}
       {#each calGroups as g (g.label)}
         <h2>{g.label}</h2>
@@ -271,15 +271,15 @@
                 <span class="muted d">{formatTime(e.end)}</span>
               </div>
               <div class="info">
-                <span class="title">{e.title}{#if live} <span class="live">Now</span>{/if} <span class="rep">{PROVIDER_LABEL[e.provider]}</span></span>
+                <span class="title">{e.title}{#if live} <span class="live">{tr("search.meet.now")}</span>{/if} <span class="rep">{PROVIDER_LABEL[e.provider]}</span></span>
                 <span class="sub muted">{e.calendar}{#if e.location} · {e.location}{/if}</span>
               </div>
-              <button class="btn {live ? 'primary' : ''}" onclick={() => void openInBrowser(e.joinUrl)} title="Open the meeting link"><Icon name="video" size={15} /> Join</button>
+              <button class="btn {live ? 'primary' : ''}" onclick={() => void openInBrowser(e.joinUrl)} title={tr("search.meet.openLinkTip")}><Icon name="video" size={15} /> {tr("search.meet.join")}</button>
             </li>
           {/each}
         </ul>
       {/each}
-      <button class="btn ghost small off" onclick={disableCalendar}>Turn off calendar meetings</button>
+      <button class="btn ghost small off" onclick={disableCalendar}>{tr("search.meet.turnOffCal")}</button>
     {/if}
     {/if}
   </div>
@@ -288,25 +288,25 @@
 {#each dialogViews().filter((d) => d.id === "prejoin") as d (d.id)}<d.component />{/each}
 {#if mtg.formOpen && !mtg.preset}<MeetingForm />{/if}
 {#if calMenu}
-  <Menu items={items(calMenu.m)} x={calMenu.x} y={calMenu.y} label="Meeting actions" onclose={() => (calMenu = null)}>
-    {#snippet header()}<div class="mh">{calMenu?.m.title}<br /><span class="muted">{calMenu ? formatTime(calMenu.m.start) + " to " + formatTime(calMenu.m.end) : ""}</span></div>{/snippet}
+  <Menu items={items(calMenu.m)} x={calMenu.x} y={calMenu.y} label={tr("search.meet.menuLabel")} onclose={() => (calMenu = null)}>
+    {#snippet header()}<div class="mh">{calMenu?.m.title}<br /><span class="muted">{calMenu ? tr("search.meet.range", { from: formatTime(calMenu.m.start), to: formatTime(calMenu.m.end) }) : ""}</span></div>{/snippet}
   </Menu>
 {/if}
 {#if notesFor}
   {@const nm = notesFor}
   {@const range = meetingRange(nm)}
-  <Modal title={"Webex notes of " + nm.title} width={560} onclose={() => (notesFor = null)}>
-    <WebexNotes from={range.from} to={range.to} filter={(t) => transcriptMatchesMeeting(t, nm)} emptyText="Webex has no transcript for this meeting yet. It appears after the meeting ends, when AI Assistant was on." />
+  <Modal title={tr("search.meet.notesTitle", { title: nm.title })} width={560} onclose={() => (notesFor = null)}>
+    <WebexNotes from={range.from} to={range.to} filter={(t) => transcriptMatchesMeeting(t, nm)} emptyText={tr("search.meet.notesEmpty")} />
   </Modal>
 {/if}
 {#if mtg.scopePrompt}
   {@const p = mtg.scopePrompt}
-  <Modal title={p.action === "edit" ? "Edit recurring meeting" : "Cancel recurring meeting"} width={400} onclose={() => (mtg.scopePrompt = null)}>
-    <p class="ask">{p.meeting.title} repeats. Which meetings do you want to {p.action === "edit" ? "edit" : "cancel"}?</p>
+  <Modal title={p.action === "edit" ? tr("search.meet.editRecurring") : tr("search.meet.cancelRecurring")} width={400} onclose={() => (mtg.scopePrompt = null)}>
+    <p class="ask">{p.action === "edit" ? tr("search.meet.repeatsEdit", { title: p.meeting.title }) : tr("search.meet.repeatsCancel", { title: p.meeting.title })}</p>
     {#snippet footer()}
-      <button class="btn" onclick={() => (mtg.scopePrompt = null)}>Back</button>
-      <button class="btn" onclick={() => chooseScope("occurrence")}>This meeting</button>
-      <button class="btn primary" data-autofocus onclick={() => chooseScope("series")}>The series</button>
+      <button class="btn" onclick={() => (mtg.scopePrompt = null)}>{tr("search.meet.back")}</button>
+      <button class="btn" onclick={() => chooseScope("occurrence")}>{tr("search.meet.thisMeeting")}</button>
+      <button class="btn primary" data-autofocus onclick={() => chooseScope("series")}>{tr("search.meet.theSeries")}</button>
     {/snippet}
   </Modal>
 {/if}

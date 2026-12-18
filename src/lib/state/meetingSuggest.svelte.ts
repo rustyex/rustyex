@@ -1,6 +1,7 @@
 // The Schedule a meeting offer above the composer. A chat that talks about a meeting shows it.
 // The local model reads the chat and fills the meeting form. The user always confirms.
 import { api } from "../api";
+import { t } from "../i18n.svelte";
 import { chatLines, localNow, parseHint } from "../llm/meetingLogic";
 import type { MessageView, RoomView } from "../types";
 import { stripMarkdown } from "../markdown";
@@ -30,7 +31,7 @@ export async function startSuggestedMeeting(room: RoomView, messages: MessageVie
   try {
     await refreshLlmModel();
     if (!llm.model?.present) {
-      notify("Download the language model in Settings, Advanced to fill the form from the chat.");
+      notify(t("notice.suggest.needModel"));
       await scheduleForRoom(room);
     } else {
       const lines = chatLines(messages, (t) => stripMarkdown(t, 500));
@@ -38,9 +39,9 @@ export async function startSuggestedMeeting(room: RoomView, messages: MessageVie
       try {
         hint = parseHint(await api.llmExtractMeeting("mt" + Date.now() + "-" + ++counter, lines, localNow(new Date())));
       } catch (e) {
-        notify("Could not read the chat. " + errText(e));
+        notify(t("notice.suggest.readFail", { error: errText(e) }));
       }
-      if (!hint) notify("The chat gives no meeting details. Fill in the form.");
+      if (!hint) notify(t("notice.suggest.noDetails"));
       await scheduleForRoom(room, hint);
     }
     dismissSuggestion(triggerId);

@@ -3,6 +3,7 @@
   import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
   import Icon from "../Icon.svelte";
   import { errText } from "../util";
+  import { t } from "../i18n.svelte";
 
   let { data, name }: { data: Uint8Array; name: string } = $props();
 
@@ -144,31 +145,31 @@
   });
 </script>
 
-<div class="scroller" bind:this={scroller} {onscroll} {onwheel} aria-label="Pages of {name}" role="document">
+<div class="scroller" bind:this={scroller} {onscroll} {onwheel} aria-label={t("dialog.viewer.pdfPages", { name })} role="document">
   {#if loading}
-    <p class="note muted" role="status">Opening the PDF...</p>
+    <p class="note muted" role="status">{t("dialog.viewer.pdfOpening")}</p>
   {:else if error}
-    <p class="note muted" role="alert">Could not show this PDF. {error}</p>
+    <p class="note muted" role="alert">{t("dialog.viewer.pdfFailed", { error })}</p>
   {/if}
   {#each sizes as p, i (i)}
     <div class="page" data-page={i} bind:this={slots[i]} style:width="{p.w * scale}px" style:height="{p.h * scale}px">
-      <canvas bind:this={canvases[i]} aria-label="Page {i + 1}"></canvas>
+      <canvas bind:this={canvases[i]} aria-label={t("dialog.viewer.pageN", { n: i + 1 })}></canvas>
     </div>
   {/each}
 </div>
 {#if sizes.length > 0}
-  <div class="glass tools" role="toolbar" aria-label="PDF pages and zoom">
-    <button class="icon-btn sm" onclick={() => goto(current - 1)} disabled={current <= 1} aria-label="Previous page" title="Previous page"><span class="flip"><Icon name="chevron" size={14} /></span></button>
+  <div class="glass tools" role="toolbar" aria-label={t("dialog.viewer.pdfToolbar")}>
+    <button class="icon-btn sm" onclick={() => goto(current - 1)} disabled={current <= 1} aria-label={t("dialog.viewer.prevPage")} title={t("dialog.viewer.prevPage")}><span class="flip"><Icon name="chevron" size={14} /></span></button>
     <label class="pg">
-      <span class="sr-only">Page</span>
+      <span class="sr-only">{t("dialog.viewer.page")}</span>
       <input inputmode="numeric" bind:value={pageInput} onchange={() => goto(Number(pageInput) || current)} onfocus={(e) => e.currentTarget.select()} />
-      <span class="of">of {sizes.length}</span>
+      <span class="of">{t("dialog.viewer.pageOf", { n: sizes.length })}</span>
     </label>
-    <button class="icon-btn sm" onclick={() => goto(current + 1)} disabled={current >= sizes.length} aria-label="Next page" title="Next page"><Icon name="chevron" size={14} /></button>
+    <button class="icon-btn sm" onclick={() => goto(current + 1)} disabled={current >= sizes.length} aria-label={t("dialog.viewer.nextPage")} title={t("dialog.viewer.nextPage")}><Icon name="chevron" size={14} /></button>
     <span class="sep" aria-hidden="true"></span>
-    <button class="icon-btn sm" onclick={() => zoom("out")} disabled={scale <= MIN} aria-label="Zoom out" title="Zoom out"><span class="glyph">&minus;</span></button>
-    <button class="pct" onclick={fit} title="Fit to width" aria-pressed={fitMode}>{Math.round(scale * 100)}%</button>
-    <button class="icon-btn sm" onclick={() => zoom("in")} disabled={scale >= MAX} aria-label="Zoom in" title="Zoom in"><Icon name="plus" size={14} /></button>
+    <button class="icon-btn sm" onclick={() => zoom("out")} disabled={scale <= MIN} aria-label={t("dialog.viewer.zoomOut")} title={t("dialog.viewer.zoomOut")}><span class="glyph">&minus;</span></button>
+    <button class="pct" onclick={fit} title={t("dialog.viewer.fitWidth")} aria-pressed={fitMode}>{Math.round(scale * 100)}%</button>
+    <button class="icon-btn sm" onclick={() => zoom("in")} disabled={scale >= MAX} aria-label={t("dialog.viewer.zoomIn")} title={t("dialog.viewer.zoomIn")}><Icon name="plus" size={14} /></button>
   </div>
 {/if}
 

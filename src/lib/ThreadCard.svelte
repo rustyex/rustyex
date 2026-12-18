@@ -4,7 +4,7 @@
   import Avatar from "./Avatar.svelte";
   import Icon from "./Icon.svelte";
   import { formatRelative, plainText } from "./util";
-  import { tn } from "./i18n.svelte";
+  import { t as tr, tn } from "./i18n.svelte";
 
   let { message, onopen }: { message: MessageView; onopen: () => void } = $props();
 
@@ -13,7 +13,7 @@
 </script>
 
 <button class="card" class:unread={unread > 0} onclick={onopen}>
-  <span class="sr-only">Open thread. </span>
+  <span class="sr-only">{tr("views.threads.open")}</span>
   <span class="stack" aria-hidden="true">
     {#each message.replyAuthors.slice(0, 3) as a (a.id)}
       <span class="av"><Avatar name={a.name} id={a.id} src={a.avatar} size={22} /></span>
@@ -22,7 +22,7 @@
   <span class="info">
     <span class="line1">
       <span class="count">{label}</span>
-      {#if unread > 0}<span class="new">{unread} new</span>{/if}
+      {#if unread > 0}<span class="new">{tr("views.newCount", { n: unread })}</span>{/if}
       {#if message.lastReplyAt}<span class="when">{formatRelative(message.lastReplyAt, clock.now)}</span>{/if}
     </span>
     {#if message.lastReplyPreview}

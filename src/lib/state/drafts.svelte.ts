@@ -1,5 +1,6 @@
 import { api } from "../api";
 import { app, notify } from "./core.svelte";
+import { t } from "../i18n.svelte";
 import { errText } from "../util";
 import { refreshOutbox, startOutbox } from "./outbox.svelte";
 import type { UploadFile } from "../types";
@@ -57,7 +58,7 @@ export async function sendLater(roomId: string, parentId: string | null, markdow
     void refreshOutbox();
     return true;
   } catch (e) {
-    notify("Could not schedule the message. " + errText(e));
+    notify(t("notice.drafts.scheduleFail", { error: errText(e) }));
     return false;
   }
 }

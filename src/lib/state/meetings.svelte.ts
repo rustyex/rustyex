@@ -1,5 +1,6 @@
 // State and actions of the Meetings view. Schedule, edit, cancel, week calendar and join reminders.
 import { api } from "../api";
+import { t, formatDateWith } from "../i18n.svelte";
 import type { MeetingScope, MeetingView, NewMeeting } from "../types";
 import { errText, formatTime } from "../util";
 import { joinMeetingLink } from "../calls/entry";
@@ -75,7 +76,7 @@ export async function loadWeek() {
     const list = await api.meetings({ from: from.toISOString(), to: to.toISOString() });
     if (mine === weekSeq) mtg.week = list;
   } catch (e) {
-    if (mine === weekSeq) notify("Could not load the week. " + errText(e));
+    if (mine === weekSeq) notify(t("notice.meetings.loadWeekFail", { error: errText(e) }));
   } finally {
     if (mine === weekSeq) mtg.weekLoading = false;
   }
@@ -141,7 +142,7 @@ export async function scheduleForRoom(room: RoomView, hint?: MeetingHint | null)
     const named = room.isDirect ? invitees : matchPeople(hint.people, members, app.me?.id ?? null);
     mtg.preset = { title: hint.title, roomId: room.id, invitees: named, date: hint.date, time: hint.time, minutes: hint.minutes };
   } else {
-    mtg.preset = { title: room.isDirect ? "Meeting with " + room.title : room.title, roomId: room.id, invitees };
+    mtg.preset = { title: room.isDirect ? t("notice.meetings.withRoom", { title: room.title }) : room.title, roomId: room.id, invitees };
   }
   mtg.editing = null;
   mtg.editScope = "occurrence";
@@ -161,15 +162,15 @@ export async function saveMeeting(input: NewMeeting): Promise<boolean> {
   try {
     if (mtg.editing) {
       await api.updateMeeting(mtg.editing.id, { ...input, scope: mtg.editScope });
-      notify("Meeting updated");
+      notify(t("notice.meetings.updated"));
     } else {
       await api.createMeeting(input);
-      notify("Meeting scheduled");
+      notify(t("notice.meetings.scheduled"));
     }
     await refresh();
     return true;
   } catch (e) {
-    notify("Could not save the meeting. " + errText(e));
+    notify(t("notice.meetings.saveFail", { error: errText(e) }));
     return false;
   }
 }
@@ -184,17 +185,17 @@ export function requestCancel(m: MeetingView) {
 function confirmCancel(m: MeetingView, scope: MeetingScope) {
   const series = scope === "series";
   app.confirm = {
-    title: series ? "Cancel the series" : "Cancel meeting",
-    body: series ? "Cancel every meeting of " + m.title + "? Webex emails the invitees." : "Cancel " + m.title + "? Webex emails the invitees.",
-    label: "Cancel meeting",
+    title: series ? t("notice.meetings.cancelSeries") : t("notice.meetings.cancelOne"),
+    body: series ? t("notice.meetings.cancelSeriesBody", { title: m.title }) : t("notice.meetings.cancelOneBody", { title: m.title }),
+    label: t("notice.meetings.cancelOne"),
     danger: true,
     run: async () => {
       try {
         await api.cancelMeeting(m.id, scope);
-        notify("Meeting canceled");
+        notify(t("notice.meetings.canceled"));
         await refresh();
       } catch (e) {
-        notify("Could not cancel the meeting. " + errText(e));
+        notify(t("notice.meetings.cancelFail", { error: errText(e) }));
       }
     },
   };
@@ -211,14 +212,14 @@ export function chooseScope(scope: MeetingScope) {
 
 // ---------- copy ----------
 
-const whenFmt = new Intl.DateTimeFormat(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
-
 /** Plain text invitation with time, link and dial in details. */
 export function invitationText(m: MeetingView): string {
-  const lines = [m.title, "", "When: " + whenFmt.format(new Date(m.start)) + ", " + formatTime(m.start) + " to " + formatTime(m.end) + (m.timezone ? " (" + m.timezone + ")" : "")];
-  if (m.hostDisplayName) lines.push("Host: " + m.hostDisplayName);
-  lines.push("Join: " + m.webLink);
-  if (m.meetingNumber) lines.push("Meeting number: " + m.meetingNumber);
+  const date = formatDateWith(m.start, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  const when = { date, start: formatTime(m.start), end: formatTime(m.end), zone: m.timezone ?? "" };
+  const lines = [m.title, "", m.timezone ? t("notice.meetings.inviteWhenZone", when) : t("notice.meetings.inviteWhen", when)];
+  if (m.hostDisplayName) lines.push(t("notice.meetings.inviteHost", { name: m.hostDisplayName }));
+  lines.push(t("notice.meetings.inviteJoin", { link: m.webLink }));
+  if (m.meetingNumber) lines.push(t("notice.meetings.inviteNumber", { number: m.meetingNumber }));
   if (m.sipAddress) lines.push("SIP: " + m.sipAddress);
   if (m.agenda) lines.push("", m.agenda);
   return lines.join("\n");
@@ -235,7 +236,7 @@ async function pollReminders() {
   try {
     for (const m of await api.dueMeetingReminders()) {
       if (muted()) continue;
-      notify(m.title + " starts in 1 minute", { label: "Join", run: () => void joinMeetingLink(m.webLink, m.title) });
+      notify(t("notice.meetings.startsSoon", { title: m.title }), { label: t("top.join"), run: () => void joinMeetingLink(m.webLink, m.title) });
     }
   } catch {
     // The next poll tries again.

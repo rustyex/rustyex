@@ -5,6 +5,7 @@
   import { api, onTranscribeEvent } from "../api";
   import type { ModelStatus } from "../types";
   import { errText, formatBytes } from "../util";
+  import { t } from "../i18n.svelte";
 
   interface Props { status: ModelStatus; onclose: () => void; ondone: (status: ModelStatus) => void }
   let { status, onclose, ondone }: Props = $props();
@@ -48,19 +49,19 @@
   }
 </script>
 
-<Modal title="Download the speech model" width={440} onclose={close}>
-  <p class="body">Transcription needs the speech model {status.label}. The download is {formatBytes(left)} and runs once. The model stays on this computer.</p>
-  <p class="body muted small">The model comes from Hugging Face under the CC-BY-4.0 license.</p>
+<Modal title={t("calls.model.title")} width={440} onclose={close}>
+  <p class="body">{t("calls.model.body", { model: status.label, size: formatBytes(left) })}</p>
+  <p class="body muted small">{t("calls.model.license")}</p>
   {#if downloading}
-    <div class="bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Download progress">
+    <div class="bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={t("calls.model.progress")}>
       <div class="fill" style:width="{pct}%"></div>
     </div>
-    <p class="small muted">{formatBytes(done)} of {formatBytes(total)}</p>
+    <p class="small muted">{t("calls.model.of", { done: formatBytes(done), total: formatBytes(total) })}</p>
   {/if}
-  {#if error}<p class="err" role="alert">The download failed. {error}</p>{/if}
+  {#if error}<p class="err" role="alert">{t("calls.model.failed", { error })}</p>{/if}
   {#snippet footer()}
-    <button class="btn" onclick={close}>{downloading ? "Cancel download" : "Not now"}</button>
-    <button class="btn primary" onclick={start} disabled={downloading}>{downloading ? "Downloading..." : error ? "Try again" : "Download " + formatBytes(left)}</button>
+    <button class="btn" onclick={close}>{downloading ? t("calls.model.cancel") : t("calls.model.notNow")}</button>
+    <button class="btn primary" onclick={start} disabled={downloading}>{downloading ? t("calls.model.downloading") : error ? t("calls.tryAgain") : t("calls.model.download", { size: formatBytes(left) })}</button>
   {/snippet}
 </Modal>
 

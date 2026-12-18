@@ -165,7 +165,7 @@ fn handle(response: Response) {
             tauri::async_runtime::spawn(async move {
                 if let Err(e) = deliver(&app, &target, &text).await {
                     tracing::warn!("inline reply failed: {e}");
-                    crate::notify::show_plain(&app, "Reply not sent", &e);
+                    crate::notify::show_plain(&app, &crate::shell::labels().reply_failed, &e);
                 }
             });
         }

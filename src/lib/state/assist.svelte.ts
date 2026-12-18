@@ -1,5 +1,6 @@
 // State of the local rewrite and translate features. Both use the model of the summaries and run on this computer.
 import { api } from "../api";
+import { t } from "../i18n.svelte";
 import { REWRITE_PRESETS, TRANSLATE_LANGUAGES, targetLanguage, translationKey, type RewritePreset } from "../llm/assistLogic";
 import { openSettings } from "../settingsTabs.svelte";
 import { i18n } from "../i18n.svelte";
@@ -44,7 +45,7 @@ const nextId = (p: string) => p + Date.now() + "-" + ++counter;
 async function modelPresent(): Promise<boolean> {
   await refreshLlmModel();
   if (llm.model?.present) return true;
-  notify("This needs the local language model.", { label: "Open Settings", run: () => openSettings(app, "advanced") });
+  notify(t("notice.assist.needModel"), { label: t("notice.openSettings"), run: () => openSettings(app, "advanced") });
   return false;
 }
 
@@ -67,7 +68,7 @@ export const rewrite = $state({ current: null as RewriteState | null, undo: null
 /** Starts a rewrite of the draft. The result waits for review. */
 export async function startRewrite(key: string, preset: RewritePreset["id"], draft: string) {
   if (!draft.trim()) {
-    notify("Write a draft first.");
+    notify(t("notice.assist.writeDraft"));
     return;
   }
   if (rewrite.current?.status === "running") return;
@@ -143,7 +144,7 @@ export async function translateMessage(messageId: string, plain: string) {
   if (cached && (cached.status === "done" || cached.status === "running")) return;
   if (!plain.trim()) {
     delete shown[messageId];
-    notify("This message has no text to translate.");
+    notify(t("notice.assist.noText"));
     return;
   }
   if (!(await modelPresent())) {

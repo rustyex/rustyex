@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { DEVICE } from "./platform";
+  import { device, t } from "./i18n.svelte";
   import { deleteSnippet, newSnippetId, saveSnippet, snippets } from "./state/snippets.svelte";
   import { MAX_TEXT, PLACEHOLDERS, type Snippet } from "./snippets";
   import Icon from "./Icon.svelte";
@@ -28,19 +28,19 @@
   }
 </script>
 
-<section class="snips" aria-label="Snippets">
-  <h3>Snippets</h3>
-  <small class="muted">Type a semicolon in the composer to search your snippets. The placeholders are {"{date}"}, {"{time}"}, {"{clipboard}"} and {"{name}"}. The name is the first name of the other person in a direct space. Snippets stay on this {DEVICE}.</small>
+<section class="snips" aria-label={t("cfg.snip.title")}>
+  <h3>{t("cfg.snip.title")}</h3>
+  <small class="muted">{t("cfg.snip.intro", { date: "{date}", time: "{time}", clipboard: "{clipboard}", name: "{name}", device: device() })}</small>
   {#if snippets.list.length === 0 && !draft}
-    <p class="muted none">No snippets yet.</p>
+    <p class="muted none">{t("cfg.snip.none")}</p>
   {/if}
   <ul>
     {#each snippets.list as s (s.id)}
       <li>
         <span class="d"><b>;{s.trigger}</b> <span class="muted">{s.text.replace(/\s+/g, " ").slice(0, 80)}</span></span>
         <span class="btns">
-          <button class="icon-btn sm" onclick={() => edit(s)} aria-label="Edit the snippet {s.trigger}" title="Edit"><Icon name="edit" size={13} /></button>
-          <button class="icon-btn sm" onclick={() => deleteSnippet(s.id)} aria-label="Delete the snippet {s.trigger}" title="Delete"><Icon name="trash" size={13} /></button>
+          <button class="icon-btn sm" onclick={() => edit(s)} aria-label={t("cfg.snip.editAria", { trigger: s.trigger })} title={t("cfg.snip.edit")}><Icon name="edit" size={13} /></button>
+          <button class="icon-btn sm" onclick={() => deleteSnippet(s.id)} aria-label={t("cfg.snip.deleteAria", { trigger: s.trigger })} title={t("common.delete")}><Icon name="trash" size={13} /></button>
         </span>
       </li>
     {/each}
@@ -48,27 +48,27 @@
   {#if draft}
     <form onsubmit={submit}>
       <div class="line">
-        <label for="sn-trigger">Name</label>
-        <input id="sn-trigger" bind:value={draft.trigger} placeholder="thanks" maxlength="24" autocomplete="off" spellcheck="false" />
+        <label for="sn-trigger">{t("cfg.snip.name")}</label>
+        <input id="sn-trigger" bind:value={draft.trigger} placeholder={t("cfg.snip.namePh")} maxlength="24" autocomplete="off" spellcheck="false" />
       </div>
       <div class="line top">
-        <label for="sn-text">Text</label>
-        <textarea id="sn-text" bind:this={area} bind:value={draft.text} rows="4" maxlength={MAX_TEXT} placeholder="Thanks {'{name}'}."></textarea>
+        <label for="sn-text">{t("cfg.snip.text")}</label>
+        <textarea id="sn-text" bind:this={area} bind:value={draft.text} rows="4" maxlength={MAX_TEXT} placeholder={t("cfg.snip.textPh")}></textarea>
       </div>
       <div class="line">
-        <span class="lbl muted">Insert</span>
+        <span class="lbl muted">{t("cfg.snip.insert")}</span>
         <span class="ph">
           {#each PLACEHOLDERS as p (p)}<button type="button" class="btn sm" onclick={() => addPlaceholder(p)}>{p}</button>{/each}
         </span>
       </div>
       {#if error}<p class="err" role="alert">{error}</p>{/if}
       <div class="line end">
-        <button type="button" class="btn" onclick={() => (draft = null)}>Cancel</button>
-        <button type="submit" class="btn primary">Save snippet</button>
+        <button type="button" class="btn" onclick={() => (draft = null)}>{t("common.cancel")}</button>
+        <button type="submit" class="btn primary">{t("cfg.snip.save")}</button>
       </div>
     </form>
   {:else}
-    <div><button class="btn" onclick={() => edit(null)}>Add snippet</button></div>
+    <div><button class="btn" onclick={() => edit(null)}>{t("cfg.snip.add")}</button></div>
   {/if}
 </section>
 

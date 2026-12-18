@@ -76,15 +76,16 @@ pub async fn fire_due_reminders(
     if !fired.is_empty() {
         let _ = engine.events.send(CoreEvent::RoomsChanged);
         if Settings::load().unwrap_or_default().notifications {
+            let labels = crate::shell::labels();
             for item in &fired {
                 let title = if item.missed {
-                    "Missed reminder"
+                    &labels.reminder_missed
                 } else {
-                    "Reminder"
+                    &labels.reminder
                 };
                 let place = item.room_title.clone().unwrap_or_default();
                 let body = if item.deleted {
-                    "Message deleted".to_string()
+                    labels.message_deleted.clone()
                 } else {
                     format!("{place}: {}", item.text)
                 };

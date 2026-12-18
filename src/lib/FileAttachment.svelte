@@ -7,6 +7,7 @@
   import AudioPlayer from "./voice/AudioPlayer.svelte";
   import { previewKind } from "./viewer/kind";
   import { dragOut } from "./dragOutAction";
+  import { t } from "./i18n.svelte";
 
   let { url, tile = false, files, sender, time }: {
     url: string;
@@ -74,26 +75,26 @@
 {:else if preview}
   <div class="dd" use:dragOut={{ url, name, size: info?.size }}>
   <figure class="img" class:tile>
-    <button class="thumb" onclick={view} aria-label="Preview {name}">
+    <button class="thumb" onclick={view} aria-label={t("space.file.preview", { name })}>
       <img src={preview} alt={name} draggable="false" />
     </button>
     <figcaption>
       <span class="name" title={name}>{name}</span>
       {#if size}<span class="size">{size}</span>{/if}
-      <button class="icon-btn sm" onclick={() => downloadFile(url, name)} aria-label="Download {name}" title="Download"><Icon name="download" size={14} /></button>
+      <button class="icon-btn sm" onclick={() => downloadFile(url, name)} aria-label={t("space.files.downloadName", { name })} title={t("space.files.download")}><Icon name="download" size={14} /></button>
     </figcaption>
   </figure>
   </div>
 {:else if tile}
   <div class="dd" use:dragOut={{ url, name, size: info?.size }}>
   <div class="card tile">
-    <button class="ph" onclick={view} aria-label="Preview {name}"><Icon name={isImg ? "image" : "file"} size={28} /></button>
+    <button class="ph" onclick={view} aria-label={t("space.file.preview", { name })}><Icon name={isImg ? "image" : "file"} size={28} /></button>
     <div class="bar">
       <span class="meta">
-        <span class="name" title={name}>{info ? name : "Loading..."}</span>
-        {#if scanning}<span class="size scan" role="status">Scanning for viruses</span>{:else if size}<span class="size">{size}</span>{/if}
+        <span class="name" title={name}>{info ? name : t("common.loading")}</span>
+        {#if scanning}<span class="size scan" role="status">{t("space.file.scanVirus")}</span>{:else if size}<span class="size">{size}</span>{/if}
       </span>
-      <button class="icon-btn sm" onclick={() => downloadFile(url, name)} aria-label="Download {name}" title="Download"><Icon name="download" size={14} /></button>
+      <button class="icon-btn sm" onclick={() => downloadFile(url, name)} aria-label={t("space.files.downloadName", { name })} title={t("space.files.download")}><Icon name="download" size={14} /></button>
     </div>
   </div>
   </div>
@@ -101,14 +102,14 @@
   <div class="dd" use:dragOut={{ url, name, size: info?.size }}>
   <div class="card">
     <button class="open" onclick={view}>
-      <span class="sr-only">Preview </span>
+      <span class="sr-only">{t("space.file.previewWord")}{" "}</span>
       <span class="ico"><Icon name={isImg ? "image" : "file"} size={18} /></span>
       <span class="meta">
-        <span class="name" title={name}>{info ? name : "Loading..."}</span>
-        {#if scanning}<span class="size scan" role="status">Scanning for viruses</span>{:else if size}<span class="size">{size}</span>{/if}
+        <span class="name" title={name}>{info ? name : t("common.loading")}</span>
+        {#if scanning}<span class="size scan" role="status">{t("space.file.scanVirus")}</span>{:else if size}<span class="size">{size}</span>{/if}
       </span>
     </button>
-    <button class="icon-btn sm" onclick={() => downloadFile(url, name)} aria-label="Download {name}" title="Download"><Icon name="download" size={14} /></button>
+    <button class="icon-btn sm" onclick={() => downloadFile(url, name)} aria-label={t("space.files.downloadName", { name })} title={t("space.files.download")}><Icon name="download" size={14} /></button>
   </div>
   </div>
 {/if}

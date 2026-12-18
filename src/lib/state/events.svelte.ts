@@ -1,5 +1,6 @@
 import { api } from "../api";
 import type { CoreEvent } from "../types";
+import { t } from "../i18n.svelte";
 import { app, notify } from "./core.svelte";
 import { displayTitle } from "./spaceTitle";
 import { loadMentions } from "./views.svelte";
@@ -29,10 +30,10 @@ async function openMessage(roomId: string, messageId: string) {
     await refreshRooms();
     room = app.rooms.find((r) => r.id === roomId);
   }
-  if (!room) { notify("That space is no longer available."); return; }
+  if (!room) { notify(t("notice.events.spaceGone")); return; }
   if (app.selectedId !== roomId && Date.now() - selection.at < JUMP_GUARD_MS) {
     const title = displayTitle(room);
-    notify("New message in " + title, { label: "Open", run: () => void jumpToMessage(roomId, messageId) });
+    notify(t("notice.events.newMessage", { title }), { label: t("notice.open"), run: () => void jumpToMessage(roomId, messageId) });
     return;
   }
   await jumpToMessage(roomId, messageId);
@@ -93,7 +94,7 @@ export function handleEvent(e: CoreEvent) {
       break;
     case "syncError":
       uiLog("syncError " + e.error);
-      notify("Sync error. " + e.error);
+      notify(t("notice.events.syncError", { error: e.error }));
       break;
   }
 }

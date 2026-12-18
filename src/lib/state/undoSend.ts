@@ -1,4 +1,5 @@
 // Pure rules of undo send. The outbox holds a new text message for a few seconds.
+import { tn } from "../i18n.svelte";
 
 /** Highest delay that the setting allows, in seconds. */
 export const MAX_UNDO_SECONDS = 30;
@@ -21,5 +22,5 @@ export function holdDueAt(now: number, seconds: number): Date {
 
 /** Text of the Undo toast. */
 export function undoToastText(seconds: number): string {
-  return seconds === 1 ? "Sending in 1 second." : "Sending in " + seconds + " seconds.";
+  return tn("notice.outbox.sending", seconds);
 }

@@ -1,6 +1,7 @@
 // State of the outbox. It lists the messages that wait to be sent and keeps the list fresh.
 // Call startOutbox() when the session is ready. The list also refreshes after each command here.
 import { api, onCoreEvent } from "../api";
+import { t, formatDateWith } from "../i18n.svelte";
 import type { MessageView, OutboxView, UploadFile } from "../types";
 import { app, dismissToast, notify } from "./core.svelte";
 import { holdDueAt, undoToastText } from "./undoSend";
@@ -74,7 +75,7 @@ export async function sendHeld(roomId: string, markdown: string, parentId: strin
   const item = await queueMessage(roomId, markdown, { parentId, dueAt: holdDueAt(Date.now(), seconds).toISOString() });
   if (!item) return false;
   held[item.id] = true;
-  const toast = notify(undoToastText(seconds), { label: "Undo", run: () => void undoHeld(item.id, restore) });
+  const toast = notify(undoToastText(seconds), { label: t("common.undo"), run: () => void undoHeld(item.id, restore) });
   setTimeout(() => {
     dismissToast(toast);
     delete held[item.id];
@@ -86,7 +87,7 @@ export async function sendHeld(roomId: string, markdown: string, parentId: strin
 async function undoHeld(id: string, restore: { key: string; text: string }) {
   const current = outbox.items.find((i) => i.id === id);
   if (!current || current.state === "sending") {
-    notify("Too late. The message is on its way.");
+    notify(t("notice.outbox.tooLate"));
     return;
   }
   await cancelOutbox(id);
@@ -133,19 +134,19 @@ export function outboxMessage(item: OutboxView): MessageView {
   };
 }
 
-const clock = (d: Date) => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: hour12() });
-const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" });
+const clock = (d: Date) => formatDateWith(d, { hour: "numeric", minute: "2-digit", hour12: hour12() });
+const dayFmt = (d: Date) => formatDateWith(d, { weekday: "short", month: "short", day: "numeric" });
 
 /** "Sending", "Scheduled for 9:00 AM", "Scheduled for Tue, Dec 22, 9:00 AM", "Waiting for the network" or the error. */
 export function outboxLabel(item: OutboxView): string {
-  if (held[item.id] && item.state !== "failed" && item.state !== "sending") return "Sending in a moment";
-  if (item.state === "failed") return "Not sent. " + (item.error ?? "Webex refused the message.");
-  if (item.state === "sending") return "Sending";
+  if (held[item.id] && item.state !== "failed" && item.state !== "sending") return t("notice.outbox.soon");
+  if (item.state === "failed") return t("notice.outbox.notSent", { error: item.error ?? t("notice.outbox.refused") });
+  if (item.state === "sending") return t("notice.outbox.sending");
   if (item.state === "scheduled" && item.dueAt) {
     const d = new Date(item.dueAt);
     const today = d.toDateString() === new Date().toDateString();
-    return "Scheduled for " + (today ? clock(d) : dayFmt.format(d) + ", " + clock(d));
+    return t("notice.outbox.scheduledFor", { when: today ? clock(d) : dayFmt(d) + ", " + clock(d) });
   }
-  if (item.late) return "Late, waiting for the network";
-  return app.conn === "offline" ? "Waiting for the network" : "Sending";
+  if (item.late) return t("notice.outbox.late");
+  return app.conn === "offline" ? t("notice.outbox.waiting") : t("notice.outbox.sending");
 }

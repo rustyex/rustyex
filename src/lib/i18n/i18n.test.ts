@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { de } from "./de";
 import { en } from "./en";
-import { format, placeholders, pluralForm, prefOf, resolveLocale } from "./locale";
-import { i18n, t, tn, tOr } from "../i18n.svelte";
+import { format, intlLocale, placeholders, pluralForm, prefOf, resolveLocale } from "./locale";
+import { areas } from "./areas";
+import { coreEn } from "./en";
+import { dateFormat, formatNumber, i18n, t, tn, tOr } from "../i18n.svelte";
 
 const enKeys = Object.keys(en).sort();
 
@@ -25,6 +27,17 @@ describe("catalogs", () => {
   it("uses the same placeholders in both languages", () => {
     const diff = enKeys.filter((k) => placeholders(en[k as keyof typeof en]).join() !== placeholders(de[k as keyof typeof de]).join());
     expect(diff).toEqual([]);
+  });
+
+  it("keeps the keys of each part under its own prefix", () => {
+    const corePrefixes = new Set(Object.keys(coreEn).map((k) => k.split(".")[0]));
+    for (const [name, part] of Object.entries(areas)) {
+      expect(corePrefixes.has(name), name).toBe(false);
+      const wrong = Object.keys(part.en).filter((k) => !k.startsWith(name + "."));
+      expect(wrong, name).toEqual([]);
+    }
+    const total = Object.keys(coreEn).length + Object.values(areas).reduce((n, p) => n + Object.keys(p.en).length, 0);
+    expect(Object.keys(en).length).toBe(total);
   });
 
   it("has both plural forms for every plural key", () => {
@@ -59,6 +72,15 @@ describe("locale helpers", () => {
     expect(placeholders("{b} and {a} and {b}")).toEqual(["a", "b"]);
   });
 
+  it("keeps the system region for dates when the language matches", () => {
+    expect(intlLocale("de", ["de-AT", "en-US"])).toBe("de-AT");
+    expect(intlLocale("de", ["en-US", "de_CH"])).toBe("de-CH");
+    expect(intlLocale("en", ["de-DE", "en-GB"])).toBe("en-GB");
+    expect(intlLocale("de", ["en-US"])).toBe("de");
+    expect(intlLocale("en", "fr-FR")).toBe("en");
+    expect(intlLocale("en", null)).toBe("en");
+  });
+
   it("picks the plural form", () => {
     expect(pluralForm("en", 1)).toBe("one");
     expect(pluralForm("en", 2)).toBe("other");
@@ -80,6 +102,19 @@ describe("t", () => {
       i18n.locale = "en";
     }
     expect(tn("set.minutes", 2)).toBe("2 minutes");
+  });
+
+  it("formats dates and numbers in the app language", () => {
+    const d = new Date(2026, 2, 4, 15, 5);
+    i18n.locale = "de";
+    try {
+      expect(dateFormat({ month: "long" }).format(d)).toBe("März");
+      expect(formatNumber(12345)).toBe("12.345");
+    } finally {
+      i18n.locale = "en";
+    }
+    expect(dateFormat({ month: "long" }).format(d)).toBe("March");
+    expect(formatNumber(12345)).toBe("12,345");
   });
 
   it("falls back for unknown dynamic keys", () => {

@@ -2,6 +2,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { CallError } from "./model";
 import { privacySettings } from "../platform";
+import { t } from "../i18n.svelte";
 
 export type ErrorPhase = "init" | "media" | "join" | "share";
 
@@ -37,48 +38,48 @@ export function toCallError(e: unknown, phase: ErrorPhase): CallError {
   if (phase === "share" && /NotAllowed|Security|Abort|NotSupported|not a function|undefined/i.test(name + " " + msg)) {
     return {
       code: "share-unavailable",
-      message: "Screen sharing is not available in this window. You can share your screen in the browser instead.",
+      message: t("callx.err.shareUnavailable"),
       detail,
     };
   }
   if (/NotAllowedError|PermissionDenied|SecurityError/i.test(name)) {
     return {
       code: "denied",
-      message: "rustyex has no access to the camera or microphone. Allow access in " + privacySettings() + ", then try again.",
+      message: t("callx.err.denied", { where: privacySettings() }),
       detail,
     };
   }
   if (/NotFoundError|DevicesNotFound|OverconstrainedError/i.test(name)) {
-    return { code: "no-device", message: "No camera or microphone was found. Connect one and try again.", detail };
+    return { code: "no-device", message: t("callx.err.noDevice"), detail };
   }
   if (/NotReadableError|TrackStartError|AbortError/i.test(name)) {
-    return { code: "device-busy", message: "The camera or microphone is in use by another app.", detail };
+    return { code: "device-busy", message: t("callx.err.deviceBusy"), detail };
   }
   if (/mediaDevices|getUserMedia/i.test(msg) && /undefined|not a function|not available|not supported/i.test(msg)) {
     return {
       code: "no-media-api",
-      message: "This window cannot use the camera or microphone. Open the meeting in the browser instead.",
+      message: t("callx.err.noMediaApi"),
       detail,
     };
   }
   if (String(obj.code) === "30105" || /SpaceIDDeprecated/i.test(name + msg)) {
-    return { code: "join", message: "This space has no meeting address that rustyex can join.", detail };
+    return { code: "join", message: t("callx.err.noAddress"), detail };
   }
   if (/unsupported browser|browser.*(not|un)support|(not|un)support.*browser|RTCPeerConnection|user.?agent/i.test(msg)) {
     return {
       code: "unsupported",
-      message: "The call engine does not support this window. Open the meeting in the browser instead.",
+      message: t("callx.err.unsupported"),
       detail,
     };
   }
   if (/\b401\b|Unauthorized/i.test(name + " " + msg)) {
-    return { code: "init", message: "Webex rejected the access token. Log out and log in with a new token.", detail: "401 Unauthorized" };
+    return { code: "init", message: t("callx.err.unauthorized"), detail: "401 Unauthorized" };
   }
   if (phase === "init") {
-    return { code: "init", message: "Could not start the call service. Check your connection and try again.", detail };
+    return { code: "init", message: t("callx.err.init"), detail };
   }
   if (phase === "join") {
-    return { code: "join", message: "Could not join the call. " + (scrub(msg) || "Try again."), detail };
+    return { code: "join", message: t("callx.err.join", { detail: scrub(msg) || t("callx.err.tryAgain") }), detail };
   }
-  return { code: "other", message: scrub(msg) || "Something went wrong with the call.", detail };
+  return { code: "other", message: scrub(msg) || t("callx.err.generic"), detail };
 }

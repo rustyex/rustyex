@@ -1,5 +1,6 @@
 // Create, rename and delete folders. A folder is the folder field of its rooms. Folders stay on this computer.
 import { app, notify } from "./core.svelte";
+import { t } from "../i18n.svelte";
 import { checkFolderName, allFolders, roomsInFolder } from "./filters";
 import { filters, setEmptyFolders } from "./filters.svelte";
 import { setPrefs } from "./spaces.svelte";
@@ -33,8 +34,8 @@ export async function deleteFolder(name: string) {
   setEmptyFolders(filters.emptyFolders.filter((f) => f !== name));
   if (filters.folder === name) filters.folder = null;
   await Promise.all(ids.map((id) => setPrefs(id, { folder: null })));
-  notify("Deleted the folder " + name + ".", {
-    label: "Undo",
+  notify(t("notice.folders.deleted", { name }), {
+    label: t("common.undo"),
     run: () => {
       if (wasEmpty || ids.length === 0) setEmptyFolders([...filters.emptyFolders, name]);
       void Promise.all(ids.map((id) => setPrefs(id, { folder: name })));

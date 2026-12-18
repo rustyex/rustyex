@@ -1,5 +1,6 @@
 // State of the local summaries. The model download, the running job and the dialog.
 import { api, onLlmEvent } from "../api";
+import { t as tr } from "../i18n.svelte";
 import { applyJobEvent, newJob, spacesFromItems, type Job } from "../llm/summaryLogic";
 import { rangeSpace, threadSpace, type SummaryRange } from "../llm/assistLogic";
 import type { LlmModelStatus, MessageView, RoomView, TranscriptInfo } from "../types";
@@ -73,7 +74,7 @@ export async function removeLlmModel() {
   try {
     llm.model = await api.llmModelRemove();
   } catch (e) {
-    notify("Could not remove the model. " + errText(e));
+    notify(tr("notice.llm.removeFail", { error: errText(e) }));
   }
 }
 
@@ -91,7 +92,7 @@ function askForModel(kind: Job["kind"], title: string) {
 async function start(kind: Job["kind"], title: string, run: () => Promise<string>) {
   ensureLlmListener();
   if (!llm.needsModel && llm.job && (llm.job.status === "starting" || llm.job.status === "running")) {
-    notify("A summary is already running.");
+    notify(tr("notice.llm.running"));
     return;
   }
   if (!(await modelReady())) return askForModel(kind, title);
@@ -128,7 +129,7 @@ export function closeSummary() {
 }
 
 export function summarizeTranscript(t: TranscriptInfo) {
-  return start("transcript", t.title || "Meeting", () => api.llmSummarizeTranscript(t.name));
+  return start("transcript", t.title || tr("notice.meeting"), () => api.llmSummarizeTranscript(t.name));
 }
 
 /** Shows the saved summary of a transcript. */
@@ -136,13 +137,13 @@ export async function showSavedSummary(t: TranscriptInfo) {
   try {
     const text = await api.llmSummaryRead(t.name);
     if (text === null) {
-      notify("This transcript has no summary yet.");
+      notify(tr("notice.llm.noSummary"));
       return;
     }
     llm.needsModel = false;
-    llm.job = { ...newJob("transcript", t.title || "Meeting"), status: "done", text, saved: t.name.replace(/\.md$/, "") + ".summary.md" };
+    llm.job = { ...newJob("transcript", t.title || tr("notice.meeting")), status: "done", text, saved: t.name.replace(/\.md$/, "") + ".summary.md" };
   } catch (e) {
-    notify("Could not read the summary. " + errText(e));
+    notify(tr("notice.llm.readSummaryFail", { error: errText(e) }));
   }
 }
 
@@ -152,12 +153,12 @@ export async function summarizeUnreadOfRoom(room: RoomView) {
   try {
     items = unreadOf(room, await api.messages(room.id));
   } catch (e) {
-    notify("Could not read the messages. " + errText(e));
+    notify(tr("notice.llm.readMessagesFail", { error: errText(e) }));
     return;
   }
   const spaces = spacesFromItems(items, formatWhen, stripMarkdown);
   if (spaces.length === 0) {
-    notify("This space has no unread messages to summarize.");
+    notify(tr("notice.llm.noUnreadRoom"));
     return;
   }
   return start("unread", room.title, () => api.llmSummarizeUnread(spaces));
@@ -167,10 +168,10 @@ export async function summarizeUnreadOfRoom(room: RoomView) {
 export function summarizeInbox(items: InboxItem[]) {
   const spaces = spacesFromItems(items.filter((i) => !i.message.isMine), formatWhen, stripMarkdown);
   if (spaces.length === 0) {
-    notify("There are no unread messages to summarize.");
+    notify(tr("notice.llm.noUnread"));
     return;
   }
-  return start("unread", spaces.length === 1 ? spaces[0].title : "Inbox", () => api.llmSummarizeUnread(spaces));
+  return start("unread", spaces.length === 1 ? spaces[0].title : tr("nav.inbox"), () => api.llmSummarizeUnread(spaces));
 }
 
 /** Summarizes the cached messages of one space for a time range. */
@@ -179,11 +180,11 @@ export async function summarizeRangeOfRoom(room: RoomView, range: SummaryRange) 
   try {
     space = rangeSpace(room.title, await api.messages(room.id, true), range, Date.now(), formatWhen, stripMarkdown);
   } catch (e) {
-    notify("Could not read the messages. " + errText(e));
+    notify(tr("notice.llm.readMessagesFail", { error: errText(e) }));
     return;
   }
   if (!space) {
-    notify("This space has no cached messages from " + range.phrase + ".");
+    notify(tr("notice.llm.noCached", { phrase: range.phrase }));
     return;
   }
   return start("range", room.title + ", " + range.phrase, () => api.llmSummarizeRange([space], range.phrase));
@@ -193,7 +194,7 @@ export async function summarizeRangeOfRoom(room: RoomView, range: SummaryRange) 
 export function summarizeThread(title: string, parent: MessageView, replies: MessageView[]) {
   const space = threadSpace(title, parent, replies, formatWhen, stripMarkdown);
   if (!space) {
-    notify("This thread has no text to summarize.");
+    notify(tr("notice.llm.noThreadText"));
     return;
   }
   return start("thread", title, () => api.llmSummarizeThread([space]));

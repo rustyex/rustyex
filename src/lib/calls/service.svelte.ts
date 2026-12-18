@@ -2,6 +2,7 @@
 // The Webex SDK loads on the first call or on login when in-app calls are on.
 // In a plain browser (demo mode) the mock backend runs and the SDK never loads.
 import { api, isTauri } from "../api";
+import { t as tr } from "../i18n.svelte";
 import { app, notify, openThread, selectRoom, updateSettings } from "../state.svelte";
 import type { Backend, CallError, CallStatus, JoinOptions, Participant, RemoteTile, Session, SessionHooks } from "./model";
 import type { MockBackend } from "./mock";
@@ -202,7 +203,7 @@ function hooks(): SessionHooks {
       // My own reaction shows at once when I send it. The echo of the service stays out.
       const me = call.participants.find((p) => p.self);
       if (me && r.senderId === me.id) return;
-      showReaction(r.type, r.senderName || "Someone");
+      showReaction(r.type, r.senderName || tr("callx.svc.someone"));
     },
     onError: (e) => { call.error = e; call.errorFatal = false; },
   };
@@ -226,7 +227,7 @@ async function finishCall() {
   void callEnded();
   session = null;
   resetState();
-  notify("The call ended.");
+  notify(tr("callx.svc.ended"));
 }
 
 function fail(e: unknown, phase: "init" | "media" | "join" | "share") {
@@ -246,7 +247,7 @@ function fail(e: unknown, phase: "init" | "media" | "join" | "share") {
 
 export async function startCall(req: CallRequest): Promise<void> {
   if (call.status !== "idle") {
-    notify("You are already in a call. Leave it first.");
+    notify(tr("callx.svc.already"));
     return;
   }
   lastRequest = req;
@@ -358,14 +359,14 @@ function handleIncoming(s: Session, caller: string | null) {
     return;
   }
   pending = s;
-  const name = caller ?? "Unknown caller";
+  const name = caller ?? tr("callx.svc.unknownCaller");
   call.incoming = { callerName: name, startedAt: Date.now() };
   s.hooks = {
     ...hooks(),
     onStatus: (st) => {
       if (st === "ended" && pending === s) {
         clearIncoming();
-        notify("Missed call from " + name + ".");
+        notify(tr("callx.svc.missed", { name }));
       }
     },
   };
@@ -389,7 +390,7 @@ export async function demoMeetingToast() {
 
 export async function acceptIncoming(video: boolean) {
   const s = pending;
-  const name = call.incoming?.callerName ?? "Call";
+  const name = call.incoming?.callerName ?? tr("callx.svc.call");
   if (!s) return;
   clearIncoming();
   resetState();
@@ -487,7 +488,7 @@ export async function toggleHand() {
   const next = !selfRaised(call.participants);
   try { await s.setHandRaised(next); }
   catch (e) {
-    call.error = { ...toCallError(e, "media"), message: "Could not " + (next ? "raise" : "lower") + " your hand. The host may have turned it off." };
+    call.error = { ...toCallError(e, "media"), message: tr(next ? "callx.svc.handRaiseFail" : "callx.svc.handLowerFail") };
     call.errorFatal = false;
   }
 }
@@ -498,9 +499,9 @@ export async function sendReaction(type: string) {
   if (!s?.sendReaction) return;
   try {
     await s.sendReaction(type);
-    showReaction(type, "You");
+    showReaction(type, tr("callx.svc.you"));
   } catch (e) {
-    call.error = { ...toCallError(e, "media"), message: "Could not send the reaction. The host may have turned reactions off." };
+    call.error = { ...toCallError(e, "media"), message: tr("callx.svc.reactFail") };
     call.errorFatal = false;
   }
 }
@@ -606,7 +607,7 @@ function describeSpaceMeeting(meeting: any): { space: string; startedBy: string 
   const starter = members.find((m) => m.isHost && !m.isSelf && m.name) ?? members.find((m) => !m.isSelf && m.name);
   const link = meeting.meetingInfo?.webExMeetingLink ?? meeting.meetingInfo?.meetingLink ?? null;
   return {
-    space: String(meeting.meetingInfo?.topic ?? meeting.title ?? "A meeting in a space"),
+    space: String(meeting.meetingInfo?.topic ?? meeting.title ?? tr("callx.svc.meetingInSpace")),
     startedBy: starter?.name ?? null,
     link: typeof link === "string" && /^https?:/i.test(link) ? link : null,
     joinedHere: members.some((m) => m.isSelf && m.status === "IN_MEETING"),

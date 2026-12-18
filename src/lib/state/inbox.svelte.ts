@@ -1,5 +1,6 @@
 // State of the unified unread inbox. It reads the cached messages of every space with unread messages.
 import { api } from "../api";
+import { t } from "../i18n.svelte";
 import { errText } from "../util";
 import { app, notify } from "./core.svelte";
 import { inboxRooms, sortInbox, unreadOf, type InboxItem } from "./inbox";
@@ -21,7 +22,7 @@ export async function loadInbox() {
     inbox.items = sortInbox(lists.flat());
     inbox.loaded = true;
   } catch (e) {
-    if (id === run) notify("Could not load the inbox. " + errText(e));
+    if (id === run) notify(t("notice.inbox.loadFail", { error: errText(e) }));
   } finally {
     if (id === run) inbox.loading = false;
   }

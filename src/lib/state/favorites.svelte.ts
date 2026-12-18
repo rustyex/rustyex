@@ -2,6 +2,7 @@
 // The state syncs both ways with Webex through the SDK. Demo mode keeps it in memory.
 // Without the SDK the feature is hidden. Untested against the real service.
 import { api, isTauri } from "../api";
+import { t } from "../i18n.svelte";
 import { getSdk } from "../bridge/sdk";
 import { connectMercury, listFavorites, setFavorite, setFavoritesDebug, watchFavorites } from "../bridge/favorites";
 import { restIdToUuid } from "../bridge/reactions";
@@ -122,6 +123,6 @@ export async function toggleFavorite(roomId: string) {
   if (!ok) {
     // A newer toggle of the same space wins. Only an unchanged state goes back.
     if (favorites.ids.includes(roomId) === on) put(roomId, !on);
-    notify(on ? "Could not add the space to favorites." : "Could not remove the space from favorites.");
+    notify(t(on ? "notice.favorites.addFail" : "notice.favorites.removeFail"));
   }
 }

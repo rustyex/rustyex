@@ -283,11 +283,12 @@ pub(crate) fn notify_meeting(app: &AppHandle, meeting: &MeetingView) {
         return;
     }
     install_focus_hook(app);
+    let labels = crate::shell::labels();
     let shown = app
         .notification()
         .builder()
-        .title(format!("{} starts in 1 minute", meeting.title))
-        .body("Click to join in rustyex.")
+        .title(crate::shell::fill(&labels.meeting_soon, &[("title", &meeting.title)]))
+        .body(&labels.meeting_click)
         .show();
     match shown {
         Ok(()) => remember_meeting(&meeting.title, &meeting.web_link),

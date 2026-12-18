@@ -1,5 +1,6 @@
 // The local contacts list. Contacts and groups stay in local storage on this Mac.
 import { api, isTauri } from "../api";
+import { t } from "../i18n.svelte";
 import { addContact, createGroup, deleteGroup, parseBook, removeContact, renameGroup, toggleGroup, type ContactBook, type Result } from "../contacts";
 import { DEMO_BOOK } from "../mock/contacts";
 import type { PersonView } from "../types";
@@ -46,7 +47,7 @@ export function removeFromContacts(id: string) {
   const gone = before.contacts.find((c) => c.id === id);
   contacts.book = removeContact(before, id);
   save();
-  if (gone) notify("Removed " + gone.name + " from your contacts.", { label: "Undo", run: () => { contacts.book = before; save(); } });
+  if (gone) notify(t("notice.contacts.removed", { name: gone.name }), { label: t("common.undo"), run: () => { contacts.book = before; save(); } });
 }
 
 export function addGroup(name: string): boolean {
@@ -62,7 +63,7 @@ export function removeGroup(id: string) {
   const gone = before.groups.find((g) => g.id === id);
   contacts.book = deleteGroup(before, id);
   save();
-  if (gone) notify("Deleted the group " + gone.name + ". The people stay in your contacts.", { label: "Undo", run: () => { contacts.book = before; save(); } });
+  if (gone) notify(t("notice.contacts.groupDeleted", { name: gone.name }), { label: t("common.undo"), run: () => { contacts.book = before; save(); } });
 }
 
 export function toggleContactGroup(contactId: string, groupId: string) {

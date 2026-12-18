@@ -15,6 +15,13 @@
   import { calling, prepareDial, telLink } from "./calling";
   import { profileAnchor } from "./profileAnchor.svelte";
   import { isVipPerson, toggleVip } from "./state/attention.svelte";
+  import { t as tr, tOr } from "./i18n.svelte";
+
+  /** The label of a phone number kind such as "work" or "mobile". */
+  function phoneLabel(kind: string | null | undefined): string {
+    if (!kind) return tr("space.profile.phone");
+    return tOr("space.profile.phone." + kind, tr("space.profile.phone.kind", { kind: kind[0].toUpperCase() + kind.slice(1) }));
+  }
 
   /** With Webex Calling the number opens the dial pad. Without it the number stays plain text. */
   function dial(e: Event, value: string) {
@@ -37,7 +44,7 @@
     const r = app.profile;
     profile = null;
     error = "";
-    if (!r?.id) { if (r) error = "This person has no profile."; return; }
+    if (!r?.id) { if (r) error = tr("space.profile.none"); return; }
     const id = r.id;
     loading = true;
     api.personProfile(id)
@@ -55,7 +62,7 @@
   function joinRoom() {
     if (!profile) return;
     const p = profile;
-    void startPersonalMeeting({ topic: null, link: p.personalRoomLink, sipAddress: p.personalRoomSip, meetingNumber: null, hostPin: null }, p.displayName + "'s personal room");
+    void startPersonalMeeting({ topic: null, link: p.personalRoomLink, sipAddress: p.personalRoomSip, meetingNumber: null, hostPin: null }, tr("space.profile.roomOf", { name: p.displayName }));
   }
 
   // Demo only. "?demo&profile=u-1" opens the card of that person.
@@ -68,51 +75,51 @@
 </script>
 
 {#if ref}
-  <Modal title="Profile" width={480} {anchor} onclose={() => (app.profile = null)}>
+  <Modal title={tr("space.profile.title")} width={480} {anchor} onclose={() => (app.profile = null)}>
     <div class="top">
       <Avatar name={profile?.displayName ?? ref.name} id={ref.id ?? ref.name} src={profile?.avatar ?? ref.avatar} size={72} {status} />
       <div class="names">
-        <h3>{profile?.displayName ?? (ref.name || "Loading...")}{#if profile?.personType === "bot"}<span class="tag">Bot</span>{/if}</h3>
-        {#if profile?.nickname}<span class="muted">Goes by {profile.nickname}</span>{/if}
+        <h3>{profile?.displayName ?? (ref.name || tr("common.loading"))}{#if profile?.personType === "bot"}<span class="tag">{tr("space.profile.bot")}</span>{/if}</h3>
+        {#if profile?.nickname}<span class="muted">{tr("space.profile.goesBy", { name: profile.nickname })}</span>{/if}
         {#if asRef && !isMe(asRef)}
           {@const vip = isVipPerson(asRef.id)}
-          <button class="btn sm vip" class:on={vip} aria-pressed={vip} onclick={() => toggleVip(asRef)} title={vip ? "Remove from your VIP people" : "VIP messages get through quiet hours and Do not disturb"}><Icon name="star" size={13} /> {vip ? "VIP" : "Mark as VIP"}</button>
+          <button class="btn sm vip" class:on={vip} aria-pressed={vip} onclick={() => toggleVip(asRef)} title={vip ? tr("space.profile.removeVip") : tr("att.vipThrough")}><Icon name="star" size={13} /> {vip ? tr("space.profile.vip") : tr("space.profile.markVip")}</button>
         {/if}
       </div>
     </div>
-    {#if error}<p class="muted">{error}</p>{:else if loading && !profile}<p class="muted">Loading...</p>{/if}
+    {#if error}<p class="muted">{error}</p>{:else if loading && !profile}<p class="muted">{tr("common.loading")}</p>{/if}
     {#if profile}
       <dl>
-        {#if titleLine}<dt>Role</dt><dd><span class="v">{titleLine}</span></dd>{/if}
-        {#if info}<dt>Status</dt><dd><span class="status" style:--c={info.color}>{#if info.glyph}<span class="glyph"><StatusGlyph glyph={info.glyph} /></span>{:else}<span class="d" class:ring={info.ring}></span>{/if}{info.label}</span></dd>{/if}
-        {#if profile.id === app.me?.id && ownStatus.text}<dt>Status text</dt><dd><span class="v">{ownStatus.text}</span></dd>{/if}
-        {#if localTime}<dt>Local time</dt><dd><span class="v">{localTime}</span></dd>{/if}
+        {#if titleLine}<dt>{tr("space.profile.role")}</dt><dd><span class="v">{titleLine}</span></dd>{/if}
+        {#if info}<dt>{tr("space.profile.status")}</dt><dd><span class="status" style:--c={info.color}>{#if info.glyph}<span class="glyph"><StatusGlyph glyph={info.glyph} /></span>{:else}<span class="d" class:ring={info.ring}></span>{/if}{info.label}</span></dd>{/if}
+        {#if profile.id === app.me?.id && ownStatus.text}<dt>{tr("space.profile.statusText")}</dt><dd><span class="v">{ownStatus.text}</span></dd>{/if}
+        {#if localTime}<dt>{tr("space.profile.localTime")}</dt><dd><span class="v">{localTime}</span></dd>{/if}
         {#each profile.emails as e (e)}
-          <dt>Email</dt>
-          <dd><span class="v">{e}</span><button class="icon-btn sm" onclick={() => copyText(e)} aria-label="Copy email" title="Copy email"><Icon name="copy" size={14} /></button></dd>
+          <dt>{tr("space.profile.email")}</dt>
+          <dd><span class="v">{e}</span><button class="icon-btn sm" onclick={() => copyText(e)} aria-label={tr("space.profile.copyEmail")} title={tr("space.profile.copyEmail")}><Icon name="copy" size={14} /></button></dd>
         {/each}
         {#each profile.phoneNumbers as n (n.value + n.kind)}
-          <dt>{n.kind ? n.kind[0].toUpperCase() + n.kind.slice(1) + " phone" : "Phone"}</dt>
-          <dd>{#if calling.available}<a class="v tel" href={telLink(n.value)} onclick={(e) => dial(e, n.value)} title="Call with Webex Calling">{n.value}</a>{:else}<span class="v">{n.value}</span>{/if}<button class="icon-btn sm" onclick={() => copyText(n.value)} aria-label="Copy phone number" title="Copy phone number"><Icon name="copy" size={14} /></button></dd>
+          <dt>{phoneLabel(n.kind)}</dt>
+          <dd>{#if calling.available}<a class="v tel" href={telLink(n.value)} onclick={(e) => dial(e, n.value)} title={tr("space.profile.callWebex")}>{n.value}</a>{:else}<span class="v">{n.value}</span>{/if}<button class="icon-btn sm" onclick={() => copyText(n.value)} aria-label={tr("space.profile.copyPhone")} title={tr("space.profile.copyPhone")}><Icon name="copy" size={14} /></button></dd>
         {/each}
-        {#if profile.extension}<dt>Extension</dt><dd><span class="v">{profile.extension}</span></dd>{/if}
+        {#if profile.extension}<dt>{tr("space.profile.extension")}</dt><dd><span class="v">{profile.extension}</span></dd>{/if}
         {#if profile.personalRoomLink || profile.personalRoomSip}
           {@const room = profile.personalRoomLink}
           {@const sip = profile.personalRoomSip}
-          <dt>Personal room</dt>
+          <dt>{tr("space.profile.personalRoom")}</dt>
           <dd>
             <span class="v">{room ?? sip}</span>
-            <button class="btn sm" onclick={joinRoom} title={callsExternal() ? "Join the personal room in the Webex app" : "Join the personal room"} aria-label="Join the personal room"><Icon name="video" size={14} /> {callsExternal() ? "Join in Webex" : "Join"}</button>
-            {#if room}<button class="icon-btn sm" onclick={() => copyText(room)} aria-label="Copy personal room link" title="Copy personal room link"><Icon name="link" size={14} /></button>{/if}
-            {#if sip}<button class="icon-btn sm" onclick={() => copyText(sip)} aria-label="Copy personal room SIP address" title="Copy personal room SIP address"><Icon name="phone" size={14} /></button>{/if}
+            <button class="btn sm" onclick={joinRoom} title={callsExternal() ? tr("space.profile.joinTitleWebex") : tr("space.profile.joinTitle")} aria-label={tr("space.profile.joinTitle")}><Icon name="video" size={14} /> {callsExternal() ? tr("space.profile.joinWebex") : tr("space.profile.join")}</button>
+            {#if room}<button class="icon-btn sm" onclick={() => copyText(room)} aria-label={tr("space.profile.copyRoomLink")} title={tr("space.profile.copyRoomLink")}><Icon name="link" size={14} /></button>{/if}
+            {#if sip}<button class="icon-btn sm" onclick={() => copyText(sip)} aria-label={tr("space.profile.copyRoomSip")} title={tr("space.profile.copyRoomSip")}><Icon name="phone" size={14} /></button>{/if}
           </dd>
         {/if}
         {#each otherSips as s (s)}
-          <dt>SIP address</dt>
-          <dd><span class="v">{s}</span><button class="icon-btn sm" onclick={() => copyText(s)} aria-label="Copy SIP address" title="Copy SIP address"><Icon name="copy" size={14} /></button></dd>
+          <dt>{tr("space.copy.sip")}</dt>
+          <dd><span class="v">{s}</span><button class="icon-btn sm" onclick={() => copyText(s)} aria-label={tr("space.profile.copySip")} title={tr("space.profile.copySip")}><Icon name="copy" size={14} /></button></dd>
         {/each}
         {#if profile.managerName}
-          <dt>Manager</dt>
+          <dt>{tr("space.profile.manager")}</dt>
           <dd>
             {#if profile.managerId}
               {@const mid = profile.managerId}
@@ -120,19 +127,19 @@
             {:else}<span class="v">{profile.managerName}</span>{/if}
           </dd>
         {/if}
-        {#if profile.address}<dt>Location</dt><dd><span class="v">{profile.address}</span></dd>{/if}
-        {#if profile.created}<dt>Member since</dt><dd><span class="v">{formatDate(profile.created)}</span></dd>{/if}
-        {#if profile.lastActivity}<dt>Last activity</dt><dd><span class="v">{formatRelative(profile.lastActivity)}</span></dd>{/if}
+        {#if profile.address}<dt>{tr("space.profile.location")}</dt><dd><span class="v">{profile.address}</span></dd>{/if}
+        {#if profile.created}<dt>{tr("space.profile.memberSince")}</dt><dd><span class="v">{formatDate(profile.created)}</span></dd>{/if}
+        {#if profile.lastActivity}<dt>{tr("space.profile.lastActivity")}</dt><dd><span class="v">{formatRelative(profile.lastActivity)}</span></dd>{/if}
       </dl>
     {/if}
     {#snippet footer()}
       {#if asRef && !isMe(asRef)}
-        <button class="btn" onclick={() => openAddToSpace(asRef)} title="Add to space" aria-label="Add to space"><Icon name="user-plus" size={15} /> Add</button>
-        <button class="btn" onclick={() => callPersonRef(asRef, false)} title="Audio call" aria-label="Audio call"><Icon name="phone" size={15} /> Audio</button>
-        <button class="btn" onclick={() => callPersonRef(asRef, true)} title="Video call" aria-label="Video call"><Icon name="video" size={15} /> Video</button>
-        <button class="btn primary" onclick={() => messagePerson(asRef)}><Icon name="chat" size={15} /> Message</button>
+        <button class="btn" onclick={() => openAddToSpace(asRef)} title={tr("menu.addToSpace")} aria-label={tr("menu.addToSpace")}><Icon name="user-plus" size={15} /> {tr("space.profile.add")}</button>
+        <button class="btn" onclick={() => callPersonRef(asRef, false)} title={tr("menu.audioCall")} aria-label={tr("menu.audioCall")}><Icon name="phone" size={15} /> {tr("space.profile.audio")}</button>
+        <button class="btn" onclick={() => callPersonRef(asRef, true)} title={tr("menu.videoCall")} aria-label={tr("menu.videoCall")}><Icon name="video" size={15} /> {tr("space.profile.video")}</button>
+        <button class="btn primary" onclick={() => messagePerson(asRef)}><Icon name="chat" size={15} /> {tr("menu.message")}</button>
       {:else}
-        <button class="btn" onclick={() => (app.profile = null)}>Close</button>
+        <button class="btn" onclick={() => (app.profile = null)}>{tr("common.close")}</button>
       {/if}
     {/snippet}
   </Modal>

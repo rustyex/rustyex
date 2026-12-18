@@ -2,6 +2,7 @@
 // The call service reports streams, mute and the active speaker here. CallView shows the dialogs and the panel.
 // Audio and text stay on this computer. Sharing a transcript needs a click.
 import { api, isTauri } from "../api";
+import { t as tr } from "../i18n.svelte";
 import { app, notify, notifyActions, setView } from "../state.svelte";
 import type { ModelStatus, TranscriptInfo } from "../types";
 import { errText } from "../util";
@@ -59,7 +60,7 @@ async function syncLocal(changed: boolean) {
     if (gen !== localGen) { await cap.stop(); return; }
     localCap = cap;
   } catch (e) {
-    callTx.error = "The microphone could not be captured. " + errText(e);
+    callTx.error = tr("notice.tx.micFail", { error: errText(e) });
   }
 }
 
@@ -72,7 +73,7 @@ async function syncRemote(changed: boolean) {
     if (gen !== remoteGen) { await cap.stop(); return; }
     remoteCap = cap;
   } catch (e) {
-    callTx.error = "The call audio could not be captured. " + errText(e);
+    callTx.error = tr("notice.tx.audioFail", { error: errText(e) });
   }
 }
 
@@ -85,7 +86,7 @@ export async function requestTranscription() {
     callTx.model = status;
     callTx.step = status.present ? "consent" : "download";
   } catch (e) {
-    notify("Could not check the speech model. " + errText(e));
+    notify(tr("notice.tx.modelCheckFail", { error: errText(e) }));
   }
 }
 
@@ -121,7 +122,7 @@ async function beginTranscription() {
   try {
     await startTranscription(meeting.title || "Meeting", meeting.roomId);
   } catch (e) {
-    notify("Could not start the transcription. " + errText(e));
+    notify(tr("notice.tx.startFail", { error: errText(e) }));
     callTx.captions = false;
     callTx.captionsOnly = false;
     return;
@@ -152,16 +153,16 @@ export async function stopCallTranscription() {
   try {
     info = await stopTranscription();
   } catch (e) {
-    notify("Could not save the transcript. " + errText(e));
+    notify(tr("notice.tx.saveFail", { error: errText(e) }));
     return;
   }
   callTx.panelOpen = false;
   callTx.captions = false;
-  if (!info) { notify("Nobody spoke, so no transcript was saved."); return; }
+  if (!info) { notify(tr("notice.tx.nobody")); return; }
   const saved = info;
-  const actions = [{ label: "Open transcript", run: () => openTranscript(saved.name) }];
-  if (saved.roomId) actions.push({ label: "Share in space", run: () => void shareTranscript(saved) });
-  notifyActions("The transcript is saved on this computer.", actions);
+  const actions = [{ label: tr("notice.tx.open"), run: () => openTranscript(saved.name) }];
+  if (saved.roomId) actions.push({ label: tr("notice.tx.share"), run: () => void shareTranscript(saved) });
+  notifyActions(tr("notice.tx.saved"), actions);
 }
 
 /** The call ended. Clears the streams and saves a running transcript. */
@@ -185,8 +186,8 @@ export function openTranscript(name: string, line: number | null = null) {
 async function shareTranscript(t: TranscriptInfo) {
   try {
     await api.transcriptShare(t.name, t.roomId);
-    notify("Shared the transcript to the space.");
+    notify(tr("notice.tx.shared"));
   } catch (e) {
-    notify("Could not share the transcript. " + errText(e));
+    notify(tr("notice.tx.shareFail", { error: errText(e) }));
   }
 }

@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { t as tr } from "../i18n.svelte";
   // Stub. The recordings task fills this in.
 </script>
 
-<section class="stub" aria-label="Recordings">
-  <h1>Recordings</h1>
-  <p class="muted">Not available yet.</p>
+<section class="stub" aria-label={tr("views.rec.title")}>
+  <h1>{tr("views.rec.title")}</h1>
+  <p class="muted">{tr("views.stub.notYet")}</p>
 </section>
 
 <style>

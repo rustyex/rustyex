@@ -3,6 +3,7 @@
   import { addPersonToSpace } from "./personActions";
   import Modal from "./Modal.svelte";
   import Avatar from "./Avatar.svelte";
+  import { t } from "./i18n.svelte";
 
   let filter = $state("");
   let busyId = $state<string | null>(null);
@@ -19,13 +20,13 @@
     busyId = roomId;
     const ok = await addPersonToSpace(person, roomId);
     busyId = null;
-    if (ok) { notify(person.name + " was added to " + title + "."); app.addToSpace = null; }
+    if (ok) { notify(t("dialog.addToSpace.added", { name: person.name, space: title })); app.addToSpace = null; }
   }
 </script>
 
 {#if person}
-  <Modal title="Add {person.name} to a space" width={420} onclose={() => (app.addToSpace = null)}>
-    <input bind:value={filter} placeholder="Filter spaces" aria-label="Filter spaces" data-autofocus autocomplete="off" />
+  <Modal title={t("dialog.addToSpace.title", { name: person.name })} width={420} onclose={() => (app.addToSpace = null)}>
+    <input bind:value={filter} placeholder={t("dialog.filterSpaces")} aria-label={t("dialog.filterSpaces")} data-autofocus autocomplete="off" />
     <ul>
       {#each spaces as r (r.id)}
         <li>
@@ -33,15 +34,15 @@
             <Avatar name={r.title} id={r.id} src={r.avatar} square size={28} />
             <span class="t">{r.title}</span>
             {#if r.teamName}<span class="muted team">{r.teamName}</span>{/if}
-            {#if busyId === r.id}<span class="muted">Adding...</span>{/if}
+            {#if busyId === r.id}<span class="muted">{t("dialog.addToSpace.adding")}</span>{/if}
           </button>
         </li>
       {:else}
-        <li class="muted none">No spaces match.</li>
+        <li class="muted none">{t("dialog.addToSpace.none")}</li>
       {/each}
     </ul>
     {#snippet footer()}
-      <button class="btn" onclick={() => (app.addToSpace = null)}>Cancel</button>
+      <button class="btn" onclick={() => (app.addToSpace = null)}>{t("common.cancel")}</button>
     {/snippet}
   </Modal>
 {/if}

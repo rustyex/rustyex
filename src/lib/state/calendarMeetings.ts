@@ -1,5 +1,6 @@
 // Pure helpers for the meetings of the Mac calendar.
 import type { CalendarAccess, CalendarEvent, MeetingProvider, MeetingView } from "../types";
+import { t } from "../i18n.svelte";
 
 export const PROVIDER_LABEL: Record<MeetingProvider, string> = { webex: "Webex", zoom: "Zoom", teams: "Teams", meet: "Google Meet" };
 
@@ -17,9 +18,9 @@ export function dropKnown(events: CalendarEvent[], webex: MeetingView[]): Calend
 /** A short text for a permission state that blocks the list. Null when the list can show. */
 export function accessProblem(a: CalendarAccess): string | null {
   switch (a) {
-    case "denied": return "Calendar access is off for rustyex. Allow it in System Settings, Privacy and Security, Calendars.";
-    case "restricted": return "This Mac does not allow calendar access for rustyex.";
-    case "unsupported": return "Calendar meetings need macOS.";
+    case "denied": return t("logic.cal.denied");
+    case "restricted": return t("logic.cal.restricted");
+    case "unsupported": return t("logic.cal.unsupported");
     default: return null;
   }
 }

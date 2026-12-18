@@ -1,5 +1,6 @@
 // State of reactions and read receipts. The addons read it. It loads a space once, on first use.
 import { api, isTauri } from "../api";
+import { t } from "../i18n.svelte";
 import { getSdk } from "../bridge/sdk";
 import { sdkAvailable } from "../calls/availability";
 import { reportFail } from "../bridge/status";
@@ -155,11 +156,11 @@ export async function toggleReaction(message: MessageView, emoji: string) {
   try {
     if (isTauri) {
       const ok = await sendReaction(await sdk(), roomId, message.id, emoji, add, me, recipientOf(roomId));
-      if (!ok) throw new Error("Webex did not accept the reaction.");
+      if (!ok) throw new Error(t("notice.reactions.refused"));
     }
     await api.storeReactions(message.id, after);
   } catch (e) {
     rx.byRoom[roomId] = [...keep, ...fold(before)];
-    notify("Could not change the reaction. " + errText(e));
+    notify(t("notice.reactions.fail", { error: errText(e) }));
   }
 }

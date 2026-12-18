@@ -1,5 +1,6 @@
 // Local space states. Archive until new activity and low priority. They stay on this computer, in local storage.
 import { app, notify } from "./core.svelte";
+import { t } from "../i18n.svelte";
 import { activeRooms, archiveRoom, archivedRooms, isArchived, isLowPriority, parseSpaceStates, pruneStates, quietCounts, setLowPriority, unarchiveRoom, type SpaceStates } from "../spaceStates";
 import type { RoomView } from "../types";
 
@@ -32,7 +33,7 @@ export function archiveSpace(roomId: string) {
   if (!room) return;
   put(archiveRoom(spaceStates.s, room));
   if (app.selectedId === roomId) app.selectedId = null;
-  notify("Archived. The space returns with the next message.", { label: "Undo", run: () => unarchiveSpace(roomId) });
+  notify(t("notice.spaceStates.archived"), { label: t("common.undo"), run: () => unarchiveSpace(roomId) });
 }
 
 export function unarchiveSpace(roomId: string) {
@@ -41,7 +42,7 @@ export function unarchiveSpace(roomId: string) {
 
 export function setSpaceLow(roomId: string, on: boolean) {
   put(setLowPriority(spaceStates.s, roomId, on));
-  notify(on ? "Low priority. The space stays at the bottom and shows no badge." : "Normal priority.");
+  notify(t(on ? "notice.spaceStates.low" : "notice.spaceStates.normal"));
 }
 
 /** A new message brings an archived space back. */

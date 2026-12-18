@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { t as tr } from "../i18n.svelte";
   // Stub. The teams task fills this in.
 </script>
 
-<section class="stub" aria-label="Team page">
-  <h1>Team page</h1>
-  <p class="muted">Not available yet.</p>
+<section class="stub" aria-label={tr("views.stub.team")}>
+  <h1>{tr("views.stub.team")}</h1>
+  <p class="muted">{tr("views.stub.notYet")}</p>
 </section>
 
 <style>

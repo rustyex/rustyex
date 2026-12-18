@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { DEVICE } from "./platform";
+  import { device, t } from "./i18n.svelte";
   import type { RoomView } from "./types";
   import { pinsOf, unpinMessage } from "./state/pins.svelte";
   import { jumpToMessage } from "./state/rooms.svelte";
@@ -18,18 +18,18 @@
 </script>
 
 <div class="wrap">
-  <p class="note muted"><Icon name="pin" size={13} /> Pins stay on this {DEVICE}. Other people in the space do not see them.</p>
+  <p class="note muted"><Icon name="pin" size={13} /> {t("space.pins.note", { device: device() })}</p>
   {#if list.length === 0}
-    <p class="empty muted">No pinned messages. Open the menu of a message and choose Pin.</p>
+    <p class="empty muted">{t("space.pins.empty")}</p>
   {:else}
     <ul>
       {#each list as p (p.id)}
         <li>
-          <button class="row" onclick={() => void show(p.id, p.parentId)} title="Show in the space">
+          <button class="row" onclick={() => void show(p.id, p.parentId)} title={t("space.pins.show")}>
             <span class="meta"><b>{p.authorName}</b> <span class="muted">{formatWhen(p.created)}</span></span>
-            <span class="text">{p.text || "No text"}</span>
+            <span class="text">{p.text || t("space.pins.noText")}</span>
           </button>
-          <button class="icon-btn" onclick={() => unpinMessage(room.id, p.id)} aria-label="Unpin" title="Unpin"><Icon name="close" size={14} /></button>
+          <button class="icon-btn" onclick={() => unpinMessage(room.id, p.id)} aria-label={t("menu.unpin")} title={t("menu.unpin")}><Icon name="close" size={14} /></button>
         </li>
       {/each}
     </ul>

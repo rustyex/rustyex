@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from "../Icon.svelte";
+  import { t } from "../i18n.svelte";
 
   let { src, name }: { src: string; name: string } = $props();
 
@@ -84,10 +85,10 @@
     style:transform="translate({x}px, {y}px) scale({z})"
   />
 </div>
-<div class="glass tools" role="toolbar" aria-label="Image zoom">
-  <button class="icon-btn sm" onclick={() => zoom("out")} disabled={z <= MIN} aria-label="Zoom out" title="Zoom out"><span class="glyph">&minus;</span></button>
-  <button class="pct" onclick={() => zoom("reset")} title="Fit to window">{Math.round(z * 100)}%</button>
-  <button class="icon-btn sm" onclick={() => zoom("in")} disabled={z >= MAX} aria-label="Zoom in" title="Zoom in"><Icon name="plus" size={14} /></button>
+<div class="glass tools" role="toolbar" aria-label={t("dialog.viewer.imageZoom")}>
+  <button class="icon-btn sm" onclick={() => zoom("out")} disabled={z <= MIN} aria-label={t("dialog.viewer.zoomOut")} title={t("dialog.viewer.zoomOut")}><span class="glyph">&minus;</span></button>
+  <button class="pct" onclick={() => zoom("reset")} title={t("dialog.viewer.fitWindow")}>{Math.round(z * 100)}%</button>
+  <button class="icon-btn sm" onclick={() => zoom("in")} disabled={z >= MAX} aria-label={t("dialog.viewer.zoomIn")} title={t("dialog.viewer.zoomIn")}><Icon name="plus" size={14} /></button>
   {#if natural.w}<span class="dims">{natural.w} &times; {natural.h}</span>{/if}
 </div>
 

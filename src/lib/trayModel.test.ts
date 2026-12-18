@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { nextMeeting, trayInfo, trayUnread } from "./trayModel";
+import { nextMeeting, TRAY_LABEL_KEYS, trayInfo, trayLabels, trayUnread } from "./trayModel";
+import { en } from "./i18n/en";
 
 const iso = (ms: number) => new Date(ms).toISOString();
 const now = Date.UTC(2026, 11, 14, 10, 0);
@@ -45,5 +46,14 @@ describe("trayInfo", () => {
     const info = trayInfo({ rooms: [], meetings: [] as never[], now, quietEnabled: false, quietActive: false, formatTime: () => "" });
     expect(info.nextTitle).toBeNull();
     expect(info.nextLink).toBeNull();
+  });
+});
+
+describe("trayLabels", () => {
+  it("fills every field from the catalog and keeps the placeholders", () => {
+    const labels = trayLabels((key) => en[key]);
+    expect(Object.keys(labels).sort()).toEqual(Object.keys(TRAY_LABEL_KEYS).sort());
+    expect(labels.next).toBe("Next: {title}, {time}");
+    expect(labels.quit).toBe("Quit rustyex");
   });
 });

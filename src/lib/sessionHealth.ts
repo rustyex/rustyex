@@ -5,10 +5,12 @@ export type SessionHealth = "ok" | "failing" | "ended";
 
 export interface SessionBannerInfo { text: string; button: string; tone: "warn" | "error" }
 
+import { t } from "./i18n.svelte";
+
 /** The banner for a health state. Null while the session is fine. */
 export function sessionBanner(health: SessionHealth): SessionBannerInfo | null {
-  if (health === "ended") return { text: "Your Webex session ended. Log in again to send and receive messages.", button: "Log in again", tone: "error" };
-  if (health === "failing") return { text: "rustyex could not renew your Webex session. It keeps trying. Log in again if this stays.", button: "Log in again", tone: "warn" };
+  if (health === "ended") return { text: t("session.banner.ended"), button: t("session.loginAgain"), tone: "error" };
+  if (health === "failing") return { text: t("session.banner.failing"), button: t("session.loginAgain"), tone: "warn" };
   return null;
 }
 

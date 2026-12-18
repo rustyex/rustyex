@@ -30,12 +30,12 @@
     <form id="rename-form" onsubmit={submit}>
       <label for="rn-title">{t("dlg.spaceName")}</label>
       <input id="rn-title" bind:value={title} maxlength="140" autocomplete="off" />
-      <label for="rn-desc">Description</label>
+      <label for="rn-desc">{t("space.details.description")}</label>
       <textarea id="rn-desc" bind:value={description} rows="3" maxlength="1000" placeholder={t("dlg.descPh")}></textarea>
     </form>
     {#snippet footer()}
-      <button class="btn" onclick={close}>Cancel</button>
-      <button class="btn primary" type="submit" form="rename-form" disabled={!title.trim() || busy}>Save</button>
+      <button class="btn" onclick={close}>{t("common.cancel")}</button>
+      <button class="btn primary" type="submit" form="rename-form" disabled={!title.trim() || busy}>{t("common.save")}</button>
     {/snippet}
   </Modal>
 {/if}

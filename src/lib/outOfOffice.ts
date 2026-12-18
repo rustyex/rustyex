@@ -1,5 +1,6 @@
 // Pure logic of the status text and the scheduled out of office. Both stay on this Mac.
 // The public People API of Webex has no field for a status text and none for an out of office time.
+import { t } from "./i18n.svelte";
 
 export const MAX_STATUS_TEXT = 100;
 export const MAX_REPLY = 500;
@@ -58,9 +59,9 @@ export function parseOutOfOffice(raw: string | null, now: Date): OutOfOffice {
 /** An error text when the schedule cannot run, else null. */
 export function validateOutOfOffice(c: OutOfOffice): string | null {
   const s = toMs(c.start), e = toMs(c.end);
-  if (Number.isNaN(s) || Number.isNaN(e)) return "Pick a start and an end.";
-  if (e <= s) return "The end must be after the start.";
-  if (c.autoReply && !c.message.trim()) return "Write the message for the automatic reply.";
+  if (Number.isNaN(s) || Number.isNaN(e)) return t("logic.ooo.err.pick");
+  if (e <= s) return t("logic.ooo.err.order");
+  if (c.autoReply && !c.message.trim()) return t("logic.ooo.err.message");
   return null;
 }
 

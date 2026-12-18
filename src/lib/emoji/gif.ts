@@ -1,6 +1,7 @@
 // GIF search behind one interface. GIPHY is the first provider. Webex itself uses GIPHY.
 // The mock provider works offline for demo mode and makes no network request.
 import type { UploadFile } from "../types";
+import { t } from "../i18n.svelte";
 
 /** The size limit of a GIF that rustyex sends. */
 export const MAX_GIF_BYTES = 8 * 1024 * 1024;
@@ -68,7 +69,7 @@ export function giphyProvider(apiKey: string, fetcher: typeof fetch = (...a) => 
     const res = await fetcher("https://api.giphy.com/v1/gifs/" + path + "?" + q.toString(), { signal: req.signal });
     if (!res.ok) {
       // The status is enough. The URL holds the key and stays out of the message.
-      throw new Error(res.status === 401 || res.status === 403 ? "GIPHY refused the API key." : res.status === 429 ? "GIPHY rate limit reached. Try again later." : "GIPHY answered with status " + res.status + ".");
+      throw new Error(res.status === 401 || res.status === 403 ? t("logic.gif.refused") : res.status === 429 ? t("logic.gif.rateLimit") : t("logic.gif.status", { status: res.status }));
     }
     return parseGiphy((await res.json()) as GiphyResponse, offset);
   }
@@ -153,7 +154,7 @@ export async function downloadGif(item: GifItem, fetcher: typeof fetch = (...a) 
   for (const r of candidates(item, max)) {
     try {
       const res = await fetcher(r.url);
-      if (!res.ok) throw new Error("The GIF download failed with status " + res.status + ".");
+      if (!res.ok) throw new Error(t("logic.gif.downloadFailed", { status: res.status }));
       const blob = await res.blob();
       if (blob.size > max) continue;
       const mime = blob.type && blob.type.startsWith("image/") ? blob.type : "image/gif";
@@ -162,5 +163,5 @@ export async function downloadGif(item: GifItem, fetcher: typeof fetch = (...a) 
       lastErr = e;
     }
   }
-  throw lastErr instanceof Error ? lastErr : new Error("This GIF is larger than 8 MB.");
+  throw lastErr instanceof Error ? lastErr : new Error(t("logic.gif.tooBig", { mb: MAX_GIF_BYTES / (1024 * 1024) }));
 }

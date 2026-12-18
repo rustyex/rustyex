@@ -37,6 +37,24 @@ export function placeholders(template: string): string[] {
   return [...new Set([...template.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort();
 }
 
+/**
+ * The tag for Intl dates and numbers. A system tag with the same language keeps its region, so de-AT stays de-AT.
+ * Otherwise the bare app language decides.
+ */
+export function intlLocale(locale: Locale, system: string | readonly string[] | null | undefined): string {
+  const list = typeof system === "string" ? [system] : (system ?? []);
+  for (const tag of list) {
+    const norm = String(tag).replace(/_/g, "-");
+    if (norm.toLowerCase().split("-")[0] !== locale) continue;
+    try {
+      return Intl.getCanonicalLocales(norm)[0];
+    } catch {
+      // An invalid tag falls through to the bare language.
+    }
+  }
+  return locale;
+}
+
 const pluralRules: Partial<Record<Locale, Intl.PluralRules>> = {};
 
 /** The plural form of a count. English and German only need "one" and "other". */

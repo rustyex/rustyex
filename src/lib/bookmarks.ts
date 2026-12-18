@@ -1,5 +1,6 @@
 // Space bookmarks. A bookmark is a link that one space keeps in a bar under its header.
 // The links stay on this computer. Pure logic. The state file adds storage.
+import { t } from "./i18n.svelte";
 
 export interface Bookmark { id: string; title: string; url: string }
 export type BookmarkMap = Record<string, Bookmark[]>;
@@ -28,13 +29,13 @@ export type Result = { ok: true; list: Bookmark[] } | { ok: false; error: string
 
 function check(list: Bookmark[], title: string, rawUrl: string, selfId: string | null): { ok: true; title: string; url: string } | { ok: false; error: string } {
   const url = normalizeUrl(rawUrl);
-  if (!url) return { ok: false, error: "Enter a web address such as https://example.com." };
-  if (list.some((b) => b.url === url && b.id !== selfId)) return { ok: false, error: "This space has that link already." };
+  if (!url) return { ok: false, error: t("logic.bm.err.url") };
+  if (list.some((b) => b.url === url && b.id !== selfId)) return { ok: false, error: t("logic.bm.err.duplicate") };
   return { ok: true, title: title.trim().slice(0, 60) || defaultTitle(url), url };
 }
 
 export function addBookmark(list: Bookmark[], title: string, rawUrl: string, id: string): Result {
-  if (list.length >= MAX_BOOKMARKS) return { ok: false, error: "A space can have " + MAX_BOOKMARKS + " bookmarks." };
+  if (list.length >= MAX_BOOKMARKS) return { ok: false, error: t("logic.bm.err.full", { max: MAX_BOOKMARKS }) };
   const c = check(list, title, rawUrl, null);
   if (!c.ok) return c;
   return { ok: true, list: [...list, { id, title: c.title, url: c.url }] };

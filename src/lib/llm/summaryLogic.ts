@@ -1,6 +1,7 @@
 // Pure logic of the local summaries. The state is in ../state/llm.svelte.ts.
 import type { InboxItem } from "../state/inbox";
 import type { LlmEvent, UnreadSpaceInput } from "../types";
+import { t } from "../i18n.svelte";
 
 /** One summary run as the dialog shows it. */
 export interface Job {
@@ -43,11 +44,11 @@ export function applyJobEvent(job: Job, e: LlmEvent): Job {
 
 /** A short line about the progress. Empty when nothing is known. */
 export function stageLabel(job: Job): string {
-  if (job.status === "starting") return "Loading the model...";
+  if (job.status === "starting") return t("logic.stage.loading");
   if (job.status !== "running" || !job.stage) return "";
   const { done, total } = job.stage;
-  if (job.kind !== "transcript") return total > 1 ? "Space " + Math.min(done + 1, total) + " of " + total : "";
-  return done >= total - 1 ? "Writing the summary..." : "Reading part " + (done + 1) + " of " + (total - 1) + "...";
+  if (job.kind !== "transcript") return total > 1 ? t("logic.stage.space", { done: Math.min(done + 1, total), total }) : "";
+  return done >= total - 1 ? t("logic.stage.writing") : t("logic.stage.part", { done: done + 1, total: total - 1 });
 }
 
 /** At most this many characters of one message go into the prompt. */

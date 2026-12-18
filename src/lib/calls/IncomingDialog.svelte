@@ -4,6 +4,7 @@
   import { acceptIncoming, call, declineIncoming, demoMeetingToast, dismissMeetingToast, joinMeetingToast, meetingToasts } from "./service.svelte";
   import Avatar from "../Avatar.svelte";
   import Icon from "../Icon.svelte";
+  import { t as tr } from "../i18n.svelte";
 
   // The meeting toast sits above the composer so it never covers the text field or the send button.
   let toastBottom = $state(96);
@@ -29,19 +30,19 @@
 </script>
 
 {#if meetingToasts.list.length}
-  <div class="mtoasts" role="region" aria-label="Meetings that started in your spaces" style:bottom="{toastBottom}px">
+  <div class="mtoasts" role="region" aria-label={tr("calls.in.region")} style:bottom="{toastBottom}px">
     {#each meetingToasts.list as t (t.id)}
       <div class="glass mt" role="alert">
         <div class="mwho">
           <Avatar name={t.space} id={t.id} size={40} />
           <div class="mtxt">
             <strong title={t.space}>{t.space}</strong>
-            <span class="muted">{t.startedBy ? t.startedBy + " started a meeting" : "A meeting started"}</span>
+            <span class="muted">{t.startedBy ? tr("calls.in.startedBy", { name: t.startedBy }) : tr("calls.in.started")}</span>
           </div>
         </div>
         <div class="mbtns">
-          <button class="btn primary" onclick={() => joinMeetingToast(t.id)} disabled={call.status !== "idle"} title={call.status !== "idle" ? "Leave your current call first" : "Join in rustyex"}><Icon name="video" size={15} /> Join</button>
-          <button class="btn ghost" onclick={() => dismissMeetingToast(t.id)}>Dismiss</button>
+          <button class="btn primary" onclick={() => joinMeetingToast(t.id)} disabled={call.status !== "idle"} title={call.status !== "idle" ? tr("calls.in.leaveFirst") : tr("calls.in.joinIn")}><Icon name="video" size={15} /> {tr("top.join")}</button>
+          <button class="btn ghost" onclick={() => dismissMeetingToast(t.id)}>{tr("common.dismiss")}</button>
         </div>
       </div>
     {/each}
@@ -49,18 +50,18 @@
 {/if}
 
 {#if call.incoming}
-  <div class="glass ring" role="alertdialog" aria-label="Incoming call from {call.incoming.callerName}">
+  <div class="glass ring" role="alertdialog" aria-label={tr("calls.in.label", { name: call.incoming.callerName })}>
     <div class="who">
       <span class="pulse"><Avatar name={call.incoming.callerName} size={48} /></span>
       <div class="t">
         <strong>{call.incoming.callerName}</strong>
-        <span class="muted">Incoming call</span>
+        <span class="muted">{tr("calls.in.incoming")}</span>
       </div>
     </div>
     <div class="btns">
-      <button class="btn primary" onclick={() => acceptIncoming(true)}><Icon name="video" size={15} /> Accept with video</button>
-      <button class="btn" onclick={() => acceptIncoming(false)}><Icon name="phone" size={15} /> Accept audio only</button>
-      <button class="btn danger" onclick={declineIncoming}><Icon name="hangup" size={15} /> Decline</button>
+      <button class="btn primary" onclick={() => acceptIncoming(true)}><Icon name="video" size={15} /> {tr("calls.in.acceptVideo")}</button>
+      <button class="btn" onclick={() => acceptIncoming(false)}><Icon name="phone" size={15} /> {tr("calls.in.acceptAudio")}</button>
+      <button class="btn danger" onclick={declineIncoming}><Icon name="hangup" size={15} /> {tr("calls.in.decline")}</button>
     </div>
   </div>
 {/if}

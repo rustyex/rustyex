@@ -3,7 +3,7 @@
 import { de } from "./i18n/de";
 import { en, type MessageKey } from "./i18n/en";
 import { DEVICE } from "./platform";
-import { format, pluralForm, prefOf, resolveLocale, type LanguagePref, type Locale } from "./i18n/locale";
+import { format, intlLocale, pluralForm, prefOf, resolveLocale, type LanguagePref, type Locale } from "./i18n/locale";
 
 export type { MessageKey } from "./i18n/en";
 export type { LanguagePref, Locale } from "./i18n/locale";
@@ -70,6 +70,37 @@ export type PluralBase = Extract<PluralSuffix<"one">, PluralSuffix<"other">>;
 export function tn(base: PluralBase, n: number, vars?: Record<string, string | number>): string {
   const key: MessageKey = `${base}.${pluralForm(i18n.locale, n)}`;
   return t(key, { n, ...vars });
+}
+
+/** The Intl tag of the app language. Dates and numbers follow the app language, not the system language. */
+export function intlTag(): string {
+  return intlLocale(i18n.locale, systemLanguages());
+}
+
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
+/**
+ * A date formatter in the app language. Call it when the UI renders, so a language change applies.
+ * Formatters are cached per language and options.
+ */
+export function dateFormat(opts: Intl.DateTimeFormatOptions = {}): Intl.DateTimeFormat {
+  const tag = intlTag();
+  const key = tag + "|" + JSON.stringify(opts);
+  let f = dateFormats.get(key);
+  if (!f) {
+    f = new Intl.DateTimeFormat(tag, opts);
+    dateFormats.set(key, f);
+  }
+  return f;
+}
+
+/** A date or time in the app language. */
+export function formatDateWith(d: Date | string | number, opts: Intl.DateTimeFormatOptions): string {
+  return dateFormat(opts).format(d instanceof Date ? d : new Date(d));
+}
+
+/** A number in the app language, for example 12,345 or 12.345. */
+export function formatNumber(n: number, opts?: Intl.NumberFormatOptions): string {
+  return new Intl.NumberFormat(intlTag(), opts).format(n);
 }
 
 /** German labels run longer than English ones. Menus with a fixed width grow by this share. */

@@ -11,6 +11,7 @@
   } from "./mcpConfig";
   import type { McpToolMode } from "./types";
   import Icon from "./Icon.svelte";
+  import { formatDateWith, t as tr, tOr } from "./i18n.svelte";
 
   let showToken = $state(false);
   let portText = $state("");
@@ -24,7 +25,7 @@
   const on = $derived(!!mcp.status?.enabled);
   const endpoint = $derived({ port: mcp.status?.port ?? 47830, token: mcp.token, exePath: mcp.status?.exePath ?? "" });
   const ready = $derived(on && !!mcp.token);
-  const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const time = (iso: string) => formatDateWith(iso, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   const MODES: McpToolMode[] = ["ask", "allow", "off"];
 </script>
 
@@ -32,21 +33,21 @@
   <label class="check">
     <input type="checkbox" checked={on} disabled={mcp.busy} onchange={(e) => void setMcpEnabled(e.currentTarget.checked)} />
     <span>
-      MCP server for AI agents
-      <small class="muted">Lets an AI agent work with your Webex account through rustyex. It listens on 127.0.0.1 only and needs the token below. It is off until you turn it on.</small>
+      {tr("cfg.mcp.server")}
+      <small class="muted">{tr("cfg.mcp.serverNote")}</small>
     </span>
   </label>
 
   {#if mcp.status?.error}
-    <p class="status bad" role="alert">The server did not start. {mcp.status.error}</p>
+    <p class="status bad" role="alert">{tr("cfg.mcp.failed", { error: mcp.status.error })}</p>
   {:else if on && mcp.status?.running}
-    <p class="status ok" role="status">Running at {mcp.status.url}</p>
+    <p class="status ok" role="status">{tr("cfg.mcp.running", { url: mcp.status.url ?? "" })}</p>
   {:else if on}
-    <p class="status" role="status">Starting...</p>
+    <p class="status" role="status">{tr("cfg.mcp.starting")}</p>
   {/if}
 
   <div class="row">
-    <label for="mcp-port">Port</label>
+    <label for="mcp-port">{tr("cfg.mcp.port")}</label>
     <span class="port">
       <input id="mcp-port" inputmode="numeric" maxlength="5" bind:value={portText} onchange={async () => { if (!(await setMcpPort(portText))) portText = String(mcp.status?.port ?? 47830); }} />
     </span>
@@ -54,38 +55,38 @@
 
   {#if on}
     <div class="row stack">
-      <span class="lab">Token</span>
+      <span class="lab">{tr("cfg.mcp.token")}</span>
       <div class="token">
         <code class="mono">{ready ? (showToken ? mcp.token : maskToken(mcp.token)) : "..."}</code>
-        <button class="icon-btn sm" onclick={() => (showToken = !showToken)} aria-label={showToken ? "Hide token" : "Show token"} title={showToken ? "Hide" : "Show"} disabled={!ready}><Icon name={showToken ? "eye-off" : "eye"} size={14} /></button>
-        <button class="icon-btn sm" onclick={() => copyText(mcp.token)} aria-label="Copy token" title="Copy" disabled={!ready}><Icon name="copy" size={14} /></button>
-        <button class="btn" onclick={confirmRegenerateToken} disabled={!ready}>Make a new token</button>
+        <button class="icon-btn sm" onclick={() => (showToken = !showToken)} aria-label={showToken ? tr("cfg.mcp.hideToken") : tr("cfg.mcp.showToken")} title={showToken ? tr("cfg.mcp.hide") : tr("cfg.mcp.show")} disabled={!ready}><Icon name={showToken ? "eye-off" : "eye"} size={14} /></button>
+        <button class="icon-btn sm" onclick={() => copyText(mcp.token)} aria-label={tr("cfg.mcp.copyToken")} title={tr("cfg.mcp.copy")} disabled={!ready}><Icon name="copy" size={14} /></button>
+        <button class="btn" onclick={confirmRegenerateToken} disabled={!ready}>{tr("cfg.mcp.newToken")}</button>
       </div>
-      <small class="muted">The token is stored like your Webex login, in the keychain of a release build. Anyone with the token can use the tools that are not off.</small>
+      <small class="muted">{tr("cfg.mcp.tokenNote")}</small>
     </div>
 
     {#if ready}
       <div class="snippets">
         <h3>Claude Desktop</h3>
-        <small class="muted">Open Settings, Developer, Edit Config in Claude Desktop. Put this in claude_desktop_config.json and restart Claude Desktop. Claude Desktop starts rustyex as a command. rustyex must be running.</small>
-        <div class="code"><pre>{claudeDesktopConfig(endpoint)}</pre><button class="icon-btn sm" onclick={() => copyText(claudeDesktopConfig(endpoint))} aria-label="Copy the Claude Desktop config" title="Copy"><Icon name="copy" size={14} /></button></div>
+        <small class="muted">{tr("cfg.mcp.desktopNote")}</small>
+        <div class="code"><pre>{claudeDesktopConfig(endpoint)}</pre><button class="icon-btn sm" onclick={() => copyText(claudeDesktopConfig(endpoint))} aria-label={tr("cfg.mcp.copyDesktop")} title={tr("cfg.mcp.copy")}><Icon name="copy" size={14} /></button></div>
         <h3>Claude Code</h3>
-        <small class="muted">Put this in .mcp.json of a project, or run the command.</small>
-        <div class="code"><pre>{claudeCodeConfig(endpoint)}</pre><button class="icon-btn sm" onclick={() => copyText(claudeCodeConfig(endpoint))} aria-label="Copy the Claude Code config" title="Copy"><Icon name="copy" size={14} /></button></div>
-        <div class="code"><pre>{claudeCodeCommand(endpoint)}</pre><button class="icon-btn sm" onclick={() => copyText(claudeCodeCommand(endpoint))} aria-label="Copy the Claude Code command" title="Copy"><Icon name="copy" size={14} /></button></div>
+        <small class="muted">{tr("cfg.mcp.codeNote")}</small>
+        <div class="code"><pre>{claudeCodeConfig(endpoint)}</pre><button class="icon-btn sm" onclick={() => copyText(claudeCodeConfig(endpoint))} aria-label={tr("cfg.mcp.copyCodeConfig")} title={tr("cfg.mcp.copy")}><Icon name="copy" size={14} /></button></div>
+        <div class="code"><pre>{claudeCodeCommand(endpoint)}</pre><button class="icon-btn sm" onclick={() => copyText(claudeCodeCommand(endpoint))} aria-label={tr("cfg.mcp.copyCodeCommand")} title={tr("cfg.mcp.copy")}><Icon name="copy" size={14} /></button></div>
       </div>
     {/if}
   {/if}
 
   <div class="tools">
-    <h3>Tools</h3>
-    <small class="muted">Ask every time shows a dialog with the exact action. Tools that change Webex ask by default.</small>
+    <h3>{tr("cfg.mcp.tools")}</h3>
+    <small class="muted">{tr("cfg.mcp.toolsNote")}</small>
     <ul>
       {#each mcp.tools as t (t.name)}
         <li>
-          <span class="tname"><code>{t.name}</code>{#if t.write}<span class="badge">Changes Webex</span>{/if}<small class="muted">{t.description}</small></span>
-          <select aria-label="Mode of {t.name}" value={t.mode} onchange={(e) => void setToolMode(t.name, e.currentTarget.value as McpToolMode)}>
-            {#each MODES as m (m)}<option value={m}>{MODE_LABELS[m]}</option>{/each}
+          <span class="tname"><code>{t.name}</code>{#if t.write}<span class="badge">{tr("cfg.mcp.writes")}</span>{/if}<small class="muted">{t.description}</small></span>
+          <select aria-label={tr("cfg.mcp.modeOf", { name: t.name })} value={t.mode} onchange={(e) => void setToolMode(t.name, e.currentTarget.value as McpToolMode)}>
+            {#each MODES as m (m)}<option value={m}>{tOr("cfg.mcp.mode." + m, MODE_LABELS[m])}</option>{/each}
           </select>
         </li>
       {/each}
@@ -94,14 +95,14 @@
 
   <div class="log">
     <div class="loghead">
-      <h3>Activity</h3>
+      <h3>{tr("cfg.mcp.activity")}</h3>
       <span class="logacts">
-        {#if !isTauri}<button class="btn" onclick={mockMcpDemoApproval}>Preview the approval dialog</button>{/if}
-        <button class="btn" onclick={clearMcpActivity} disabled={mcp.activity.length === 0}>Clear</button>
+        {#if !isTauri}<button class="btn" onclick={mockMcpDemoApproval}>{tr("cfg.mcp.preview")}</button>{/if}
+        <button class="btn" onclick={clearMcpActivity} disabled={mcp.activity.length === 0}>{tr("cfg.mcp.clear")}</button>
       </span>
     </div>
     {#if mcp.activity.length === 0}
-      <small class="muted">No agent has called a tool yet. The log stays in memory and ends when you quit rustyex.</small>
+      <small class="muted">{tr("cfg.mcp.noActivity")}</small>
     {:else}
       <ul class="entries">
         {#each mcp.activity as a (a.id)}
@@ -109,15 +110,11 @@
             <button class="entry" aria-expanded={open === a.id} onclick={() => (open = open === a.id ? null : a.id)}>
               <span class="when">{time(a.time)}</span>
               <code>{a.tool}</code>
-              <span class="out">{OUTCOME_LABELS[a.outcome]}</span>
+              <span class="out">{tOr("cfg.mcp.outcome." + a.outcome, OUTCOME_LABELS[a.outcome])}</span>
               <span class="args">{argsPreview(a.arguments, 90)}</span>
             </button>
             {#if open === a.id}
-              <pre class="detail">Arguments
-{JSON.stringify(a.arguments, null, 2)}
-
-Result
-{a.result}</pre>
+              <pre class="detail">{tr("cfg.mcp.arguments")}{"\n"}{JSON.stringify(a.arguments, null, 2)}{"\n\n"}{tr("cfg.mcp.result")}{"\n"}{a.result}</pre>
             {/if}
           </li>
         {/each}

@@ -4,6 +4,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { isTauri } from "../api";
 import { OS } from "../platform";
+import { t as tr } from "../i18n.svelte";
 import { MAX_CLIP_SECONDS, clipFileName, demoToneWav, fallBackToNative, levelFromBytes, pickMimeType, pickRecorder, reducePeaks } from "./clip";
 
 export interface RecordedClip {
@@ -90,7 +91,7 @@ async function startNative(onLevel: (level: number) => void, onLimit: () => void
 
 async function startReal(onLevel: (level: number) => void, onLimit: () => void, micDeviceId: string | null): Promise<ActiveRecording> {
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-    throw new Error("This computer cannot record audio here.");
+    throw new Error(tr("logic.voice.cannotRecord"));
   }
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: micDeviceId ? { deviceId: { ideal: micDeviceId } } : true,
@@ -130,11 +131,11 @@ async function startReal(onLevel: (level: number) => void, onLimit: () => void, 
         release();
         const type = rec.mimeType || mime || "audio/mp4";
         const blob = new Blob(chunks, { type });
-        if (blob.size === 0) { reject(new Error("The recording is empty.")); return; }
+        if (blob.size === 0) { reject(new Error(tr("logic.voice.empty"))); return; }
         const file = new File([blob], clipFileName(new Date(), type), { type: type.split(";")[0] });
         resolve({ file, seconds, peaks: reducePeaks(levels) });
       };
-      rec.onerror = () => { release(); reject(new Error("The recording failed.")); };
+      rec.onerror = () => { release(); reject(new Error(tr("logic.voice.failed"))); };
       if (rec.state === "inactive") rec.onstop(new Event("stop"));
       else rec.stop();
     }),

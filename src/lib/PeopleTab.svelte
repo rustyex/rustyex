@@ -7,6 +7,7 @@
   import PersonLink from "./PersonLink.svelte";
   import Icon from "./Icon.svelte";
   import PersonPicker from "./PersonPicker.svelte";
+  import { t, tn } from "./i18n.svelte";
 
   let { room }: { room: RoomView } = $props();
   const members = $derived(app.members[room.id] ?? []);
@@ -23,34 +24,34 @@
   const canEdit = $derived(!room.isDirect && (!room.isLocked || myModerator));
 
   async function add(p: PersonView) {
-    if (!p.email) { notify(p.displayName + " has no email address."); return; }
-    if (await addPerson(room.id, p.email)) notify(p.displayName + " was added.");
+    if (!p.email) { notify(t("space.people.noEmail", { name: p.displayName })); return; }
+    if (await addPerson(room.id, p.email)) notify(t("space.people.added", { name: p.displayName }));
   }
 </script>
 
 <div class="people">
   {#if canEdit}
     <div class="add">
-      <span class="lab"><Icon name="user-plus" size={15} /> Add people</span>
-      <PersonPicker onpick={add} exclude={members.map((m) => m.personId)} label="Add people" placeholder="Search by name or email" />
+      <span class="lab"><Icon name="user-plus" size={15} /> {t("space.people.add")}</span>
+      <PersonPicker onpick={add} exclude={members.map((m) => m.personId)} label={t("space.people.add")} placeholder={t("space.people.search")} />
     </div>
   {:else if room.isDirect}
-    <p class="muted note">People cannot be added to a direct conversation.</p>
+    <p class="muted note">{t("space.people.direct")}</p>
   {:else}
-    <p class="muted note">Only moderators can change the members of this space.</p>
+    <p class="muted note">{t("space.people.modOnly")}</p>
   {/if}
 
-  <h2>{members.length} {members.length === 1 ? "person" : "people"}</h2>
-  {#if loading && members.length === 0}<p class="muted">Loading...</p>{/if}
+  <h2>{tn("space.people.count", members.length)}</h2>
+  {#if loading && members.length === 0}<p class="muted">{t("common.loading")}</p>{/if}
   <ul>
     {#each members as m (m.membershipId)}
       <li>
         <PersonLink person={refFromMember(m, room.id)} kind="avatar"><Avatar name={m.displayName} id={m.personId} src={m.avatar} size={36} status={statusOf(m.personId) ?? m.status} /></PersonLink>
         <span class="who">
-          <span class="n"><PersonLink person={refFromMember(m, room.id)}>{m.displayName}</PersonLink>{#if m.personId === app.me?.id}{" "}<span class="muted">(you)</span>{/if}</span>
+          <span class="n"><PersonLink person={refFromMember(m, room.id)}>{m.displayName}</PersonLink>{#if m.personId === app.me?.id}{" "}<span class="muted">{t("space.people.you")}</span>{/if}</span>
           {#if m.email}<span class="e muted">{m.email}</span>{/if}
         </span>
-        {#if m.isModerator}<span class="mod">Moderator</span>{/if}
+        {#if m.isModerator}<span class="mod">{t("space.people.moderator")}</span>{/if}
         <span class="slot"><PersonDots person={refFromMember(m, room.id)} reveal /></span>
       </li>
     {/each}

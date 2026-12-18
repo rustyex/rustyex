@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "./i18n.svelte";
   import type { Snippet } from "svelte";
   import type { PersonRef } from "./state.svelte";
   import { openPersonMenu, showProfile } from "./personActions";
@@ -34,7 +35,7 @@
 
 {#if person && linked}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_static_element_interactions -->
-  <span class="plink {kind}" bind:this={el} role={nested ? undefined : "button"} tabindex={nested ? undefined : 0} aria-label={nested ? undefined : "Open profile of " + person.name} onclick={open} onkeydown={key} oncontextmenu={menu}>{@render children()}</span>
+  <span class="plink {kind}" bind:this={el} role={nested ? undefined : "button"} tabindex={nested ? undefined : 0} aria-label={nested ? undefined : t("misc.openProfile", { name: person.name })} onclick={open} onkeydown={key} oncontextmenu={menu}>{@render children()}</span>
 {:else}
   {@render children()}
 {/if}

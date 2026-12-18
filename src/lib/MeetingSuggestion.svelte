@@ -5,6 +5,7 @@
   import { triggerMessage } from "./llm/meetingLogic";
   import { dismissedSuggestions, dismissSuggestion, startSuggestedMeeting, suggestion } from "./state/meetingSuggest.svelte";
   import Icon from "./Icon.svelte";
+  import { t } from "./i18n.svelte";
 
   let { room }: { room: RoomView } = $props();
   const messages = $derived(app.messages[room.id] ?? []);
@@ -16,9 +17,9 @@
 {#if shown && trigger}
   <div class="offer glass" role="status">
     <Icon name="calendar" size={14} />
-    <span class="txt">This chat mentions a meeting.</span>
-    <button type="button" class="btn small primary" onclick={() => void startSuggestedMeeting(room, messages, trigger.id)} disabled={busy}>{busy ? "Reading the chat..." : "Schedule a meeting"}</button>
-    <button type="button" class="icon-btn sm" onclick={() => dismissSuggestion(trigger.id)} aria-label="Dismiss" title="Dismiss"><Icon name="close" size={12} /></button>
+    <span class="txt">{t("dialog.suggest.text")}</span>
+    <button type="button" class="btn small primary" onclick={() => void startSuggestedMeeting(room, messages, trigger.id)} disabled={busy}>{busy ? t("dialog.suggest.reading") : t("dialog.meeting.schedule")}</button>
+    <button type="button" class="icon-btn sm" onclick={() => dismissSuggestion(trigger.id)} aria-label={t("common.dismiss")} title={t("common.dismiss")}><Icon name="close" size={12} /></button>
   </div>
 {/if}
 

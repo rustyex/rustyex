@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { DEVICE } from "../platform";
+  import { device, t as tr } from "../i18n.svelte";
   // The translation of one message. It shows below the original and stays in memory only.
   import { hideTranslation, translationOf } from "../state/assist.svelte";
 
@@ -8,15 +8,15 @@
 </script>
 
 {#if t}
-  <div class="tr" role="region" aria-label="Translation to {t.language}">
+  <div class="tr" role="region" aria-label={tr("misc.tr.region", { language: t.language })}>
     <div class="head muted">
-      <span>Translation to {t.language}, made on this {DEVICE}</span>
-      <button type="button" class="hide" onclick={() => hideTranslation(messageId)} aria-label="Hide the translation">Hide</button>
+      <span>{tr("misc.tr.head", { language: t.language, device: device() })}</span>
+      <button type="button" class="hide" onclick={() => hideTranslation(messageId)} aria-label={tr("misc.tr.hideAria")}>{tr("misc.hide")}</button>
     </div>
     {#if t.status === "running"}
-      <p class="muted" role="status">Translating...</p>
+      <p class="muted" role="status">{tr("misc.tr.running")}</p>
     {:else if t.status === "error"}
-      <p class="err" role="alert">The translation failed. {t.error}</p>
+      <p class="err" role="alert">{tr("misc.tr.failed", { error: t.error ?? "" })}</p>
     {:else}
       <p class="txt">{t.text}</p>
     {/if}

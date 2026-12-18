@@ -6,23 +6,24 @@
   import PersonLink from "./PersonLink.svelte";
   import { refFromMessage } from "./personActions";
   import { formatRelative, plainText } from "./util";
+  import { t as tr, tn } from "./i18n.svelte";
 
   function open(t: ThreadView) {
     void jumpToMessage(t.parent.roomId, t.parent.id, t.parent.id);
   }
-  const preview = (text: string, files: string[]) => plainText(text) || (files.length ? "Sent a file" : "");
+  const preview = (text: string, files: string[]) => plainText(text) || (files.length ? tr("views.threads.sentFile") : "");
 </script>
 
-<section class="view" aria-label="Threads">
+<section class="view" aria-label={tr("views.threads.title")}>
   <header>
-    <h1>Threads</h1>
-    <button class="btn" onclick={() => loadThreads()} disabled={app.threadsLoading}>{app.threadsLoading ? "Refreshing..." : "Refresh"}</button>
+    <h1>{tr("views.threads.title")}</h1>
+    <button class="btn" onclick={() => loadThreads()} disabled={app.threadsLoading}>{app.threadsLoading ? tr("views.refreshing") : tr("views.refresh")}</button>
   </header>
   <div class="scroll">
     {#if app.threadsLoading && app.threads.length === 0}
-      <p class="muted center">Loading...</p>
+      <p class="muted center">{tr("common.loading")}</p>
     {:else if app.threads.length === 0}
-      <p class="muted center">No threads in the cached messages.</p>
+      <p class="muted center">{tr("views.threads.empty")}</p>
     {/if}
     <ul>
       {#each app.threads as t (t.parent.id)}
@@ -31,7 +32,7 @@
           <button class="item" class:unread={unread > 0} onclick={() => open(t)}>
             <span class="top">
               <span class="room">{roomLabel(t.parent.roomId, t.roomTitle)}</span>
-              {#if unread > 0}<span class="new">{unread} new</span>{/if}
+              {#if unread > 0}<span class="new">{tr("views.newCount", { n: unread })}</span>{/if}
               <span class="when muted">{formatRelative(t.lastActivity, clock.now)}</span>
             </span>
             <span class="parent">
@@ -42,7 +43,7 @@
               {#each t.replies as r (r.id)}
                 <span class="reply"><PersonLink person={refFromMessage(r)} kind="avatar"><Avatar name={r.authorName} id={r.authorId} src={r.authorAvatar} size={18} /></PersonLink><span class="rtext"><b><PersonLink person={refFromMessage(r)}>{r.authorName}</PersonLink></b> {preview(r.text, r.files)}</span></span>
               {/each}
-              {#if t.parent.replyCount > t.replies.length}<span class="more muted">{t.parent.replyCount - t.replies.length} earlier {t.parent.replyCount - t.replies.length === 1 ? "reply" : "replies"}</span>{/if}
+              {#if t.parent.replyCount > t.replies.length}<span class="more muted">{tn("views.threads.earlier", t.parent.replyCount - t.replies.length)}</span>{/if}
             </span>
           </button>
         </li>

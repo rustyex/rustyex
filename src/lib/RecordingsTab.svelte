@@ -4,13 +4,14 @@
   import { notify } from "./state.svelte";
   import type { RecordingView } from "./types";
   import { errText, formatBytes, formatDay, formatTime } from "./util";
+  import { t as tr, type MessageKey } from "./i18n.svelte";
   import Icon from "./Icon.svelte";
   import WebexNotes from "./WebexNotes.svelte";
 
-  const RANGES = [
-    { days: 30, label: "30 days" },
-    { days: 90, label: "90 days" },
-    { days: 365, label: "1 year" },
+  const RANGES: { days: number; label: MessageKey }[] = [
+    { days: 30, label: "views.rec.range30" },
+    { days: 90, label: "views.rec.range90" },
+    { days: 365, label: "views.rec.range365" },
   ];
 
   let days = $state(30);
@@ -53,8 +54,8 @@
     if (s == null) return "";
     const h = Math.floor(s / 3600);
     const m = Math.floor((s % 3600) / 60);
-    if (h > 0) return h + " h " + m + " min";
-    return Math.max(1, Math.round(s / 60)) + " min";
+    if (h > 0) return tr("views.rec.hoursMin", { h, m });
+    return tr("views.rec.min", { m: Math.max(1, Math.round(s / 60)) });
   }
 
   async function run(r: RecordingView, kind: "play" | "download") {
@@ -62,9 +63,9 @@
     busy[r.id] = kind;
     try {
       if (kind === "play") await api.recordingPlay(r.id);
-      else notify("Saved to " + (await api.recordingDownload(r.id)));
+      else notify(tr("views.rec.saved", { path: await api.recordingDownload(r.id) }));
     } catch (e) {
-      notify((kind === "play" ? "Could not open the recording. " : "Could not download the recording. ") + errText(e));
+      notify(tr(kind === "play" ? "views.rec.playError" : "views.rec.downloadError", { error: errText(e) }));
     } finally {
       busy[r.id] = undefined;
     }
@@ -73,20 +74,20 @@
 
 <div class="rec">
   <div class="bar">
-    <div class="seg" role="group" aria-label="Time range">
+    <div class="seg" role="group" aria-label={tr("views.rec.rangeLabel")}>
       {#each RANGES as r (r.days)}
-        <button class="chip" class:on={days === r.days} aria-pressed={days === r.days} onclick={() => { days = r.days; load(); }}>{r.label}</button>
+        <button class="chip" class:on={days === r.days} aria-pressed={days === r.days} onclick={() => { days = r.days; load(); }}>{tr(r.label)}</button>
       {/each}
     </div>
-    <button class="btn" onclick={load} disabled={loading}>{loading ? "Loading..." : "Refresh"}</button>
+    <button class="btn" onclick={load} disabled={loading}>{loading ? tr("common.loading") : tr("views.refresh")}</button>
   </div>
 
   {#if loading && rows.length === 0}
-    <p class="muted center">Loading recordings...</p>
+    <p class="muted center">{tr("views.rec.loading")}</p>
   {:else if error}
-    <p class="err center" role="alert">Could not load recordings. {error}</p>
+    <p class="err center" role="alert">{tr("views.rec.loadError", { error })}</p>
   {:else if rows.length === 0}
-    <p class="muted center">No recordings in the last {RANGES.find((r) => r.days === days)?.label}.</p>
+    <p class="muted center">{tr("views.rec.none", { range: tr(RANGES.find((r) => r.days === days)?.label ?? "views.rec.range30") })}</p>
   {:else}
     <ul>
       {#each rows as r (r.id)}
@@ -100,18 +101,18 @@
               {#if r.format} · {r.format}{/if}
             </span>
           </div>
-          <button class="btn" onclick={() => run(r, "play")} disabled={!r.hasPlayback || !!busy[r.id]} title={r.hasPlayback ? "Play in the browser" : "No playback link"}>
-            <Icon name="video" size={15} /> {busy[r.id] === "play" ? "Opening..." : "Play"}
+          <button class="btn" onclick={() => run(r, "play")} disabled={!r.hasPlayback || !!busy[r.id]} title={r.hasPlayback ? tr("views.rec.playTitle") : tr("views.rec.noPlayback")}>
+            <Icon name="video" size={15} /> {busy[r.id] === "play" ? tr("views.rec.opening") : tr("views.rec.play")}
           </button>
-          <button class="btn ghost" onclick={() => run(r, "download")} disabled={!!busy[r.id]} title="Download to the Downloads folder" aria-label="Download {r.title}">
-            <Icon name="download" size={15} /> {busy[r.id] === "download" ? "Saving..." : "Download"}
+          <button class="btn ghost" onclick={() => run(r, "download")} disabled={!!busy[r.id]} title={tr("views.rec.downloadTitle")} aria-label={tr("views.rec.downloadName", { title: r.title })}>
+            <Icon name="download" size={15} /> {busy[r.id] === "download" ? tr("views.rec.saving") : tr("views.rec.download")}
           </button>
         </li>
       {/each}
     </ul>
   {/if}
-  <h2>Transcripts and summaries from Webex</h2>
-  <p class="muted small">Webex AI Assistant makes these when it was on in the meeting. They need optional scopes. See the login steps in the README.</p>
+  <h2>{tr("views.rec.notesTitle")}</h2>
+  <p class="muted small">{tr("views.rec.notesNote")}</p>
   <WebexNotes from={notesRange.from} to={notesRange.to} />
 </div>
 

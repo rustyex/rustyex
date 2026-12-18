@@ -1,6 +1,7 @@
 <script lang="ts">
   import { app, logout } from "./state.svelte";
   import Modal from "./Modal.svelte";
+  import { t } from "./i18n.svelte";
 
   let busy = $state(false);
   async function login() {
@@ -10,11 +11,11 @@
 </script>
 
 {#if app.sessionEnded}
-  <Modal title="Log in again" width={400} onclose={() => (app.sessionEnded = false)}>
-    <p class="body">Your Webex session ended. Log in again to send and receive messages. Your saved messages stay on this computer.</p>
+  <Modal title={t("session.loginAgain")} width={400} onclose={() => (app.sessionEnded = false)}>
+    <p class="body">{t("session.relogin.body")}</p>
     {#snippet footer()}
-      <button class="btn" onclick={() => (app.sessionEnded = false)}>Later</button>
-      <button class="btn primary" data-autofocus onclick={login} disabled={busy}>Log in again</button>
+      <button class="btn" onclick={() => (app.sessionEnded = false)}>{t("session.relogin.later")}</button>
+      <button class="btn primary" data-autofocus onclick={login} disabled={busy}>{t("session.loginAgain")}</button>
     {/snippet}
   </Modal>
 {/if}

@@ -6,23 +6,24 @@
   import { roomLabel } from "./state/roomLabel.svelte";
   import type { SavedItem, SavedKind } from "./types";
   import { formatWhen } from "./util";
+  import { t as tr, type MessageKey } from "./i18n.svelte";
   import { loadSaved, openSaved, remindAt, remindPresets, saved, savedOf, unsave } from "./state/saved.svelte";
 
-  const TABS: { kind: SavedKind; label: string; empty: string }[] = [
-    { kind: "flag", label: "Flagged", empty: "No flagged messages. Flag a message to find it here." },
-    { kind: "reminder", label: "Reminders", empty: "No reminders. Use Remind me on a message." },
-    { kind: "later", label: "Read later", empty: "Nothing saved for later." },
+  const TABS: { kind: SavedKind; label: MessageKey; empty: MessageKey }[] = [
+    { kind: "flag", label: "views.saved.flagged", empty: "views.saved.emptyFlag" },
+    { kind: "reminder", label: "views.saved.reminders", empty: "views.saved.emptyReminder" },
+    { kind: "later", label: "views.saved.later", empty: "views.saved.emptyLater" },
   ];
 
   onMount(() => void loadSaved());
 
   const list = $derived(savedOf(saved.tab));
   const dueCount = $derived(savedOf("reminder").filter((i) => i.due).length);
-  const empty = $derived(TABS.find((t) => t.kind === saved.tab)?.empty ?? "");
+  const empty = $derived((() => { const k = TABS.find((x) => x.kind === saved.tab)?.empty; return k ? tr(k) : ""; })());
 
   function when(i: SavedItem): string {
-    if (i.kind === "reminder" && i.dueAt) return (i.missed ? "Missed reminder. Was due " : i.due ? "Due " : "Reminds ") + formatWhen(i.dueAt);
-    return "Saved " + formatWhen(i.created);
+    if (i.kind === "reminder" && i.dueAt) return tr(i.missed ? "views.saved.missed" : i.due ? "views.saved.due" : "views.saved.reminds", { when: formatWhen(i.dueAt) });
+    return tr("views.saved.savedAt", { when: formatWhen(i.created) });
   }
 
   function snooze(i: SavedItem, id: string) {
@@ -32,21 +33,21 @@
 
 </script>
 
-<section class="view" aria-label="Saved">
+<section class="view" aria-label={tr("views.saved.title")}>
   <header>
-    <h1>Saved</h1>
-    <div class="tabs" role="tablist" aria-label="Saved messages" use:slidePill>
-      {#each TABS as t (t.kind)}
-        {@const n = savedOf(t.kind).length}
-        <button role="tab" aria-selected={saved.tab === t.kind} class:on={saved.tab === t.kind} onclick={() => (saved.tab = t.kind)}>
-          {t.label}{#if n > 0}<span class="count" class:due={t.kind === "reminder" && dueCount > 0}>{n}</span>{/if}
+    <h1>{tr("views.saved.title")}</h1>
+    <div class="tabs" role="tablist" aria-label={tr("views.saved.tabsLabel")} use:slidePill>
+      {#each TABS as tab (tab.kind)}
+        {@const n = savedOf(tab.kind).length}
+        <button role="tab" aria-selected={saved.tab === tab.kind} class:on={saved.tab === tab.kind} onclick={() => (saved.tab = tab.kind)}>
+          {tr(tab.label)}{#if n > 0}<span class="count" class:due={tab.kind === "reminder" && dueCount > 0}>{n}</span>{/if}
         </button>
       {/each}
     </div>
   </header>
   <div class="scroll">
     {#if !saved.loaded}
-      <p class="muted center">Loading...</p>
+      <p class="muted center">{tr("common.loading")}</p>
     {:else if list.length === 0}
       <p class="muted center">{empty}</p>
     {/if}
@@ -54,23 +55,23 @@
       {#each list as i (i.messageId + i.kind)}
         <li class="item" class:due={i.due} class:gone={i.deleted}>
           <button class="open" onclick={() => openSaved(i)}>
-            <span class="sr-only">Open message. </span>
+            <span class="sr-only">{tr("views.saved.openMessage")}</span>
             <span class="top">
-              <span class="who">{i.authorName ?? "Unknown"}</span>
-              {#if i.roomTitle}<span class="muted">in {roomLabel(i.roomId, i.roomTitle)}</span>{/if}
+              <span class="who">{i.authorName ?? tr("views.saved.unknown")}</span>
+              {#if i.roomTitle}<span class="muted">{tr("views.inRoom", { room: roomLabel(i.roomId, i.roomTitle) })}</span>{/if}
               <span class="when muted">{when(i)}</span>
             </span>
-            <span class="snip">{i.deleted ? "Message deleted" : i.text || "Attachment"}</span>
+            <span class="snip">{i.deleted ? tr("views.saved.deleted") : i.text || tr("views.attachment")}</span>
             {#if i.kind === "flag"}
-              <span class="meta muted">{i.remoteId ? "Synced with Webex" : "Only on this computer"}</span>
+              <span class="meta muted">{i.remoteId ? tr("views.saved.synced") : tr("views.saved.localOnly")}</span>
             {/if}
           </button>
           <span class="acts">
             {#if i.kind === "reminder"}
-              <button class="btn sm" onclick={() => snooze(i, "1h")} title="Remind again in 1 hour">Snooze 1 h</button>
-              <button class="btn sm" onclick={() => snooze(i, "tomorrow")} title="Remind again tomorrow at 9:00">Tomorrow</button>
+              <button class="btn sm" onclick={() => snooze(i, "1h")} title={tr("views.saved.snooze1hTitle")}>{tr("views.saved.snooze1h")}</button>
+              <button class="btn sm" onclick={() => snooze(i, "tomorrow")} title={tr("views.saved.tomorrowTitle")}>{tr("views.saved.tomorrow")}</button>
             {/if}
-            <button class="icon-btn sm" onclick={() => unsave(i.messageId, i.kind)} aria-label={i.kind === "reminder" ? "Dismiss" : "Remove"} title={i.kind === "reminder" ? "Dismiss" : "Remove"}><Icon name="close" size={15} /></button>
+            <button class="icon-btn sm" onclick={() => unsave(i.messageId, i.kind)} aria-label={i.kind === "reminder" ? tr("common.dismiss") : tr("common.remove")} title={i.kind === "reminder" ? tr("common.dismiss") : tr("common.remove")}><Icon name="close" size={15} /></button>
           </span>
         </li>
       {/each}

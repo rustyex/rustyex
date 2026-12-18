@@ -3,6 +3,7 @@
   import Modal from "./Modal.svelte";
   import { mcp, startMcpEvents, answerApproval } from "./state/mcp.svelte";
   import { argsPreview } from "./mcpConfig";
+  import { t, tn } from "./i18n.svelte";
 
   onMount(() => startMcpEvents());
 
@@ -11,7 +12,7 @@
 </script>
 
 {#if req}
-  <Modal title="An AI agent asks for approval" width={480} onclose={() => void answerApproval(req.id, false)}>
+  <Modal title={t("dialog.mcp.title")} width={480} onclose={() => void answerApproval(req.id, false)}>
     <p class="title">{req.title}</p>
     <dl class="lines">
       {#each req.lines as l (l.label)}
@@ -20,14 +21,14 @@
       {/each}
     </dl>
     <details>
-      <summary>Exact arguments of the call</summary>
+      <summary>{t("dialog.mcp.args")}</summary>
       <pre>{JSON.stringify(req.arguments, null, 2)}</pre>
     </details>
-    <p class="muted note">Tool: {req.tool}. rustyex denies the call after 2 minutes without an answer.{#if more > 0} {more} more {more === 1 ? "request waits" : "requests wait"}.{/if}</p>
+    <p class="muted note">{t("dialog.mcp.note", { tool: req.tool })}{#if more > 0} {tn("dialog.mcp.more", more)}{/if}</p>
     <span class="sr-only" aria-live="polite">{argsPreview(req.arguments, 80)}</span>
     {#snippet footer()}
-      <button class="btn" onclick={() => void answerApproval(req.id, false)}>Deny</button>
-      <button class="btn primary" onclick={() => void answerApproval(req.id, true)}>Allow once</button>
+      <button class="btn" onclick={() => void answerApproval(req.id, false)}>{t("dialog.mcp.deny")}</button>
+      <button class="btn primary" onclick={() => void answerApproval(req.id, true)}>{t("dialog.mcp.allow")}</button>
     {/snippet}
   </Modal>
 {/if}

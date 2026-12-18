@@ -6,6 +6,7 @@
   import type { FileHit, RoomView } from "./types";
   import { errText, fileLabel, formatBytes, formatDay } from "./util";
   import Icon from "./Icon.svelte";
+  import { t as tr, type MessageKey } from "./i18n.svelte";
 
   let { room }: { room: RoomView } = $props();
 
@@ -113,11 +114,11 @@
   async function download(h: FileHit) {
     try {
       const path = await api.downloadFile(h.url);
-      notify("Saved to " + path);
+      notify(tr("space.files.saved", { path }));
     } catch (e) {
       const s = failState(e);
       if (s === "blocked") setMeta(h.url, { state: "blocked" });
-      notify(s === "scanning" ? "Webex is still scanning " + nameOf(h) + ". Try again in a moment." : errText(e));
+      notify(s === "scanning" ? tr("space.files.scanningNotify", { name: nameOf(h) }) : errText(e));
     }
   }
 
@@ -146,17 +147,17 @@
     meta = {};
     api.roomFiles(id)
       .then((list) => { if (room.id === id) hits = list; })
-      .catch((e) => notify("Could not load files. " + errText(e)))
+      .catch((e) => notify(tr("space.files.loadFail", { error: errText(e) })))
       .finally(() => { if (room.id === id) loading = false; });
   });
 
   onDestroy(() => { gen++; for (const t of timers) clearTimeout(t); });
 
-  const kinds: { id: Kind; label: string }[] = [
-    { id: "all", label: "All" },
-    { id: "image", label: "Images" },
-    { id: "doc", label: "Documents" },
-    { id: "other", label: "Other" },
+  const kinds: { id: Kind; label: MessageKey }[] = [
+    { id: "all", label: "space.files.kind.all" },
+    { id: "image", label: "space.files.kind.image" },
+    { id: "doc", label: "space.files.kind.doc" },
+    { id: "other", label: "space.files.kind.rest" },
   ];
 </script>
 
@@ -164,31 +165,31 @@
   <div class="bar">
     <div class="search">
       <Icon name="search" size={14} />
-      <input type="search" placeholder="Filter by name" aria-label="Filter files by name" bind:value={filter} />
+      <input type="search" placeholder={tr("space.files.filterPh")} aria-label={tr("space.files.filterLabel")} bind:value={filter} />
     </div>
-    <div class="seg" role="group" aria-label="File type" use:slidePill>
+    <div class="seg" role="group" aria-label={tr("space.files.typeLabel")} use:slidePill>
       {#each kinds as k (k.id)}
-        <button class:on={kind === k.id} aria-pressed={kind === k.id} onclick={() => (kind = k.id)}>{k.label}</button>
+        <button class:on={kind === k.id} aria-pressed={kind === k.id} onclick={() => (kind = k.id)}>{tr(k.label)}</button>
       {/each}
     </div>
-    <div class="seg views" role="group" aria-label="View" use:slidePill>
-      <button class:on={view === "grid"} aria-pressed={view === "grid"} aria-label="Grid view" title="Grid" onclick={() => (view = "grid")}><Icon name="image" size={14} /></button>
-      <button class:on={view === "list"} aria-pressed={view === "list"} aria-label="List view" title="List" onclick={() => (view = "list")}><Icon name="list" size={14} /></button>
+    <div class="seg views" role="group" aria-label={tr("space.files.viewLabel")} use:slidePill>
+      <button class:on={view === "grid"} aria-pressed={view === "grid"} aria-label={tr("space.files.gridView")} title={tr("space.files.grid")} onclick={() => (view = "grid")}><Icon name="image" size={14} /></button>
+      <button class:on={view === "list"} aria-pressed={view === "list"} aria-label={tr("space.files.listView")} title={tr("space.files.list")} onclick={() => (view = "list")}><Icon name="list" size={14} /></button>
     </div>
   </div>
 
   {#if loading}
-    <p class="muted empty">Loading...</p>
+    <p class="muted empty">{tr("common.loading")}</p>
   {:else if hits.length === 0}
-    <p class="muted empty">No files in this space yet.</p>
+    <p class="muted empty">{tr("space.files.none")}</p>
   {:else if shown.length === 0}
-    <p class="muted empty">No files match.</p>
+    <p class="muted empty">{tr("space.files.noMatch")}</p>
   {:else}
     <ul class={view}>
       {#each shown as h (h.messageId + h.url)}
         {@const m = meta[h.url]}
         <li use:visible={h}>
-          <button class="open" onclick={() => open(h)} disabled={m?.state === "blocked"} aria-label={"Open " + nameOf(h)}>
+          <button class="open" onclick={() => open(h)} disabled={m?.state === "blocked"} aria-label={tr("space.files.open", { name: nameOf(h) })}>
             <span class="thumb">
               {#if m?.preview}
                 <img src={m.preview} alt={nameOf(h)} />
@@ -196,19 +197,19 @@
                 <Icon name={kindOf(h) === "image" ? "image" : "file"} size={view === "grid" ? 28 : 18} />
               {/if}
               {#if m?.state === "scanning"}
-                <span class="badge scan" role="status">Scanning</span>
+                <span class="badge scan" role="status">{tr("space.files.scanning")}</span>
               {:else if m?.state === "blocked"}
-                <span class="badge block"><Icon name="lock" size={11} /> Blocked by your organization</span>
+                <span class="badge block"><Icon name="lock" size={11} /> {tr("space.files.blocked")}</span>
               {/if}
             </span>
           </button>
           <span class="meta">
             <span class="name" title={nameOf(h)}>{nameOf(h)}</span>
             <span class="by muted">{[formatBytes(sizeOf(h)), h.created ? formatDay(h.created) : ""].filter(Boolean).join(", ")}</span>
-            {#if view === "list" && m?.state === "scanning"}<span class="by state">Scanning</span>{/if}
-            {#if view === "list" && m?.state === "blocked"}<span class="by state">Blocked by your organization</span>{/if}
+            {#if view === "list" && m?.state === "scanning"}<span class="by state">{tr("space.files.scanning")}</span>{/if}
+            {#if view === "list" && m?.state === "blocked"}<span class="by state">{tr("space.files.blocked")}</span>{/if}
           </span>
-          <button class="icon-btn sm dl" onclick={() => download(h)} disabled={m?.state === "blocked"} aria-label={"Download " + nameOf(h)} title="Download"><Icon name="download" size={14} /></button>
+          <button class="icon-btn sm dl" onclick={() => download(h)} disabled={m?.state === "blocked"} aria-label={tr("space.files.downloadName", { name: nameOf(h) })} title={tr("space.files.download")}><Icon name="download" size={14} /></button>
         </li>
       {/each}
     </ul>

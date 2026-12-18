@@ -5,7 +5,8 @@ import { formatTime } from "../util";
 import { app } from "./core.svelte";
 import { quietClock, quietActive, quietEnabled } from "./quiet.svelte";
 import { countedRooms, focusIsActive } from "./attention.svelte";
-import { trayInfo, type TrayInfo } from "../trayModel";
+import { trayInfo, trayLabels, type TrayInfo } from "../trayModel";
+import { t } from "../i18n.svelte";
 
 const HOUR = 3_600_000;
 const state = $state<{ meetings: MeetingView[] }>({ meetings: [] });
@@ -28,9 +29,11 @@ export function startTraySync(): () => void {
   return () => { clearInterval(timer); timer = undefined; };
 }
 
-/** The current content of the menu bar item. */
+/** The current content of the menu bar item. The labels follow the UI language. */
 export function currentTrayInfo(): TrayInfo {
-  return trayInfo({
+  // t() without values keeps placeholders such as {title}. Rust fills them.
+  const labels = trayLabels((key) => t(key));
+  const info = trayInfo({
     // The count must not change with the room filter. Archived and low priority spaces stay out.
     rooms: countedRooms(),
     meetings: state.meetings.length ? state.meetings : app.meetings,
@@ -40,4 +43,5 @@ export function currentTrayInfo(): TrayInfo {
     focusActive: focusIsActive(),
     formatTime,
   });
+  return { ...info, labels };
 }

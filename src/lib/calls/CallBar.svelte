@@ -4,6 +4,7 @@
   import { formatDuration } from "./media";
   import Icon from "../Icon.svelte";
   import { transcription } from "../transcribe/session.svelte";
+  import { t as tr } from "../i18n.svelte";
 
   let now = $state(Date.now());
   onMount(() => {
@@ -12,35 +13,35 @@
   });
   const duration = $derived(call.startedAt ? formatDuration((now - call.startedAt) / 1000) : "");
   const label = $derived(
-    call.status === "error" ? "The call could not start"
-    : call.prejoin ? "Choose your devices"
-    : call.status === "connecting" ? "Connecting..."
-    : call.status === "lobby" ? "In the lobby"
-    : call.status === "waiting" ? (call.direct ? "Ringing..." : "Waiting")
+    call.status === "error" ? tr("calls.status.error")
+    : call.prejoin ? tr("calls.status.devices")
+    : call.status === "connecting" ? tr("calls.status.connecting")
+    : call.status === "lobby" ? tr("calls.status.lobby")
+    : call.status === "waiting" ? (call.direct ? tr("calls.status.ringing") : tr("calls.status.waiting"))
     : duration,
   );
 </script>
 
-<div class="bar" role="region" aria-label="Call in progress">
+<div class="bar" role="region" aria-label={tr("calls.bar.region")}>
   <span class="dot" class:live={call.status === "connected"} aria-hidden="true"></span>
-  <button class="info" onclick={() => setMinimized(false)} title="Return to the call">
+  <button class="info" onclick={() => setMinimized(false)} title={tr("calls.returnToCall")}>
     <span class="t">{call.title}</span>
     <span class="s">{label}</span>
   </button>
   {#if transcription.status !== "idle"}
-    <button class="txchip" onclick={() => setMinimized(false)} title="Return to the call to see the transcript"><span class="txdot" aria-hidden="true"></span>{transcription.status === "running" ? "Transcribing" : transcription.status === "loading" ? "Starting transcription" : "Saving transcript"}</button>
+    <button class="txchip" onclick={() => setMinimized(false)} title={tr("calls.returnToTranscript")}><span class="txdot" aria-hidden="true"></span>{transcription.status === "running" ? tr("calls.tx.running") : transcription.status === "loading" ? tr("calls.tx.starting") : tr("calls.tx.saving")}</button>
   {/if}
   {#if call.sharing}
-    <button class="sharechip" onclick={toggleShare} title="Stop sharing your screen"><Icon name="screen" size={14} /> Sharing · Stop</button>
+    <button class="sharechip" onclick={toggleShare} title={tr("calls.stopSharingScreen")}><Icon name="screen" size={14} /> {tr("calls.sharingStop")}</button>
   {/if}
-  <button class="b" class:off={call.audioMuted} onclick={toggleAudio} aria-pressed={call.audioMuted} aria-label={call.audioMuted ? "Unmute" : "Mute"} title={call.audioMuted ? "Unmute" : "Mute"}>
+  <button class="b" class:off={call.audioMuted} onclick={toggleAudio} aria-pressed={call.audioMuted} aria-label={call.audioMuted ? tr("menu.unmute") : tr("menu.mute")} title={call.audioMuted ? tr("menu.unmute") : tr("menu.mute")}>
     <Icon name={call.audioMuted ? "mic-off" : "mic"} size={16} />
   </button>
-  <button class="b" class:off={!call.videoOn} onclick={toggleVideo} aria-pressed={!call.videoOn} aria-label={call.videoOn ? "Stop video" : "Start video"} title={call.videoOn ? "Stop video" : "Start video"}>
+  <button class="b" class:off={!call.videoOn} onclick={toggleVideo} aria-pressed={!call.videoOn} aria-label={call.videoOn ? tr("calls.stopVideo") : tr("calls.startVideo")} title={call.videoOn ? tr("calls.stopVideo") : tr("calls.startVideo")}>
     <Icon name={call.videoOn ? "video" : "video-off"} size={16} />
   </button>
-  <button class="b" onclick={() => setMinimized(false)} aria-label="Return to the call" title="Return to the call"><Icon name="maximize" size={16} /></button>
-  <button class="b leave" onclick={leaveCall} aria-label="Leave the call" title="Leave the call"><Icon name="hangup" size={16} /></button>
+  <button class="b" onclick={() => setMinimized(false)} aria-label={tr("calls.returnToCall")} title={tr("calls.returnToCall")}><Icon name="maximize" size={16} /></button>
+  <button class="b leave" onclick={leaveCall} aria-label={tr("calls.leave")} title={tr("calls.leave")}><Icon name="hangup" size={16} /></button>
 </div>
 
 <style>

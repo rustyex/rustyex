@@ -2,6 +2,7 @@
   // Transcripts and AI summaries that Webex made for past meetings.
   // Both need an optional OAuth scope. A missing scope shows a short hint and no error.
   import { api } from "./api";
+  import { t as tr } from "./i18n.svelte";
   import { notify } from "./state.svelte";
   import type { WebexSummaryResult, WebexTranscriptView } from "./types";
   import { errText, formatDay, formatTime } from "./util";
@@ -17,7 +18,7 @@
     filter?: (t: WebexTranscriptView) => boolean;
     emptyText?: string;
   }
-  let { from, to, filter, emptyText = "Webex made no transcripts in this range." }: Props = $props();
+  let { from, to, filter, emptyText }: Props = $props();
 
   let rows = $state<WebexTranscriptView[]>([]);
   let hint = $state("");
@@ -54,7 +55,7 @@
   function duration(s: number | null): string {
     if (!s) return "";
     const m = Math.max(1, Math.round(s / 60));
-    return m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m + " min";
+    return m >= 60 ? tr("misc.notes.durHours", { h: Math.floor(m / 60), m: m % 60 }) : tr("misc.notes.durMinutes", { m });
   }
 
   async function showText(t: WebexTranscriptView) {
@@ -63,7 +64,7 @@
     try {
       text = { title: t.title, body: await api.webexTranscriptRead(t.id) };
     } catch (e) {
-      notify("Could not open the transcript. " + errText(e));
+      notify(tr("misc.notes.openFailed", { error: errText(e) }));
     } finally {
       busy[t.id] = undefined;
     }
@@ -71,12 +72,12 @@
 
   async function showSummary(t: WebexTranscriptView) {
     if (busy[t.id]) return;
-    if (!t.meetingId) { notify("Webex gave no meeting id for this transcript, so there is no summary."); return; }
+    if (!t.meetingId) { notify(tr("misc.notes.noMeetingId")); return; }
     busy[t.id] = "summary";
     try {
       summary = { title: t.title, result: await api.webexSummary(t.meetingId) };
     } catch (e) {
-      notify("Could not load the summary. " + errText(e));
+      notify(tr("misc.notes.summaryFailed", { error: errText(e) }));
     } finally {
       busy[t.id] = undefined;
     }
@@ -85,13 +86,13 @@
 
 <div class="notes">
   {#if loading && rows.length === 0}
-    <p class="muted center">Loading transcripts...</p>
+    <p class="muted center">{tr("misc.notes.loading")}</p>
   {:else if error}
-    <p class="err center" role="alert">Could not load the Webex transcripts. {error}</p>
+    <p class="err center" role="alert">{tr("misc.notes.loadFailed", { error })}</p>
   {:else if hint}
     <p class="muted center hint" role="status">{hint}</p>
   {:else if rows.length === 0}
-    <p class="muted center">{emptyText}</p>
+    <p class="muted center">{emptyText ?? tr("misc.notes.empty")}</p>
   {:else}
     <ul>
       {#each rows as t (t.id)}
@@ -103,8 +104,8 @@
               {#if t.durationSeconds} · {duration(t.durationSeconds)}{/if}
             </span>
           </div>
-          <button class="btn" onclick={() => showText(t)} disabled={!!busy[t.id]}><Icon name="file" size={15} /> {busy[t.id] === "text" ? "Opening..." : "Transcript"}</button>
-          <button class="btn ghost" onclick={() => showSummary(t)} disabled={!!busy[t.id] || !t.meetingId} title={t.meetingId ? "The summary that Webex AI made" : "No meeting id"}><Icon name="quote" size={15} /> {busy[t.id] === "summary" ? "Opening..." : "Summary"}</button>
+          <button class="btn" onclick={() => showText(t)} disabled={!!busy[t.id]}><Icon name="file" size={15} /> {busy[t.id] === "text" ? tr("misc.notes.opening") : tr("misc.notes.transcript")}</button>
+          <button class="btn ghost" onclick={() => showSummary(t)} disabled={!!busy[t.id] || !t.meetingId} title={t.meetingId ? tr("misc.notes.summaryTip") : tr("misc.notes.noMeetingIdTip")}><Icon name="quote" size={15} /> {busy[t.id] === "summary" ? tr("misc.notes.opening") : tr("misc.notes.summary")}</button>
         </li>
       {/each}
     </ul>
@@ -118,20 +119,20 @@
 {/if}
 
 {#if summary}
-  <Modal title={"Summary of " + summary.title} width={560} onclose={() => (summary = null)}>
+  <Modal title={tr("misc.notes.summaryOf", { title: summary.title })} width={560} onclose={() => (summary = null)}>
     {#if summary.result.hint}
       <p class="muted" role="status">{summary.result.hint}</p>
     {:else if !summary.result.summary || (!summary.result.summary.text && summary.result.summary.actionItems.length === 0)}
-      <p class="muted">Webex has no summary for this meeting. The host needs AI Assistant on during the meeting.</p>
+      <p class="muted">{tr("misc.notes.noSummary")}</p>
     {:else}
       {#if summary.result.summary.text}<p class="sum">{summary.result.summary.text}</p>{/if}
       {#if summary.result.summary.actionItems.length > 0}
-        <h3>Action items</h3>
+        <h3>{tr("misc.notes.actionItems")}</h3>
         <ul class="items">
           {#each summary.result.summary.actionItems as a, i (i)}<li>{a}</li>{/each}
         </ul>
       {/if}
-      <p class="note muted">Made by Webex AI Assistant. It may contain errors.</p>
+      <p class="note muted">{tr("misc.notes.aiNote")}</p>
     {/if}
   </Modal>
 {/if}

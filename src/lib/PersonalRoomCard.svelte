@@ -4,6 +4,7 @@
   import { call } from "./calls/service.svelte";
   import CopyRow from "./CopyRow.svelte";
   import Icon from "./Icon.svelte";
+  import { t } from "./i18n.svelte";
 
   const p = $derived(app.personal);
   $effect(() => { void loadPersonalRoom(); });
@@ -11,21 +12,21 @@
 
 <div class="card">
   {#if p.status === "loading" || p.status === "idle"}
-    <p class="muted">Loading your personal room...</p>
+    <p class="muted">{t("space.room.loading")}</p>
   {:else if p.status === "unavailable"}
-    <p class="muted note">Your personal room is not available. Webex answered that this account has no access, or that the room does not exist.</p>
+    <p class="muted note">{t("space.room.unavailable")}</p>
   {:else if p.status === "error"}
-    <p class="muted note">Could not load your personal room. {p.error}</p>
-    <button class="btn small" onclick={() => loadPersonalRoom(true)}>Try again</button>
+    <p class="muted note">{t("space.room.error", { error: p.error ?? "" })}</p>
+    <button class="btn small" onclick={() => loadPersonalRoom(true)}>{t("space.room.retry")}</button>
   {:else if p.data}
     <div class="rows">
-      <CopyRow label="Link" value={p.data.link} />
-      <CopyRow label="SIP address" value={p.data.sipAddress} mono />
-      <CopyRow label="Meeting number" value={p.data.meetingNumber} mono />
-      <CopyRow label="Host PIN" value={p.data.hostPin} mono secret />
+      <CopyRow label={t("space.room.link")} value={p.data.link} />
+      <CopyRow label={t("space.copy.sip")} value={p.data.sipAddress} mono />
+      <CopyRow label={t("space.copy.number")} value={p.data.meetingNumber} mono />
+      <CopyRow label={t("space.room.hostPin")} value={p.data.hostPin} mono secret />
     </div>
     <div class="go">
-      <button class="btn primary" onclick={() => startPersonalMeeting(p.data!)} disabled={call.status !== "idle"}><Icon name="video" size={16} /> {callsExternal() ? "Start meeting in Webex" : "Start meeting"}</button>
+      <button class="btn primary" onclick={() => startPersonalMeeting(p.data!)} disabled={call.status !== "idle"}><Icon name="video" size={16} /> {callsExternal() ? t("space.room.startWebex") : t("space.room.start")}</button>
     </div>
   {/if}
 </div>

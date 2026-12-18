@@ -1,5 +1,6 @@
 // State of the split view. The second pane shows one more space next to the selected one.
 import { api } from "../api";
+import { t } from "../i18n.svelte";
 import { clampRatio, dragRatio, pickSplitRoom, validSplitRoom } from "../split";
 import { errText } from "../util";
 import { app, notify } from "./core.svelte";
@@ -62,8 +63,8 @@ export async function loadOlderSplit() {
 /** Opens a space in the second pane. Without an id, it picks one. */
 export function openSplit(id?: string | null) {
   const target = id ?? pickSplitRoom(visibleRooms(), app.selectedId, previous);
-  if (!target) { notify("No other space to show"); return; }
-  if (target === app.selectedId) { notify("This space is already open"); return; }
+  if (!target) { notify(t("notice.split.noOther")); return; }
+  if (target === app.selectedId) { notify(t("notice.split.alreadyOpen")); return; }
   if (app.view !== "messaging") app.view = "messaging";
   split.roomId = target;
   previous = target;

@@ -102,10 +102,10 @@ export const builtinSoundId = (id: string) => "builtin:" + id;
 
 /** Sounds that rustyex makes itself. The Rust side has the same list in src-tauri/src/sound.rs. */
 export const BUILTIN_SOUNDS: SoundOption[] = [
-  { id: builtinSoundId("chime"), label: "Chime" },
-  { id: builtinSoundId("pop"), label: "Pop" },
-  { id: builtinSoundId("knock"), label: "Knock" },
-  { id: builtinSoundId("sparkle"), label: "Sparkle" },
+  { id: builtinSoundId("chime"), get label() { return t("logic.sound.chime"); } },
+  { id: builtinSoundId("pop"), get label() { return t("logic.sound.pop"); } },
+  { id: builtinSoundId("knock"), get label() { return t("logic.sound.knock"); } },
+  { id: builtinSoundId("sparkle"), get label() { return t("logic.sound.sparkle"); } },
 ];
 
 /** The sound of a space. A missing entry means the default. */
@@ -123,8 +123,8 @@ export function withSpaceSound(s: AttentionSettings, roomId: string, sound: stri
 
 /** A readable name for a sound id. */
 export function soundLabel(id: string): string {
-  if (id === NO_SOUND) return "No sound";
+  if (id === NO_SOUND) return t("sound.none");
   if (id.startsWith("system:")) return id.slice("system:".length);
   const b = BUILTIN_SOUNDS.find((o) => o.id === id);
-  return b ? b.label : "Default";
+  return b ? b.label : t("sound.default");
 }

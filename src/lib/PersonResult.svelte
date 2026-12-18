@@ -6,12 +6,13 @@
   import PersonLink from "./PersonLink.svelte";
   import Icon from "./Icon.svelte";
   import PersonDots from "./PersonDots.svelte";
+  import { t } from "./i18n.svelte";
 
   interface Props { person: PersonView; active?: boolean; onhover?: () => void; id?: string }
   let { person, active = false, onhover, id }: Props = $props();
   const ref = $derived(refFromPerson(person));
   /** Title and department first, then the email. */
-  const detail = $derived([person.title, person.department, person.email ?? "No email"].filter(Boolean).join(" · "));
+  const detail = $derived([person.title, person.department, person.email ?? t("space.person.noEmail")].filter(Boolean).join(" · "));
 </script>
 
 <div class="row" class:active {id} onpointermove={onhover} role="presentation">
@@ -20,9 +21,9 @@
     <span class="who"><span class="n">{person.displayName}</span><span class="e muted" title={detail}>{detail}</span></span>
   </button>
   <span class="acts">
-    <button class="btn small" type="button" onclick={() => messagePerson(ref)} aria-label="Message {person.displayName}"><Icon name="chat" size={14} /> Message</button>
-    <button class="icon-btn sm" type="button" onclick={() => callPersonRef(ref, false)} aria-label="Audio call {person.displayName}" title="Audio call"><Icon name="phone" size={15} /></button>
-    <button class="icon-btn sm" type="button" onclick={() => callPersonRef(ref, true)} aria-label="Video call {person.displayName}" title="Video call"><Icon name="video" size={15} /></button>
+    <button class="btn small" type="button" onclick={() => messagePerson(ref)} aria-label={t("space.person.message", { name: person.displayName })}><Icon name="chat" size={14} /> {t("menu.message")}</button>
+    <button class="icon-btn sm" type="button" onclick={() => callPersonRef(ref, false)} aria-label={t("space.person.audio", { name: person.displayName })} title={t("menu.audioCall")}><Icon name="phone" size={15} /></button>
+    <button class="icon-btn sm" type="button" onclick={() => callPersonRef(ref, true)} aria-label={t("space.person.video", { name: person.displayName })} title={t("menu.videoCall")}><Icon name="video" size={15} /></button>
     <PersonDots person={ref} />
   </span>
 </div>
