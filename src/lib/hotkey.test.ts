@@ -70,3 +70,12 @@ describe("hotkey text off macOS", () => {
     expect(acceleratorFromEvent(ev("KeyK", { ctrlKey: true, shiftKey: true }), "linux")).toBe("Control+Shift+K");
   });
 });
+
+describe("German key names", () => {
+  it("shows Leertaste for Space in German", async () => {
+    const { keyText } = await import("./hotkey");
+    expect(keyText("Space", "de")).toBe("Leertaste");
+    expect(keyText("Ctrl", "de")).toBe("Strg");
+    expect(keyText("Space", "en")).toBe("Space");
+  });
+});

@@ -1,5 +1,17 @@
 // The global shortcut. These helpers turn a key event into a Tauri accelerator and back into text.
 import { OS, type Os } from "./platform";
+import { i18n } from "./i18n.svelte";
+
+/** German names of keys for display. The accelerator itself keeps the English names. */
+const DE_KEYS: Record<string, string> = {
+  Space: "Leertaste", Enter: "Eingabe", Backspace: "Rücktaste", Delete: "Entf", Escape: "Esc",
+  Home: "Pos1", End: "Ende", PageUp: "Bild auf", PageDown: "Bild ab", Ctrl: "Strg",
+};
+
+/** The display name of a key or modifier in the app language. */
+export function keyText(key: string, locale: string = i18n.locale): string {
+  return locale === "de" ? (DE_KEYS[key] ?? key) : key;
+}
 
 export interface KeyEventLike {
   key: string;
@@ -74,12 +86,12 @@ function parse(accelerator: string, os: Os): { mods: Mods; key: string } {
 /** Text in the order Ctrl, Super, Alt, Shift, key, for example "Ctrl+Shift+Space". */
 function plainText(mods: Mods, key: string): string {
   const parts: string[] = [];
-  if (mods.ctrl) parts.push("Ctrl");
+  if (mods.ctrl) parts.push(keyText("Ctrl"));
   if (mods.superKey) parts.push("Super");
   if (mods.cmd) parts.push("Cmd");
   if (mods.alt) parts.push("Alt");
   if (mods.shift) parts.push("Shift");
-  parts.push(key);
+  parts.push(keyText(key));
   return parts.join("+");
 }
 
@@ -89,7 +101,7 @@ export function hotkeySymbols(accelerator: string | null | undefined, os: Os = O
   if (!accelerator?.trim()) return "";
   const { mods, key } = parse(accelerator, os);
   if (os !== "macos") return plainText(mods, key);
-  return (mods.ctrl ? "⌃" : "") + (mods.alt ? "⌥" : "") + (mods.shift ? "⇧" : "") + (mods.cmd ? "⌘" : "") + (SYMBOLS[key] ?? key);
+  return (mods.ctrl ? "⌃" : "") + (mods.alt ? "⌥" : "") + (mods.shift ? "⇧" : "") + (mods.cmd ? "⌘" : "") + (SYMBOLS[key] ?? keyText(key));
 }
 
 /** Text for the settings, for example "Cmd+Shift+Space" on macOS and "Ctrl+Shift+Space" elsewhere. An empty accelerator reads "Off". */
@@ -98,6 +110,6 @@ export function hotkeyLabel(accelerator: string | null | undefined, os: Os = OS)
   if (os !== "macos") { const { mods, key } = parse(accelerator, os); return plainText(mods, key); }
   return accelerator
     .split("+")
-    .map((p) => (p === "Command" || p === "CommandOrControl" || p === "CmdOrCtrl" || p === "Super" ? "Cmd" : p === "Control" ? "Ctrl" : p === "Alt" || p === "Option" ? "Alt" : p))
+    .map((p) => (p === "Command" || p === "CommandOrControl" || p === "CmdOrCtrl" || p === "Super" ? "Cmd" : p === "Control" ? keyText("Ctrl") : p === "Alt" || p === "Option" ? "Alt" : keyText(p)))
     .join("+");
 }
