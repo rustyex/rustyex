@@ -70,14 +70,18 @@ Run `cargo test --workspace`, `cargo clippy --workspace --all-targets`, `pnpm ch
 
 ## Screenshots
 
-The images in docs/screenshots come from demo mode at 1440 by 900 pixels. Dark shots use a dark system theme. Light shots use a light system theme.
+The images in docs/screenshots come from demo mode at 1440 by 900 pixels with device scale 2. Run `node scripts/screenshots.mjs` to capture them again. The script starts its own vite server, takes each shot as PNG and WebP and builds the layered image themes.webp from five theme shots. Add `--only=inbox,themes` to capture some shots only, or `--base=<url>` to use a running server. Install the browser once with `pnpm exec playwright install chromium`.
 
-- messaging-light and messaging-dark use `?demo&select=r-1`.
+- messaging-dark and messaging-light use `?demo&select=r-1` with a dark or light system theme.
+- theme-neon, theme-aurora, theme-sunset, theme-catppuccin and theme-midnight add `colors=`.
 - call-transcript uses `?demo&call=transcribe`.
-- file-viewer opens q3-report.pdf from the Platform team space.
-- emoji-picker opens the emoji button of the composer.
 - meetings-week uses `?demo&view=meetings&week`.
-- settings opens Settings and the Appearance tab.
+- inbox, settings and palette click the rail or press Cmd+K.
+- search uses `?demo&search=release`, and welcome uses `?demo&welcome=1`.
+- reactions clicks the first reaction pill of the newest message.
+- file-viewer and emoji-picker are older manual shots.
+
+The website uses copies of the WebP files in website/public/shots.
 
 ## Release
 
@@ -93,4 +97,4 @@ The site in `website/` is a static Astro site on Cloudflare Workers at https://r
 
 1. Run `pnpm install` and `pnpm dev` in `website/` to work on it.
 2. Run `pnpm build` and `wrangler deploy` in `website/` to publish it.
-3. The page shows a blurred "Coming soon" layer and a noindex tag. Build with `PUBLIC_LAUNCHED=true` to remove both at launch.
+3. A production build shows a blurred "Coming soon" layer and a noindex tag. `pnpm dev` shows the page without them. Set `PUBLIC_COMING_SOON=false` or `PUBLIC_LAUNCHED=true` to build without the layer, or `PUBLIC_COMING_SOON=true` to see it in dev.

@@ -1,55 +1,83 @@
 ---
 import '../styles/global.css';
 const gh = 'https://github.com/rustyex/rustyex';
-// Until launch the page sits blurred behind a "Coming soon" card. Build with PUBLIC_LAUNCHED=true to show it.
-const comingSoon = import.meta.env.PUBLIC_LAUNCHED !== 'true';
-const groups = [
-  { title: 'Messaging', intro: 'Daily chat, from a local cache.', items: [
-    ['Spaces and direct messages','Threads, mentions and saved messages.'],
-    ['Full text search','Search runs on a local cache of your history.'],
-    ['Reactions and drafts','Scheduled sending, forwarding and adaptive cards.'],
-    ['Notifications','Levels per space, a dock badge and Do not disturb.'],
-    ['Presence','See your contacts and set your own availability with a duration.'],
-    ['Command palette','Keyboard shortcuts for the common actions.'],
-  ]},
-  { title: 'Meetings and calls', intro: 'Plan in rustyex. Join in the app or in Webex.', items: [
-    ['Week calendar','Schedule, edit and cancel meetings. Open recordings.'],
-    ['Meeting reminder','A reminder one minute before a meeting. Focus the window within 10 seconds to join in rustyex.'],
-    ['In-app calls','Video and audio calls with lobby admit and a live transcript. These need the Webex SDK.'],
-    ['Video backgrounds','Blur and images in the pre-join preview and in calls. These need the Webex SDK.'],
-    ['Open in Webex','Join, Meet and Start meeting open the meeting in the Webex app.'],
-    ['Calling view','A dial pad and call history on mock data for now.'],
-  ]},
-  { title: 'Files', intro: 'Look at a file without leaving the space.', items: [
-    ['Files tab','Every space has its own list of files.'],
-    ['File viewer','Open PDFs, images and text files in the app.'],
-  ]},
-  { title: 'Privacy and local processing', intro: 'Your data stays on your machine.', items: [
-    ['Token handling','Your token goes only to Webex hosts.'],
-    ['Keychain','The client secret and the token live in the macOS Keychain in release builds.'],
-    ['Local database','Messages are cached in a local SQLite database.'],
-    ['Local transcripts','Call transcripts run on your computer with a Parakeet speech model. The app downloads the model once, on demand.'],
-  ]},
-  { title: 'Look and feel', intro: 'Dense, quiet and yours to adjust.', items: [
-    ['Light and dark','Both themes follow the system.'],
-    ['Four color themes','Copper, soft, midnight and catppuccin.'],
-    ['Density and size','Comfortable or compact, with adjustable text size.'],
-  ]},
+const version = '0.1.0';
+// The "Coming soon" layer covers the page until launch.
+// It is off in dev and on in a production build.
+// PUBLIC_COMING_SOON=true or false overrides both. PUBLIC_LAUNCHED=true also turns it off.
+const flag = import.meta.env.PUBLIC_COMING_SOON;
+const comingSoon = flag === 'true' ? true : flag === 'false' ? false : import.meta.env.PROD && import.meta.env.PUBLIC_LAUNCHED !== 'true';
+const shot = (n: string) => '/shots/' + n + '.webp';
+
+const bento = [
+  { cls: 'wide', img: 'search', x: '50%', y: '30%', z: 1.5, h: 'Search your whole history', p: 'A local SQLite cache with full text search. Results show up while you type, even offline.' },
+  { cls: '', img: 'reactions', x: '42%', y: '78%', z: 2.3, h: 'See who reacted', p: 'A click on a reaction lists the people and the time. A button adds or removes yours.' },
+  { cls: '', mock: 'themes', h: 'Eight color themes', p: 'Copper, Soft, Midnight, Catppuccin, Neon, Aurora, Sunset and Graphite. Each one works in light and dark, and Neon stays dark.' },
+  { cls: '', img: 'palette', x: '50%', y: '22%', z: 1.9, h: 'A command palette for everything', p: 'Cmd+K finds spaces, people and actions. A global shortcut opens it from any app.' },
+  { cls: '', img: 'welcome', x: '50%', y: '45%', z: 1.45, h: 'A short welcome', p: 'After the first login a sheet explains the app, the optional SDK file and the global shortcut.' },
+  { cls: 'wide', img: 'call-transcript', x: '100%', y: '20%', z: 1.7, h: 'Transcripts on your computer', p: 'A Parakeet speech model writes the call transcript on your Mac. A local Qwen3 model writes the summary.' },
+  { cls: '', mock: 'keys', h: 'Inbox triage with single keys', p: 'J and K move, E marks a space as done, H sets a reminder and R replies.' },
 ];
-const shots = [
-  ['call-transcript.png','A video call with a live transcript panel','A call with a live transcript'],
-  ['file-viewer.png','The file viewer showing a PDF','The file viewer with a PDF'],
-  ['meetings-week.png','The meetings week calendar','The week calendar for meetings'],
-  ['emoji-picker.png','The emoji picker next to the composer','The emoji picker'],
+
+const splits = [
+  { id: 'messaging', kicker: 'Messaging', h: 'Spaces open at once', p: 'rustyex reads your spaces from a local cache first and syncs in the background. Threads, mentions, drafts, scheduled sending and undo send work the way you expect.', list: ['Split view for two spaces side by side', 'Pop out a space into its own window', 'Folders, saved filters, pins and snippets'], dark: 'messaging-dark', light: 'messaging-light', alt: 'A space with messages, files and reactions' },
+  { id: 'meetings', kicker: 'Meetings', h: 'Your week in one view', p: 'Schedule, edit and cancel Webex meetings in a week calendar. Recordings, Webex transcripts and summaries sit next to each meeting. Events from your Mac calendar with a Webex, Zoom, Teams or Google Meet link get a Join button.', list: ['A reminder one minute before each meeting', 'Join in the Webex app, or in rustyex with the SDK file', 'Meeting suggestions from the chat, filled in by a local model'], dark: 'meetings-week', alt: 'The week calendar of the Meetings view' },
+  { id: 'inbox', kicker: 'Inbox', h: 'Every unread message in one list', p: 'The inbox collects the unread messages of all spaces, newest first. The Unanswered tab lists your questions that got no reply.', list: ['Mark as read, remind me and quick reply', 'Archive a space until new activity', 'Summarize unread with the local model'], dark: 'inbox', alt: 'The inbox with unread messages from several spaces' },
 ];
+
+const tour = [
+  { id: 'messaging', label: 'Messaging', img: 'messaging-dark', alt: 'A space with messages and files' },
+  { id: 'reactions', label: 'Reactions', img: 'reactions', alt: 'The reaction popover with the people who reacted' },
+  { id: 'search', label: 'Search', img: 'search', alt: 'The search panel with results from several spaces' },
+  { id: 'call', label: 'Calls', img: 'call-transcript', alt: 'A video call with a live transcript' },
+  { id: 'settings', label: 'Settings', img: 'settings', alt: 'The Appearance tab of the settings with eight color themes' },
+  { id: 'welcome', label: 'Welcome', img: 'welcome', alt: 'The welcome sheet after the first login' },
+];
+
+const more = [
+  ['Scheduled sending and undo send', 'A new message waits a few seconds in the outbox. You can change the delay or turn it off.'],
+  ['Quiet hours, VIP people and focus mode', 'Mute notifications on a schedule. VIP messages get through when you allow it.'],
+  ['Reminders', 'Remind me on any message, and remind me if nobody replies to a question.'],
+  ['Local rules', 'Move a space to a folder, mute it on weekends or set its notification level by name or type.'],
+  ['Voice clips', 'Record a clip with a live waveform. Audio attachments play inline.'],
+  ['Files', 'A Files tab for each space, a viewer for PDFs, images and text, and drag out into Finder.'],
+  ['Rewrite, translate and Ask', 'A local model fixes spelling, translates messages and answers questions from your cache with sources.'],
+  ['Menu bar and Spotlight', 'A menu bar item with the unread count and the next meeting. Spaces and people show in Spotlight.'],
+  ['Link scheme', 'rustyex links open a space, a person, a draft or a search from Raycast, Alfred and Shortcuts.'],
+  ['MCP server', 'AI agents such as Claude Desktop can read and search your spaces. Write tools ask you first. Off by default.'],
+  ['English and German', 'The app follows the system language. Dates, times and numbers follow it too.'],
+  ['Large accounts', 'The room list renders only the visible rows. With 2000 spaces the longest frame at start is about 89 ms.'],
+];
+
+const keys = [
+  [['⌘', 'K'], 'Command palette'],
+  [['⌘', '⇧', 'F'], 'Search messages'],
+  [['⌘', '1'], 'Messaging, then 2 to 4 for the other views'],
+  [['⌥', '↑'], 'Previous space'],
+  [['⌘', '⇧', 'A'], 'Next unread space'],
+  [['J', 'K'], 'Focus the next or previous message'],
+  [['E', 'R', 'Q'], 'Edit, reply in thread or quote'],
+  [['⌘', '\\'], 'Split view'],
+  [['⌘', '/'], 'All shortcuts'],
+];
+
+const keyNames: Record<string, string> = { '⌘': 'Cmd', '⇧': 'Shift', '⌥': 'Option', '↑': 'Up' };
+
+const privacy = [
+  ['Your token stays here', 'It goes only to Webex hosts. Release builds keep the token and the client secret in the macOS Keychain. Linux uses the Secret Service and Windows the Credential Manager.'],
+  ['AI runs on your computer', 'Transcripts, summaries, rewrite, translation and Ask use local models. The app downloads a model only after you click Download.'],
+  ['Local first', 'Messages live in a local SQLite database. Pins, snippets, rules, folders and VIP people never leave your computer.'],
+  ['Nothing extra', 'No tracking and no telemetry. Link previews are off until you turn them on.'],
+];
+
 const faq = [
-  ['Is rustyex official?','No. rustyex is an independent project. It is not affiliated with, endorsed by or sponsored by Cisco. Webex is a trademark of Cisco.'],
-  ['Does it work on Windows or Linux?','The app is built and tested on macOS only.'],
-  ['Why do I need my own integration?','Webex requires a client secret for the login. A shared secret in an open source app would be public. You create an integration at developer.webex.com and paste its client ID and secret into rustyex.'],
-  ['Do calls work out of the box?','Calls open in the Webex app by default. The default build has no Cisco code. In-app calls and video backgrounds need the Webex SDK, which you install yourself. The SDK carries terms that are not open source.'],
-  ['Where is my data stored?','Messages sit in a local SQLite database on your machine. The client secret and the token live in the macOS Keychain in release builds.'],
-  ['Is there a download?','Not yet. rustyex has no release builds. Build it from source. The Download button points to GitHub releases, where builds will appear.'],
-  ['What is the license?','rustyex is licensed under MIT OR Apache-2.0, at your option. The optional Webex SDK is Cisco code under Cisco terms.'],
+  ['Is rustyex official?', 'No. rustyex is an independent project. It is not affiliated with, endorsed by or sponsored by Cisco. Webex is a trademark of Cisco.'],
+  ['Which systems does it run on?', 'The release build runs on Macs with Apple silicon. The code builds for Linux and Windows, but no one has run it on a real desktop yet.'],
+  ['Why do I need my own integration?', 'Webex requires a client secret for the login. A shared secret in an open source app would be public. You create an integration at developer.webex.com and paste its client ID and secret into rustyex.'],
+  ['Do calls work out of the box?', 'Calls open in the Webex app by default. The default build has no Cisco code. In-app calls, video backgrounds and synced reactions need the Webex JS SDK file, which you add yourself. The SDK carries terms that are not open source.'],
+  ['Where is my data stored?', 'Messages sit in a local SQLite database on your computer. The client secret and the token live in the system keychain in release builds.'],
+  ['Can I try it without an account?', 'Yes. Run pnpm dev in the repository and open the demo mode in a browser. It uses fake data. All screenshots on this page come from it.'],
+  ['What is the license?', 'rustyex is licensed under the MIT license. The optional Webex SDK is Cisco code under Cisco terms and is not part of this license.'],
 ];
 ---
 <!doctype html>
@@ -62,148 +90,189 @@ const faq = [
   <meta name="color-scheme" content="light dark" />
   <link rel="icon" type="image/svg+xml" href="/brand/rustyex_favicon.svg" />
   <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/shots/themes.webp" as="image" type="image/webp" fetchpriority="high" />
   {comingSoon && <meta name="robots" content="noindex" />}
+  <script is:inline>
+    // Marks that scripts run, so the reveal styles apply. Applies a saved theme before the first paint.
+    document.documentElement.classList.add('js');
+    try { var t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
 </head>
 <body class={comingSoon ? 'soon' : undefined}>
   {comingSoon && (
     <div class="soon-layer" role="dialog" aria-modal="true" aria-labelledby="soon-title">
-      <div class="glass">
+      <div class="glass" tabindex="-1">
         <img src="/brand/rustyex_icon.svg" alt="" width="64" height="64" />
-        <h1 id="soon-title">Coming soon</h1>
+        <h1 id="soon-title" class="soon-title">Coming soon</h1>
         <p>rustyex is a fast, open source desktop client for Webex, written in Rust. It is almost ready.</p>
         <span class="soon-meta">Unofficial and not affiliated with Cisco.</span>
       </div>
     </div>
   )}
-  {comingSoon && <script is:inline>document.querySelectorAll('body > :not(.soon-layer)').forEach(function (e) { e.inert = true; });</script>}
-  <a class="skip" href="#main">Skip to content</a>
-  <header class="top">
+  <a class="skip" href="#main" inert={comingSoon}>Skip to content</a>
+  <header class="top" inert={comingSoon}>
     <div class="wrap">
-      <a class="brand" href="#top" aria-label="rustyex home"><img src="/brand/rustyex_icon.svg" alt="" width="30" height="30" />rustyex</a>
+      <a class="brand" href="#top" aria-label="rustyex home"><img src="/brand/rustyex_icon.svg" alt="" width="28" height="28" />rustyex</a>
       <nav class="main" aria-label="Main">
         <a href="#features">Features</a>
-        <a href="#screenshots">Screenshots</a>
-        <a href="#start">Get started</a>
+        <a href="#tour">Tour</a>
+        <a href="#privacy">Privacy</a>
         <a href="#faq">FAQ</a>
+        <button class="mode keep" type="button" aria-label="Switch between light and dark" title="Light or dark">
+          <svg class="sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <svg class="moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        </button>
         <a class="btn sm keep" href={gh}>GitHub</a>
       </nav>
     </div>
   </header>
 
-  <main id="main">
-    <div class="hero" id="top">
+  <main id="main" inert={comingSoon}>
+    <section class="hero" id="top">
+      <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="wrap">
-        <h1>A fast, native desktop client for Webex.</h1>
-        <p class="lead">rustyex is an open source desktop client for Webex messaging and meetings. Its core is written in Rust. It keeps a local cache of your messages, so spaces open fast and search covers your whole history.</p>
-        <div class="cta">
-          <a class="btn primary" href={gh + '/releases'}>Download</a>
-          <a class="btn" href="#start">Build from source</a>
+        <p class="pill reveal">Open source and unofficial</p>
+        <h1 class="reveal"><span>Webex on your desktop.</span><span class="grad">Fast, local and yours.</span></h1>
+        <p class="lead reveal">rustyex is a native desktop client for Webex messaging, meetings and calls. Its core is written in Rust. It keeps a local cache of your messages, so spaces open at once and search covers your whole history.</p>
+        <div class="cta reveal">
+          <a class="btn primary" href={gh + '/releases/latest'}>Download for macOS</a>
+          <a class="btn" href={gh}>View on GitHub</a>
         </div>
-        <p class="meta">macOS. Rust, Tauri 2 and Svelte 5. Unofficial and not affiliated with Cisco.</p>
-        <div class="frame">
-          <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <picture>
-            <img src="/shots/messaging-dark.png" alt="rustyex showing a space with messages, files and reactions" width="1440" height="900" fetchpriority="high" />
-          </picture>
-        </div>
+        <p class="meta reveal">Version {version} preview · macOS on Apple silicon · Linux and Windows in progress · MIT license</p>
       </div>
-    </div>
+      <div class="hero-shot">
+        <img src={shot('themes')} alt="Five rustyex windows in different color themes, stacked with offsets" width="3200" height="2012" fetchpriority="high" decoding="async" />
+      </div>
+    </section>
 
     <section id="features">
       <div class="wrap">
-        <p class="kicker">Features</p>
-        <h2>Built for everyday work</h2>
-        <p class="lead">Messaging, meetings and files in one window, with local processing where it counts.</p>
-        <div class="fgroups">
-          {groups.map(g => (
-            <div class="fgroup">
-              <h3>{g.title}<span>{g.intro}</span></h3>
-              <ul>
-                {g.items.map(([t,d]) => <li><b>{t}</b>{d}</li>)}
-              </ul>
+        <p class="kicker reveal">Features</p>
+        <h2 class="reveal">Built for the way you work all day</h2>
+        <p class="lead reveal">Messaging, meetings and files in one window. Search and AI run on your computer.</p>
+        <div class="bento">
+          {bento.map((b, i) => (
+            <article class={'card reveal ' + b.cls} style={'--d:' + (i % 3) * 80 + 'ms'}>
+              {b.img && (
+                <div class="crop" style={'--x:' + b.x + ';--y:' + b.y + ';--z:' + b.z}>
+                  <img src={shot(b.img)} alt="" loading="lazy" decoding="async" width="2880" height="1800" />
+                </div>
+              )}
+              {b.mock === 'themes' && (
+                <div class="crop mock swatches" aria-hidden="true">
+                  {['copper','soft','midnight','catppuccin','neon','aurora','sunset','graphite'].map(p => <span class={'sw p-' + p} title={p}><i></i><i></i><b></b></span>)}
+                </div>
+              )}
+              {b.mock === 'keys' && (
+                <div class="crop mock keys" aria-hidden="true">
+                  <div class="row"><kbd>J</kbd><kbd>K</kbd><small>Move</small></div>
+                  <div class="row"><kbd>E</kbd><small>Done</small><kbd>H</kbd><small>Remind me</small></div>
+                  <div class="row"><kbd>R</kbd><small>Reply</small><kbd class="wide">Enter</kbd><small>Open</small></div>
+                </div>
+              )}
+              <h3>{b.h}</h3>
+              <p>{b.p}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    {splits.map((s, i) => (
+      <section class={'split' + (i % 2 ? ' flip' : '')} id={s.id}>
+        <div class="wrap">
+          <div class="copy reveal">
+            <p class="kicker">{s.kicker}</p>
+            <h2>{s.h}</h2>
+            <p class="lead">{s.p}</p>
+            <ul class="ticks">{s.list.map(l => <li>{l}</li>)}</ul>
+          </div>
+          <figure class="frame reveal" style="--d:120ms">
+            <img class={s.light ? 'sw-dark' : undefined} src={shot(s.dark)} alt={s.alt} loading="lazy" decoding="async" width="2880" height="1800" />
+            {s.light && <img class="sw-light" src={shot(s.light)} alt={s.alt} loading="lazy" decoding="async" width="2880" height="1800" />}
+          </figure>
+        </div>
+      </section>
+    ))}
+
+    <section class="tour" id="tour">
+      <div class="wrap">
+        <p class="kicker reveal">Tour</p>
+        <h2 class="reveal">Take a look around</h2>
+        <div class="tabs reveal" role="tablist" aria-label="Screenshots">
+          {tour.map((t, i) => <button type="button" role="tab" id={'tab-' + t.id} aria-controls={'panel-' + t.id} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{t.label}</button>)}
+        </div>
+        <div class="panels frame reveal">
+          {tour.map((t, i) => (
+            <div class={'panel' + (i === 0 ? ' on' : '')} role="tabpanel" tabindex="0" id={'panel-' + t.id} aria-labelledby={'tab-' + t.id}>
+              <img src={shot(t.img)} alt={t.alt} loading="lazy" decoding="async" width="2880" height="1800" />
             </div>
           ))}
         </div>
+        <p class="note reveal">All screenshots show demo mode with fake data.</p>
       </div>
     </section>
 
-    <section class="gallery" id="screenshots">
+    <section id="more">
       <div class="wrap">
-        <h2>Screenshots</h2>
-        <div class="shots">
-          {shots.map(([f,alt,cap]) => (
-            <figure><img src={'/shots/'+f} alt={alt} loading="lazy" /><figcaption>{cap}</figcaption></figure>
-          ))}
-          <figure class="wide"><img src="/shots/settings.png" alt="The settings dialog on the Appearance tab" loading="lazy" /><figcaption>Settings</figcaption></figure>
-        </div>
-        <p class="note">All screenshots show demo mode with fake data.</p>
-      </div>
-    </section>
-
-    <section id="why">
-      <div class="wrap why">
-        <div>
-          <h2>Why rustyex</h2>
-          <p class="lead">A client for people who live in chat and want it to stay out of the way.</p>
-        </div>
-        <dl>
-          <div><dt>Fast from the first click</dt><dd>Spaces open from a local SQLite cache. Search runs on your machine across the whole history.</dd></div>
-          <div><dt>Keyboard first</dt><dd>A command palette and shortcuts reach the common actions.</dd></div>
-          <div><dt>Your data stays local</dt><dd>The token goes only to Webex hosts. Secrets live in the macOS Keychain. Call transcripts run on your computer.</dd></div>
-          <div><dt>Open source</dt><dd>The code is on GitHub. The client is written in Rust and Svelte 5 on Tauri 2. The default build has no Cisco code.</dd></div>
+        <p class="kicker reveal">And more</p>
+        <h2 class="reveal">The small things add up</h2>
+        <dl class="more">
+          {more.map(([t, d], i) => <div class="reveal" style={'--d:' + (i % 2) * 60 + 'ms'}><dt>{t}</dt><dd>{d}</dd></div>)}
         </dl>
       </div>
     </section>
 
-    <section class="start" id="start">
+    <section class="keyboard" id="keyboard">
+      <div class="wrap two">
+        <div class="reveal">
+          <p class="kicker">Keyboard first</p>
+          <h2>Keep your hands on the keys</h2>
+          <p class="lead">Every view has a shortcut. Cmd on macOS becomes Ctrl on Linux and Windows. Cmd+Shift+Space brings rustyex to the front from any app.</p>
+        </div>
+        <ul class="keylist reveal" style="--d:120ms">
+          {keys.map(([k, d]) => <li><span class="combo">{(k as string[]).map(x => keyNames[x] ? <kbd title={keyNames[x]} aria-label={keyNames[x]}>{x}</kbd> : <kbd>{x}</kbd>)}</span><span>{d}</span></li>)}
+        </ul>
+      </div>
+    </section>
+
+    <section id="privacy">
       <div class="wrap">
-        <h2>Get started</h2>
-        <p class="lead">rustyex has no release builds yet. Build it from source and log in with your own Webex integration.</p>
-        <div class="cols">
-          <div>
-            <h3>Build</h3>
-            <ol class="steps">
-              <li>Install Rust, Node and pnpm.</li>
-              <li>Clone the repository and open its folder.</li>
-              <li>Run <code>pnpm install</code>.</li>
-              <li>Run <code>pnpm tauri dev</code> to start the app, or <code>pnpm tauri build</code> to create an app bundle.</li>
-            </ol>
-<pre><span class="p">$ </span>git clone {gh}.git
-<span class="p">$ </span>cd rustyex
-<span class="p">$ </span>pnpm install
-<span class="p">$ </span>pnpm tauri dev</pre>
-            <p class="small">To look around without an account, run <code>pnpm dev</code> and open <code>http://localhost:1420/?demo</code>.</p>
-          </div>
-          <div>
-            <h3>Log in</h3>
-            <ol class="steps">
-              <li>Create an integration at <a href="https://developer.webex.com/my-apps">developer.webex.com/my-apps</a>.</li>
-              <li>Add the redirect URIs <code>http://127.0.0.1:47821/callback</code>, <code>http://127.0.0.1:47822/callback</code> and <code>http://127.0.0.1:47823/callback</code>.</li>
-              <li>Select the scopes <code>spark:all</code>, <code>spark:kms</code>, <code>meeting:schedules_read</code>, <code>meeting:schedules_write</code>, <code>meeting:preferences_read</code> and <code>meeting:recordings_read</code>.</li>
-              <li>Copy the client ID and the client secret.</li>
-              <li>Open the setup on the login screen of rustyex and paste both values.</li>
-              <li>Select Log in with Webex and sign in in your browser.</li>
-            </ol>
-            <p class="small">You can also log in with a personal access token through the link Use an access token.</p>
-          </div>
+        <p class="kicker reveal">Privacy</p>
+        <h2 class="reveal">Your data stays on your computer</h2>
+        <div class="privacy">
+          {privacy.map(([t, d], i) => <div class="pcard reveal" style={'--d:' + i * 70 + 'ms'}><h3>{t}</h3><p>{d}</p></div>)}
         </div>
       </div>
     </section>
 
     <section id="faq">
       <div class="wrap">
-        <h2>Questions</h2>
-        <div class="faq">
-          {faq.map(([q,a]) => <details><summary>{q}</summary><p>{a}{q.startsWith('Do calls') && <> See <a href={gh + '/blob/main/docs/SDK.md'}>docs/SDK.md</a> on GitHub.</>}</p></details>)}
+        <h2 class="reveal">Questions</h2>
+        <div class="faq reveal">
+          {faq.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}
+        </div>
+      </div>
+    </section>
+
+    <section class="closing">
+      <div class="aurora soft" aria-hidden="true"><i></i><i></i></div>
+      <div class="wrap reveal">
+        <img src="/brand/rustyex_icon.svg" alt="" width="72" height="72" />
+        <h2>Try rustyex today</h2>
+        <p class="lead">Download the preview for macOS, or build it from source on any system.</p>
+        <div class="cta">
+          <a class="btn primary" href={gh + '/releases/latest'}>Download for macOS</a>
+          <a class="btn" href={gh + '/blob/main/docs/DEVELOPMENT.md'}>Build from source</a>
         </div>
       </div>
     </section>
   </main>
 
-  <footer>
+  <footer inert={comingSoon}>
     <div class="wrap grid">
       <div>
-        <a class="brand" href="#top"><img src="/brand/rustyex_icon.svg" alt="" width="30" height="30" />rustyex</a>
+        <a class="brand" href="#top"><img src="/brand/rustyex_icon.svg" alt="" width="28" height="28" />rustyex</a>
         <p>rustyex is an independent project. It is not affiliated with, endorsed by or sponsored by Cisco. Webex is a trademark of Cisco.</p>
         <p>In-app calls and video backgrounds need the Webex SDK, which users install themselves. See <a href={gh + '/blob/main/docs/SDK.md'}>docs/SDK.md</a> on GitHub.</p>
       </div>
@@ -216,5 +285,55 @@ const faq = [
       </ul>
     </div>
   </footer>
+
+  <script is:inline>
+    (function () {
+      var root = document.documentElement;
+      // Light and dark switch. The choice stays in localStorage.
+      var mode = document.querySelector('.mode');
+      function isDark() { return root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; }
+      function label() { if (mode) mode.setAttribute('aria-label', isDark() ? 'Switch to light' : 'Switch to dark'); }
+      label();
+      if (mode) mode.addEventListener('click', function () {
+        root.dataset.theme = isDark() ? 'light' : 'dark';
+        try { localStorage.setItem('theme', root.dataset.theme); } catch (e) {}
+        label();
+      });
+      // The coming soon card takes the focus, because the page behind it is inert.
+      var glass = document.querySelector('.soon-layer .glass');
+      if (glass) glass.focus();
+      // Scroll reveal. Each element fades in once when it enters the view.
+      var items = document.querySelectorAll('.reveal');
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+        items.forEach(function (e) { e.classList.add('is-in'); });
+      } else {
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('is-in'); io.unobserve(en.target); } });
+        }, { threshold: 0, rootMargin: '0px 0px -8% 0px' });
+        items.forEach(function (e) { io.observe(e); });
+      }
+      // Tour tabs. Arrow keys, Home and End move between tabs.
+      var tabs = Array.prototype.slice.call(document.querySelectorAll('.tabs [role=tab]'));
+      function pick(t, focus) {
+        tabs.forEach(function (x) {
+          var on = x === t;
+          x.setAttribute('aria-selected', on ? 'true' : 'false');
+          x.tabIndex = on ? 0 : -1;
+          var p = document.getElementById(x.getAttribute('aria-controls'));
+          if (p) p.classList.toggle('on', on);
+        });
+        if (focus) t.focus();
+      }
+      tabs.forEach(function (t, i) {
+        t.addEventListener('click', function () { pick(t, false); });
+        t.addEventListener('keydown', function (e) {
+          var n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null;
+          if (n === null) return;
+          e.preventDefault();
+          pick(tabs[(n + tabs.length) % tabs.length], true);
+        });
+      });
+    })();
+  </script>
 </body>
 </html>

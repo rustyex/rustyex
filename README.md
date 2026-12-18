@@ -5,61 +5,168 @@
   </picture>
 </p>
 
-<p align="center"><b>A fast, native desktop client for Webex.</b></p>
+<h3 align="center">A fast, native desktop client for Webex.</h3>
+
+<p align="center">Messaging, meetings and calls in one window. A local cache, local search and local AI. Written in Rust.</p>
 
 <p align="center">
+  <a href="https://github.com/rustyex/rustyex/releases/latest"><img alt="Release 0.1.0 preview" src="https://img.shields.io/badge/release-0.1.0%20preview-1f1f23"></a>
   <img alt="Platform macOS" src="https://img.shields.io/badge/platform-macOS-1f1f23?logo=apple&logoColor=white">
   <img alt="Built with Rust and Tauri" src="https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri%202-c8693a?logo=rust&logoColor=white">
   <img alt="Svelte 5" src="https://img.shields.io/badge/UI-Svelte%205-1f1f23?logo=svelte&logoColor=ff3e00">
-  <img alt="Status early development" src="https://img.shields.io/badge/status-early%20development-c8693a">
-  <a href="https://github.com/rustyex/rustyex/releases/latest"><img alt="Release 0.1.0 preview" src="https://img.shields.io/badge/release-0.1.0%20preview-1f1f23"></a>
+  <a href="LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/license-MIT-c8693a"></a>
+  <img alt="Status early development" src="https://img.shields.io/badge/status-early%20development-1f1f23">
 </p>
 
 <p align="center">
   <a href="https://rustyex.com">Website</a> ·
   <a href="https://github.com/rustyex/rustyex/releases/latest">Download</a> ·
+  <a href="docs/FEATURES.md">All features</a> ·
   <a href="docs/DEVELOPMENT.md">Development</a>
 </p>
 
 <p align="center">
-  <picture>
-    <img src="docs/screenshots/messaging-dark.png" alt="rustyex showing a space with messages, files and reactions" width="900">
-  </picture>
+  <a href="docs/screenshots/themes.png"><img src="docs/screenshots/themes.webp" alt="Five rustyex windows in the color themes Copper light, Aurora, Catppuccin, Copper dark and Neon, stacked with offsets" width="900"></a>
 </p>
 
 > **Unofficial.** rustyex is an independent project. It is not affiliated with, endorsed by or sponsored by Cisco. Webex is a trademark of Cisco.
 
-rustyex is an open source desktop client for Webex messaging, meetings and calls. It is written in Rust with Tauri 2 and Svelte 5. It keeps a local cache of your messages, so spaces open fast and search works across your whole history.
+rustyex is an open source desktop client for Webex messaging, meetings and calls. It is written in Rust with Tauri 2 and Svelte 5. It keeps a local cache of your messages, so spaces open fast and search works across your whole history. All screenshots show demo mode with fake data.
 
 ## Contents
 
+- [Messaging](#messaging)
+- [Search and Ask](#search-and-ask)
+- [Inbox](#inbox)
+- [Meetings and calls](#meetings-and-calls)
+- [Themes and look](#themes-and-look)
+- [And more](#and-more)
+- [Keyboard first](#keyboard-first)
+- [Privacy and local data](#privacy-and-local-data)
 - [Install](#install)
 - [First login](#first-login)
 - [The Webex SDK file](#the-webex-sdk-file)
-- [Features](#features)
-- [Keyboard shortcuts](#keyboard-shortcuts)
-- [Privacy and local data](#privacy-and-local-data)
 - [MCP server](#mcp-server)
 - [Demo mode and development](#demo-mode-and-development)
 - [License](#license)
 
-## Screenshots
+## Messaging
+
+Spaces, direct messages, threads, mentions, reactions and drafts. Scheduled sending and undo send. A split view shows two spaces side by side, and any space can pop out into its own window. A click on a reaction lists the people who reacted and when. Folders, saved filters, pins, snippets, local rules, archive and low priority, and bookmarks keep a busy account in order.
+
+<p align="center">
+  <a href="docs/screenshots/messaging-dark.png">
+    <picture>
+      <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/messaging-light.webp">
+      <img src="docs/screenshots/messaging-dark.webp" alt="A space with messages, a voice clip, files and reactions" width="880">
+    </picture>
+  </a>
+</p>
+
+<p align="center">
+  <a href="docs/screenshots/reactions.png"><img src="docs/screenshots/reactions.webp" alt="The reaction popover with the people who reacted and the time" width="600"></a>
+</p>
+
+## Search and Ask
+
+The local cache has full text search across your whole history and your saved transcripts. With the Webex SDK, search can also ask Webex for messages that the cache lacks. The Ask tab answers a question from your cached messages with a local model. Each claim carries a number that jumps to the message.
+
+<p align="center">
+  <a href="docs/screenshots/search.png"><img src="docs/screenshots/search.webp" alt="The search panel with results from several spaces" width="880"></a>
+</p>
+
+## Inbox
+
+The inbox lists the unread messages of all spaces, newest first. J and K move, E marks a space as done, H opens Remind me, R opens a quick reply and Enter opens the space. The Unanswered tab lists your questions that got no reply. Notifications have levels and sounds per space, quiet hours, VIP people, focus mode, reminders and inline reply.
+
+<p align="center">
+  <a href="docs/screenshots/inbox.png"><img src="docs/screenshots/inbox.webp" alt="The inbox with unread messages and the key hints at the bottom" width="880"></a>
+</p>
+
+## Meetings and calls
+
+A week calendar lets you schedule, edit and cancel meetings and open recordings, Webex transcripts and summaries. Meetings from your Mac calendar with a Webex, Zoom, Teams or Google Meet link get a Join button. Calls open in the Webex app by default. With the Webex SDK file they run inside rustyex, with lobby admit, live captions and a live transcript that a Parakeet model writes on your computer.
+
+<p align="center">
+  <a href="docs/screenshots/call-transcript.png"><img src="docs/screenshots/call-transcript.webp" alt="A video call with the lobby banner and a live transcript" width="880"></a>
+</p>
+
+<p align="center">
+  <a href="docs/screenshots/meetings-week.png"><img src="docs/screenshots/meetings-week.webp" alt="The week calendar of the Meetings view" width="600"></a>
+</p>
+
+## Themes and look
+
+Light and dark follow the system. Eight color themes are Copper, Soft, Midnight, Catppuccin, Neon, Aurora, Sunset and Graphite. Neon stays dark. A liquid glass look covers the bars, menus and dialogs, and Reduce transparency makes every surface solid. Density, text size and an optional translucent window are in Settings, Appearance.
+
+<p align="center">
+  <a href="docs/screenshots/settings.png"><img src="docs/screenshots/settings.webp" alt="The Appearance tab of the settings with the eight color themes" width="880"></a>
+</p>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/call-transcript.png" alt="A video call with a live transcript panel"><br><sub>A call with a live transcript</sub></td>
-    <td width="50%"><img src="docs/screenshots/file-viewer.png" alt="The file viewer showing a PDF"><br><sub>The file viewer with a PDF</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/meetings-week.png" alt="The meetings week calendar"><br><sub>The week calendar for meetings</sub></td>
-    <td width="50%"><img src="docs/screenshots/emoji-picker.png" alt="The emoji picker next to the composer"><br><sub>The emoji picker</sub></td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center"><img src="docs/screenshots/settings.png" alt="The settings dialog on the Appearance tab" width="60%"><br><sub>Settings</sub></td>
+    <td width="33%"><a href="docs/screenshots/theme-neon.png"><img src="docs/screenshots/theme-neon.webp" alt="The Neon theme"></a><br><sub>Neon</sub></td>
+    <td width="33%"><a href="docs/screenshots/theme-aurora.png"><img src="docs/screenshots/theme-aurora.webp" alt="The Aurora theme"></a><br><sub>Aurora</sub></td>
+    <td width="33%"><a href="docs/screenshots/theme-sunset.png"><img src="docs/screenshots/theme-sunset.webp" alt="The Sunset theme in light mode"></a><br><sub>Sunset, light</sub></td>
   </tr>
 </table>
 
-All screenshots show demo mode with fake data.
+## And more
+
+| Feature | What it does |
+|---|---|
+| Files | A Files tab for each space, a viewer for PDFs, images and text, and drag out into Finder. |
+| Local AI | Transcription with Parakeet. Summaries, rewrite, translation and Ask with Qwen3 4B. Everything runs on your computer. |
+| Voice clips | Record a clip with a live waveform. Audio attachments play inline. |
+| Link previews | Off by default. A small card under a message with a link. |
+| First start | A login screen with the integration steps, a welcome sheet after the first login and an SDK install helper. |
+| Desktop | A menu bar item, a global shortcut, Spotlight search, a link scheme for launchers and launch at login. |
+| Languages | English and German. The app follows the system language, and Settings, General can pick one. Dates, times and numbers follow it too. |
+| MCP server | AI agents can read and search your spaces. Write tools ask you first. Off by default. |
+| Large accounts | The room list renders only the rows near the visible part. With 2000 spaces the longest frame at start is about 89 ms. [docs/PERFORMANCE.md](docs/PERFORMANCE.md) has the measurements. |
+| Accessibility | Keyboard menus and dialogs, screen reader announcements, and support for reduced motion, reduced transparency and more contrast. |
+
+[docs/FEATURES.md](docs/FEATURES.md) describes every feature. [docs/PLATFORMS.md](docs/PLATFORMS.md) lists what works on Linux and Windows.
+
+## Keyboard first
+
+<p align="center">
+  <a href="docs/screenshots/palette.png"><img src="docs/screenshots/palette.webp" alt="The command palette with actions" width="700"></a>
+</p>
+
+Shortcuts use Cmd on macOS and Ctrl on Linux and Windows. Cmd+/ opens the full list in the app.
+
+| Keys | Action |
+|---|---|
+| Cmd+K | Command palette |
+| Cmd+Shift+F | Search messages |
+| Cmd+/ | Keyboard shortcuts |
+| Cmd+1 to Cmd+4 | Messaging, Threads, Meetings, Mentions |
+| Cmd+N | Create a space |
+| Cmd+Shift+N | Message a person |
+| Alt+Up and Alt+Down | Previous and next space |
+| Cmd+Shift+A | Next unread space |
+| J and K | Focus the next or previous message |
+| E, R and Q | Edit, reply in thread and quote the focused message |
+| Up in an empty composer | Edit my last message |
+| Cmd+Backslash | Split view |
+| Cmd+Shift+M | Focus mode |
+| Cmd+Plus, Cmd+Minus and Cmd+0 | Zoom in, zoom out and reset zoom |
+| Cmd+Shift+Space | Global shortcut. Brings rustyex to the front and opens the palette. Ctrl+Shift+Space on Linux and Windows. |
+
+In the inbox, J and K move, E marks a space as done, H opens Remind me, R opens a quick reply and Enter opens the space.
+
+## Privacy and local data
+
+- Your token stays on your machine and goes only to Webex hosts.
+- The client secret and the token live in the macOS Keychain in release builds. Linux uses the Secret Service and Windows uses the Credential Manager.
+- Messages are cached in a local SQLite database.
+- Call transcripts, summaries, rewrite, translation and Ask run on your computer. The app downloads the models only after you click Download.
+- Pins, snippets, rules, folders, VIP people, status text and out of office stay on your computer. The public Webex API has no field for them.
+- Spotlight holds names only and rustyex removes them at logout.
+- Link previews are off by default.
+
+[docs/FEATURES.md](docs/FEATURES.md#privacy-and-local-processing) has the details.
 
 ## Install
 
@@ -107,6 +214,10 @@ After the first login a short welcome sheet explains the app, the optional SDK f
 
 rustyex keeps the client secret in the macOS Keychain. You can also log in with a personal access token. Use the link "Use an access token" on the login screen.
 
+<p align="center">
+  <a href="docs/screenshots/welcome.png"><img src="docs/screenshots/welcome.webp" alt="The welcome sheet after the first login" width="600"></a>
+</p>
+
 ## The Webex SDK file
 
 Calls open in the Webex app by default. The default build has no Cisco code.
@@ -122,61 +233,6 @@ In-app features need the Webex JS SDK, which carries terms that are not open sou
 Settings, Advanced has an install helper for the file. It names the folder and the file name, opens the folder in Finder or the file manager and checks the file after you placed it. rustyex never downloads the SDK. Settings, Advanced also has a Webex SDK status section. It shows for each SDK feature whether it is active, not available without the SDK or failed, with the time and a short reason of the last failure. Copy diagnostics copies a plain text report without names, ids, tokens or message text.
 
 [docs/SDK.md](docs/SDK.md) explains how to add the file. [docs/SDK-FEATURES.md](docs/SDK-FEATURES.md) lists the SDK features. [docs/LICENSING.md](docs/LICENSING.md) has the license review. Developers build with the SDK through `RUSTYEX_SDK=bundled`.
-
-## Features
-
-[docs/FEATURES.md](docs/FEATURES.md) describes every feature. This is the overview.
-
-- Messaging. Spaces, direct messages, threads, mentions, reactions, drafts, scheduled sending, undo send, a split view and pop out windows.
-- Organizing. Folders, saved filters, an inbox with keyboard triage, pins, snippets, local rules, archive and low priority, and bookmarks.
-- Notifications. Levels and sounds per space, quiet hours, VIP people, focus mode, reminders and inline reply.
-- Search. A local cache with full text search, search across saved transcripts and an Ask panel that answers from your cached messages.
-- Meetings and calls. A week calendar, scheduling, recordings, Webex transcripts and summaries, live captions and Mac calendar events.
-- Files. A Files tab for each space, a viewer for PDFs, images and text, and drag out into Finder.
-- Local AI. Transcription with Parakeet and summaries, rewrite and translation with Qwen3 4B. Everything runs on your computer.
-- First start. A login screen with the integration steps, a welcome sheet after the first login and an SDK install helper.
-- Desktop. A menu bar item, a global shortcut, Spotlight search, a link scheme for launchers and launch at login.
-- Languages. English and German. The app follows the system language, and Settings, General can pick one. Every screen, the menu bar item and the notifications follow the choice. Dates, times and numbers follow it too.
-- Look and feel. Light and dark themes, color themes, a liquid glass look, density and text size, and accessibility support.
-- Large accounts. The room list renders only the rows near the visible part. With 2000 spaces the longest frame at start is about 89 ms. [docs/PERFORMANCE.md](docs/PERFORMANCE.md) has the measurements.
-
-[docs/PLATFORMS.md](docs/PLATFORMS.md) lists what works on Linux and Windows.
-
-## Keyboard shortcuts
-
-Shortcuts use Cmd on macOS and Ctrl on Linux and Windows. Cmd+/ opens the full list in the app.
-
-| Keys | Action |
-|---|---|
-| Cmd+K | Command palette |
-| Cmd+Shift+F | Search messages |
-| Cmd+/ | Keyboard shortcuts |
-| Cmd+1 to Cmd+4 | Messaging, Threads, Meetings, Mentions |
-| Cmd+N | Create a space |
-| Cmd+Shift+N | Message a person |
-| Alt+Up and Alt+Down | Previous and next space |
-| Cmd+Shift+A | Next unread space |
-| J and K | Focus the next or previous message |
-| E, R and Q | Edit, reply in thread and quote the focused message |
-| Up in an empty composer | Edit my last message |
-| Cmd+Backslash | Split view |
-| Cmd+Shift+M | Focus mode |
-| Cmd+Plus, Cmd+Minus and Cmd+0 | Zoom in, zoom out and reset zoom |
-| Cmd+Shift+Space | Global shortcut. Brings rustyex to the front and opens the palette. Ctrl+Shift+Space on Linux and Windows. |
-
-In the inbox, J and K move, E marks a space as done, H opens Remind me, R opens a quick reply and Enter opens the space.
-
-## Privacy and local data
-
-- Your token stays on your machine and goes only to Webex hosts.
-- The client secret and the token live in the macOS Keychain in release builds. Linux uses the Secret Service and Windows uses the Credential Manager.
-- Messages are cached in a local SQLite database.
-- Call transcripts, summaries, rewrite, translation and Ask run on your computer. The app downloads the models only after you click Download.
-- Pins, snippets, rules, folders, VIP people, status text and out of office stay on your computer. The public Webex API has no field for them.
-- Spotlight holds names only and rustyex removes them at logout.
-- Link previews are off by default.
-
-[docs/FEATURES.md](docs/FEATURES.md#privacy-and-local-processing) has the details.
 
 ## MCP server
 
