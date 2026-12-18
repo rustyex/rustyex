@@ -40,7 +40,7 @@
     <p class="muted note">Only moderators can change the members of this space.</p>
   {/if}
 
-  <h3>{members.length} {members.length === 1 ? "person" : "people"}</h3>
+  <h2>{members.length} {members.length === 1 ? "person" : "people"}</h2>
   {#if loading && members.length === 0}<p class="muted">Loading...</p>{/if}
   <ul>
     {#each members as m (m.membershipId)}
@@ -61,7 +61,7 @@
   .people { flex: 1; min-height: 0; overflow-y: auto; padding: var(--s4) var(--pad) var(--s6); width: 100%; max-width: 720px; margin: 0 auto; }
   .add { display: flex; flex-direction: column; gap: var(--s2); margin-bottom: var(--s5); }
   .lab { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 600; }
-  h3 { margin: 0 0 var(--s2); font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-muted); }
+  h2 { margin: 0 0 var(--s2); font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-muted); }
   .note { margin: 0 0 var(--s4); }
   ul { list-style: none; margin: 0; padding: 0; }
   li { display: flex; align-items: center; gap: var(--s3); padding: var(--s2); border-radius: var(--radius); }

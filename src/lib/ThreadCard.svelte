@@ -11,7 +11,8 @@
   const label = $derived(message.replyCount + (message.replyCount === 1 ? " reply" : " replies"));
 </script>
 
-<button class="card" class:unread={unread > 0} onclick={onopen} aria-label="Open thread, {label}{unread > 0 ? ', ' + unread + ' new' : ''}">
+<button class="card" class:unread={unread > 0} onclick={onopen}>
+  <span class="sr-only">Open thread. </span>
   <span class="stack" aria-hidden="true">
     {#each message.replyAuthors.slice(0, 3) as a (a.id)}
       <span class="av"><Avatar name={a.name} id={a.id} src={a.avatar} size={22} /></span>

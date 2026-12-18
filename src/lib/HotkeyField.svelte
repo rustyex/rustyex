@@ -32,7 +32,7 @@
     onclick={() => (recording = !recording)}
     onkeydown={keydown}
     onblur={() => (recording = false)}
-    aria-label="Global shortcut"
+    aria-label={"Global shortcut " + (recording ? "Press the keys" : hotkeyLabel(value))}
   >{recording ? "Press the keys" : hotkeyLabel(value)}</button>
   <button class="btn small ghost" onclick={() => onchange(fallback)} disabled={value === fallback}>Reset</button>
 </span>

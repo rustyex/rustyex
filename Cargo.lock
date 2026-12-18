@@ -3387,6 +3387,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "objc2-core-spotlight"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b7b49ed7257b0fe84be8cdc9f99435c39cd8d278eb7e7f3db4214c68c81cfb6d"
+dependencies = [
+ "bitflags",
+ "block2",
+ "objc2",
+ "objc2-foundation",
+]
+
+[[package]]
 name = "objc2-core-text"
 version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4503,6 +4515,7 @@ dependencies = [
  "dirs 6.0.0",
  "getrandom 0.3.4",
  "objc2",
+ "objc2-core-spotlight",
  "objc2-event-kit",
  "objc2-foundation",
  "objc2-user-notifications",

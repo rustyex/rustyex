@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick, type Snippet } from "svelte";
+  import { onMount, tick, type Snippet } from "svelte";
   import Icon from "./Icon.svelte";
   import type { MenuItem } from "./menus/types";
 
@@ -27,6 +27,11 @@
   let { items, x, y, align = "left", width = 232, label, onclose, header, panel, rows, extra = 24, focusKey }: Props = $props();
 
   let el = $state<HTMLElement>();
+  // The focus returns to the element that opened the menu when the menu closes.
+  onMount(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    return () => { if (opener && opener !== document.body && opener.isConnected) opener.focus(); };
+  });
 
   const pos = $derived.by(() => {
     const h = (rows ?? items.length) * 32 + extra;
@@ -42,10 +47,12 @@
 
   function keydown(e: KeyboardEvent) {
     if (e.key === "Escape") { e.stopPropagation(); onclose(); return; }
-    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    const list = [...(el?.querySelectorAll<HTMLElement>("button, input") ?? [])];
+    if (e.key === "Tab") { onclose(); return; }
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+    const list = [...(el?.querySelectorAll<HTMLElement>("button:not(:disabled), input") ?? [])];
     const i = list.indexOf(document.activeElement as HTMLElement);
-    const next = list[(i + (e.key === "ArrowDown" ? 1 : -1) + list.length) % list.length];
+    const step = e.key === "ArrowDown" ? i + 1 : e.key === "ArrowUp" ? i - 1 : e.key === "Home" ? 0 : list.length - 1;
+    const next = list[(step + list.length) % list.length];
     next?.focus();
     e.preventDefault();
   }

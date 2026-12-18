@@ -44,6 +44,7 @@ objc2-foundation = "0.3"
 objc2-event-kit = "0.3"
 block2 = "0.6"
 objc2-user-notifications = "0.3"
+objc2-core-spotlight = { version = "0.3", default-features = false, features = ["std", "block2", "CSSearchableIndex", "CSSearchableItem", "CSSearchableItemAttributeSet", "CSSearchableItemAttributeSet_General", "CSSearchableItemAttributeSet_Documents"] }
 
 # Lists audio devices and records the microphone. Linux uses ALSA and needs libasound2-dev
 # to build. Windows uses WASAPI and needs no system library.

@@ -66,10 +66,10 @@
 
     {#if ready}
       <div class="snippets">
-        <h4>Claude Desktop</h4>
+        <h3>Claude Desktop</h3>
         <small class="muted">Open Settings, Developer, Edit Config in Claude Desktop. Put this in claude_desktop_config.json and restart Claude Desktop. Claude Desktop starts rustyex as a command. rustyex must be running.</small>
         <div class="code"><pre>{claudeDesktopConfig(endpoint)}</pre><button class="icon-btn sm" onclick={() => copyText(claudeDesktopConfig(endpoint))} aria-label="Copy the Claude Desktop config" title="Copy"><Icon name="copy" size={14} /></button></div>
-        <h4>Claude Code</h4>
+        <h3>Claude Code</h3>
         <small class="muted">Put this in .mcp.json of a project, or run the command.</small>
         <div class="code"><pre>{claudeCodeConfig(endpoint)}</pre><button class="icon-btn sm" onclick={() => copyText(claudeCodeConfig(endpoint))} aria-label="Copy the Claude Code config" title="Copy"><Icon name="copy" size={14} /></button></div>
         <div class="code"><pre>{claudeCodeCommand(endpoint)}</pre><button class="icon-btn sm" onclick={() => copyText(claudeCodeCommand(endpoint))} aria-label="Copy the Claude Code command" title="Copy"><Icon name="copy" size={14} /></button></div>
@@ -78,7 +78,7 @@
   {/if}
 
   <div class="tools">
-    <h4>Tools</h4>
+    <h3>Tools</h3>
     <small class="muted">Ask every time shows a dialog with the exact action. Tools that change Webex ask by default.</small>
     <ul>
       {#each mcp.tools as t (t.name)}
@@ -94,7 +94,7 @@
 
   <div class="log">
     <div class="loghead">
-      <h4>Activity</h4>
+      <h3>Activity</h3>
       <span class="logacts">
         {#if !isTauri}<button class="btn" onclick={mockMcpDemoApproval}>Preview the approval dialog</button>{/if}
         <button class="btn" onclick={clearMcpActivity} disabled={mcp.activity.length === 0}>Clear</button>
@@ -128,7 +128,7 @@ Result
 
 <style>
   .mcp { display: flex; flex-direction: column; gap: var(--s3); }
-  h4 { margin: var(--s2) 0 0; font-size: 13px; }
+  h3 { margin: var(--s2) 0 0; font-size: 13px; }
   small { display: block; font-size: 12px; }
   .check { display: flex; align-items: flex-start; gap: var(--s3); cursor: pointer; }
   .check input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--accent); }

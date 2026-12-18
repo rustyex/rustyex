@@ -39,6 +39,8 @@
   import ConfirmDialog from "./lib/ConfirmDialog.svelte";
   import FileViewer from "./lib/viewer/FileViewer.svelte";
   import Toasts from "./lib/Toasts.svelte";
+  import { onTablistKey } from "./lib/tablistKeys";
+  import { resetSpotlight, syncSpotlight, wantedEntries } from "./lib/state/spotlight.svelte";
   import CallView from "./lib/calls/CallView.svelte";
   import CallBar from "./lib/calls/CallBar.svelte";
   import IncomingDialog from "./lib/calls/IncomingDialog.svelte";
@@ -110,6 +112,13 @@
     if (app.phase !== "ready") return;
     const info = currentTrayInfo();
     api.updateTray(info).catch(() => {});
+  });
+
+  // Keep the Spotlight index of spaces and people current. Logout clears it in Rust.
+  $effect(() => {
+    if (app.phase !== "ready") { untrack(resetSpotlight); return; }
+    const wanted = wantedEntries();
+    untrack(() => syncSpotlight(wanted));
   });
 
   // Restore the split view once the spaces are known. The second pane never shows the selected space.
@@ -313,6 +322,7 @@
 </script>
 
 <svelte:window {onkeydown} />
+<svelte:document onkeydown={onTablistKey} />
 
 {#if app.phase === "loading"}
   <div class="boot muted" role="status">Loading...</div>

@@ -25,9 +25,9 @@ The research files list some ideas that rustyex already has. These are search op
 | 13 | Window vibrancy and the system accent color | Medium | Low | Tauri window effects |
 | 14 | Drag files out of rustyex | Medium | Low | tauri-plugin-drag |
 | 15 | Session health notice and background token refresh | Medium | Low to medium | Webex REST |
-| 16 | Accessibility pass with VoiceOver | High | Medium | local code |
+| 16 | Accessibility pass with VoiceOver, done except the VoiceOver test | High | Medium | local code |
 | 17 | Pop out a space into its own window | Medium | Medium | local code |
-| 18 | Spotlight search for spaces and people | Medium | Medium | objc2 |
+| 18 | Spotlight search for spaces and people, done | Medium | Medium | objc2 |
 
 ## Not recommended now
 

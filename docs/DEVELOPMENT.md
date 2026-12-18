@@ -51,6 +51,12 @@ Encode every value as a URL component. A link never sends a message. A compose l
 
 Rust only checks the scheme and the size and queues the link. The UI reads the queue with `take_deep_links` and parses it in `src/lib/deepLink.ts`. A link that arrives before login waits in the queue. The Raycast example is `docs/examples/raycast-rustyex-compose.sh`. In a shell, test with `open "rustyex://search?q=budget"`.
 
+## Spotlight and accessibility checks
+
+On macOS, `src-tauri/src/spotlight.rs` indexes spaces and people with Core Spotlight. The identifiers are `space:<id>` and `person:<id>` in the domain `dev.rustyex.app.spotlight`. A click on a result becomes a `rustyex://space/<id>` or `rustyex://person?id=<id>` link. Tao handles the continue activity call of the app delegate for web links only, so `install()` swaps that method and passes other activities on. Test it with a bundle in /Applications. Search for a space name in Spotlight and click the result. The demo mock keeps the index in memory.
+
+For the accessibility check, run `pnpm dev` and load demo views in headless Chrome. Inject axe-core and call `axe.run`. The views to cover are the base view, select, people, search, palette, profile, details, menu, call and the Settings tabs, in light and dark and with `colors=` themes.
+
 ## Pop out windows and drag out
 
 The space menu and the command palette have Open in new window. Rust opens a window with the label `space-<hash>` and the page `index.html?popout=<space id>`. The page mounts `src/PopoutApp.svelte`, which has the message list and the composer of one space. Rust sends each core event to all windows, so both stay in sync. Calls, rules, auto replies and reminders run in the main window only. The capability file lists `space-*` next to `main`.

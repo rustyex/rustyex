@@ -126,7 +126,7 @@
           <button aria-pressed={layout === "gallery"} onclick={() => chooseLayout("gallery")} title="Gallery view"><Icon name="users" size={14} /> Gallery</button>
         </div>
       {/if}
-      <button class="icon-btn" aria-pressed={showPeople} onclick={() => (showPeople = !showPeople)} aria-label="Participants" title="Participants">
+      <button class="icon-btn" aria-pressed={showPeople} onclick={() => (showPeople = !showPeople)} aria-label={call.participants.length ? "Participants " + call.participants.length : "Participants"} title="Participants">
         <Icon name="users" size={18} />
         {#if call.participants.length}<span class="count">{call.participants.length}</span>{/if}
         {#if hands}<span class="handdot" aria-hidden="true"></span>{/if}
@@ -427,7 +427,7 @@
   .llist .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .txpanel { width: 320px; flex: none; display: flex; min-height: 0; }
   .txbadge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 650; color: var(--fg-muted); background: var(--bg-hover); }
-  .txbadge.live { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+  .txbadge.live { color: color-mix(in srgb, var(--danger) 80%, var(--fg)); background: color-mix(in srgb, var(--danger) 12%, transparent); }
   .txbadge[aria-pressed="true"] { outline: 1px solid currentColor; }
   .txdot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
   .txbadge.live .txdot { animation: pulse 1.6s ease-in-out infinite; }

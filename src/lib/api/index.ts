@@ -32,6 +32,7 @@ import { calendarApi } from "./calendar";
 import { linkPreviewApi } from "./linkpreview";
 import { mcpApi } from "./mcp";
 import { soundApi } from "./sound";
+import { spotlightApi } from "./spotlight";
 import { deskApi } from "./desk";
 import { mockApi } from "../mock";
 import { isTauri } from "./tauri";
@@ -69,6 +70,7 @@ const real = {
   ...linkPreviewApi,
   ...mcpApi,
   ...soundApi,
+  ...spotlightApi,
   ...deskApi,
 };
 

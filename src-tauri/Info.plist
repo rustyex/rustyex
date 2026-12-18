@@ -8,6 +8,10 @@
   <string>rustyex reads your calendar to list meetings with a join link. The events stay on this Mac.</string>
   <key>NSCameraUsageDescription</key>
   <string>rustyex uses the camera for video calls and meetings.</string>
+  <key>NSUserActivityTypes</key>
+  <array>
+    <string>com.apple.corespotlightitem</string>
+  </array>
   <key>NSMicrophoneUsageDescription</key>
   <string>rustyex uses the microphone for calls and meetings.</string>
 </dict>

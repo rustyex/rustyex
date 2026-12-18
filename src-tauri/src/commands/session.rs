@@ -174,6 +174,8 @@ pub async fn auth_status() -> CmdResult<AuthStatus> {
 #[tauri::command]
 pub async fn logout(app: AppHandle, state: State<'_, AppState>) -> CmdResult<()> {
     set_badge(&app, 0);
+    // Spotlight must not keep the names of spaces and people after the logout.
+    crate::spotlight::clear();
     if let Some(live) = state.live.write().await.take() {
         live.abort();
     }

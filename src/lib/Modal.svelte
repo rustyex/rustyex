@@ -34,10 +34,10 @@
 
 <div class="backdrop" class:anchored={!!anchor} role="presentation" onpointerdown={onclose}>
   <div class="glass dlg" role="dialog" aria-modal="true" aria-label={title} tabindex="-1" bind:this={el} style:width="min({width}px, 92vw)" style:position={pos ? "fixed" : undefined} style:left={pos ? pos.left + "px" : undefined} style:top={pos ? pos.top + "px" : undefined} onpointerdown={(e) => e.stopPropagation()} onkeydown={keydown}>
-    <header>
+    <div class="head">
       <h2>{title}</h2>
       <button class="icon-btn sm" onclick={onclose} aria-label="Close"><Icon name="close" size={16} /></button>
-    </header>
+    </div>
     <div class="content">{@render children()}</div>
     {#if footer}<footer>{@render footer()}</footer>{/if}
   </div>
@@ -47,7 +47,7 @@
   .backdrop { position: fixed; inset: 0; z-index: 70; background: var(--overlay); display: grid; place-items: center; animation: fade 0.12s ease-out; }
   .backdrop.anchored { background: transparent; }
   .dlg { max-height: 88vh; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-glass-lg); animation: pop 0.18s cubic-bezier(0.32, 0.72, 0, 1); }
-  header { display: flex; align-items: center; justify-content: space-between; padding: var(--s4) var(--s5) var(--s2); }
+  .head { display: flex; align-items: center; justify-content: space-between; padding: var(--s4) var(--s5) var(--s2); }
   h2 { margin: 0; font-size: 16px; font-weight: 650; }
   .content { padding: var(--s2) var(--s5) var(--s4); overflow-y: auto; display: flex; flex-direction: column; gap: var(--s3); }
   footer { display: flex; justify-content: flex-end; gap: var(--s2); padding: var(--s3) var(--s5); border-top: 1px solid var(--border); }

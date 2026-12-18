@@ -13,6 +13,9 @@
   }
   let { person, kind = "name", roomId = null, children }: Props = $props();
   const linked = $derived(!!person?.id);
+  // A link inside a button stays mouse only. A button must not hold a second focus stop. The row menu has the profile for the keyboard.
+  let el = $state<HTMLElement>();
+  const nested = $derived(!!el?.parentElement?.closest("button"));
 
   function open(e: Event) {
     if (!person) return;
@@ -30,7 +33,8 @@
 </script>
 
 {#if person && linked}
-  <span class="plink {kind}" role="button" tabindex="0" aria-label="Open profile of {person.name}" onclick={open} onkeydown={key} oncontextmenu={menu}>{@render children()}</span>
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_static_element_interactions -->
+  <span class="plink {kind}" bind:this={el} role={nested ? undefined : "button"} tabindex={nested ? undefined : 0} aria-label={nested ? undefined : "Open profile of " + person.name} onclick={open} onkeydown={key} oncontextmenu={menu}>{@render children()}</span>
 {:else}
   {@render children()}
 {/if}

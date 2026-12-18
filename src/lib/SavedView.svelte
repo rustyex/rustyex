@@ -53,7 +53,8 @@
     <ul>
       {#each list as i (i.messageId + i.kind)}
         <li class="item" class:due={i.due} class:gone={i.deleted}>
-          <button class="open" onclick={() => openSaved(i)} aria-label="Open message from {i.authorName ?? 'unknown'}">
+          <button class="open" onclick={() => openSaved(i)}>
+            <span class="sr-only">Open message. </span>
             <span class="top">
               <span class="who">{i.authorName ?? "Unknown"}</span>
               {#if i.roomTitle}<span class="muted">in {roomLabel(i.roomId, i.roomTitle)}</span>{/if}

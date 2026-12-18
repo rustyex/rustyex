@@ -46,10 +46,10 @@
   <div class="items">
     {#each items as it (it.view)}
       {@const n = badgeFor(it.view)}
-      <button class="item" class:active={app.view === it.view} aria-current={app.view === it.view ? "page" : undefined} onclick={() => setView(it.view)} aria-label={it.label}>
+      <button class="item" class:active={app.view === it.view} aria-current={app.view === it.view ? "page" : undefined} onclick={() => setView(it.view)} aria-label={n > 0 ? it.label + " " + (n > 99 ? "99+" : n) + " new" : it.label}>
         <span class="ico">
           <Icon name={it.icon} size={20} />
-          {#if n > 0}<span class="badge" aria-label="{n} new">{n > 99 ? "99+" : n}</span>{/if}
+          {#if n > 0}<span class="badge" aria-hidden="true">{n > 99 ? "99+" : n}</span>{/if}
         </span>
         <span class="lbl" aria-hidden="true">{it.label}</span>
       </button>

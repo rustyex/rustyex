@@ -91,6 +91,7 @@ All screenshots show demo mode with fake data.
 - A command palette and keyboard shortcuts. They use Cmd on macOS and Ctrl on Linux and Windows.
 - A split view to read two spaces side by side. Open it from the space menu, the command palette or Cmd+Backslash. Each pane has its own header, messages and composer. You can drag the divider, and the app remembers the split.
 - Undo send. A new text message waits a few seconds in the outbox. You can change the delay or turn it off in Settings.
+- Spotlight search on macOS. Spaces and people show in Spotlight through Core Spotlight. A click on a result opens the space or the person in rustyex. The index holds names only, stays on the Mac and is removed at logout. A switch in Settings, General turns it off.
 - A link scheme for launchers. `rustyex://space/<id>`, `person?email=`, `compose?space=&text=`, `join?link=` and `search?q=` open the matching place from Raycast, Alfred and Shortcuts. A compose link only fills the draft and never sends. See docs/DEVELOPMENT.md.
 - Open a space in its own window from the space menu or the command palette. The window has the message list and the composer and stays in sync with the main window.
 - Session health. rustyex refreshes the OAuth token in the background. When the refresh keeps failing or the session ends, a banner with a Log in again button shows at the top.
@@ -139,6 +140,7 @@ All screenshots show demo mode with fake data.
 - Comfortable and compact density and an adjustable text size.
 - A liquid glass look in the style of macOS 26. The top bar, rail, menus, dialogs, command palette, toasts, composer and call controls are glass. The message list stays solid.
 - Reduce transparency in Settings, Appearance. It also follows the system setting. Every surface turns solid.
+- Accessibility. The app passes the axe-core rules in the demo views, in light and dark themes. Menus, dialogs and tab lists work with the keyboard. The app follows the system settings for reduced motion, reduced transparency and increased contrast. Message lists and toasts announce new content to screen readers.
 - An optional translucent window. On macOS 26 and newer it uses the Liquid Glass material of AppKit. Older versions use the sidebar material. A second option uses the system accent color. Both are off by default.
 
 ## Platforms

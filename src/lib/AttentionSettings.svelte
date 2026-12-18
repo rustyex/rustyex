@@ -16,7 +16,7 @@
   let duration = $state("4");
 </script>
 
-<h4>VIP people</h4>
+<h3>VIP people</h3>
 <label class="check">
   <input type="checkbox" checked={app.settings.vipThroughQuiet !== false} onchange={(e) => setVipThroughQuiet(e.currentTarget.checked)} />
   <span>
@@ -38,7 +38,7 @@
   </ul>
 {/if}
 
-<h4>Focus mode</h4>
+<h3>Focus mode</h3>
 <small class="muted">While on, the room list, the badge, the menu bar count and notifications show only the chosen folders and VIP people. Toggle it from the menu bar, the command palette or {keys("Mod+Shift+M")}.</small>
 <div class="folders" role="group" aria-label="Folders in focus mode">
   {#each folders as f (f)}
@@ -64,7 +64,7 @@
 </div>
 
 <style>
-  h4 { margin: var(--s4) 0 var(--s1); font-size: 13px; font-weight: 650; }
+  h3 { margin: var(--s4) 0 var(--s1); font-size: 13px; font-weight: 650; }
   .check { display: flex; align-items: flex-start; gap: var(--s3); cursor: pointer; }
   .check input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--accent); }
   .check.small { align-items: center; }

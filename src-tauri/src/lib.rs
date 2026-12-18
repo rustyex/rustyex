@@ -13,6 +13,7 @@ mod popout;
 mod reply;
 mod shell;
 mod sound;
+mod spotlight;
 mod state;
 mod window;
 
@@ -74,6 +75,7 @@ pub fn run() {
             }
             window::set_keep_running(settings.keep_running);
             links::init(app.handle());
+            spotlight::install(app.handle());
             // The MCP server is off until the user turns it on.
             use tauri::Manager as _;
             app.manage(mcp::McpState::new(app.handle()));
@@ -177,6 +179,9 @@ pub fn run() {
             commands::prefs::set_dnd,
             commands::sound::sound_options,
             commands::sound::preview_sound,
+            commands::spotlight::spotlight_index,
+            commands::spotlight::spotlight_remove,
+            commands::spotlight::spotlight_clear,
             // end rooms
             // begin messages
             commands::messages::messages,

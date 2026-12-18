@@ -49,7 +49,7 @@
   </div>
 
   <div class="center" data-tauri-drag-region>
-    <button class="field" onclick={openPalette} {onkeydown} aria-label="Search or type a command{hotkeyKeys ? ', shortcut ' + hotkeyKeys : ''}">
+    <button class="field" onclick={openPalette} {onkeydown} aria-label="Search or type a command{hotkeyKeys ? ' ' + hotkeyKeys : ''}">
       <Icon name="search" size={14} />
       <span class="ph">Search or type a command</span>
       {#if hotkeyKeys}<kbd title="Works from anywhere">{hotkeyKeys}</kbd>{/if}

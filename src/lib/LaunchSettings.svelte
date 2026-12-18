@@ -3,6 +3,7 @@
   import { app, notify, updateSettings } from "./state.svelte";
   import { errText } from "./util";
   import { isMac } from "./platform";
+  import { setSpotlightEnabled, spotlight, spotlightSupported } from "./state/spotlight.svelte";
 
   // The system is the truth for launch at login. The switch reads it when the dialog opens.
   let autostart = $state(false);
@@ -40,6 +41,16 @@
     {/if}
   </span>
 </label>
+
+{#if spotlightSupported}
+<label class="check">
+  <input type="checkbox" checked={spotlight.enabled} onchange={(e) => setSpotlightEnabled(e.currentTarget.checked)} />
+  <span>
+    Show spaces and people in Spotlight
+    <small class="muted">Adds the names of your spaces and people to Spotlight. A click on a result opens it in rustyex. The index stays on this Mac and holds no message text. Logging out removes it.</small>
+  </span>
+</label>
+{/if}
 
 <style>
   .check { display: flex; align-items: flex-start; gap: var(--s3); cursor: pointer; }

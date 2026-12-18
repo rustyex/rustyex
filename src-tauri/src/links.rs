@@ -68,6 +68,12 @@ pub(crate) fn take_all() -> Vec<String> {
     QUEUE.lock().map(|mut q| q.take()).unwrap_or_default()
 }
 
+/// Queues one link from inside the app, for example from a Spotlight result.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) fn open(app: &AppHandle, link: String) {
+    handle_urls(app, [link]);
+}
+
 /// Queues the links, shows the window and tells the UI to read the queue.
 fn handle_urls(app: &AppHandle, urls: impl IntoIterator<Item = String>) {
     let now = Instant::now();

@@ -31,6 +31,7 @@ pub mod session;
 pub mod settings;
 pub mod shell;
 pub mod sound;
+pub mod spotlight;
 pub mod sync;
 pub mod teams;
 pub mod transcribe;

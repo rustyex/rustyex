@@ -18,25 +18,29 @@
   let { items, label, icon = "more", placement = "down-right", children, triggerClass = "icon-btn" }: Props = $props();
   let open = $state(false);
   let menuEl = $state<HTMLElement>();
+  let trigger = $state<HTMLElement>();
 
   async function toggle() {
     open = !open;
     if (open) { await tick(); menuEl?.querySelector<HTMLElement>("button:not(:disabled)")?.focus(); }
   }
   function close() { open = false; }
+  function closeAndRefocus() { close(); void tick().then(() => trigger?.focus()); }
   function pick(it: MenuItem) { if (it.disabled) return; close(); it.run(); }
   function keydown(e: KeyboardEvent) {
-    if (e.key === "Escape") { e.stopPropagation(); close(); return; }
-    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    if (e.key === "Escape") { e.stopPropagation(); closeAndRefocus(); return; }
+    if (e.key === "Tab") { close(); return; }
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
     const els = [...(menuEl?.querySelectorAll<HTMLElement>("button:not(:disabled)") ?? [])];
     const i = els.indexOf(document.activeElement as HTMLElement);
-    els[(i + (e.key === "ArrowDown" ? 1 : -1) + els.length) % els.length]?.focus();
+    const step = e.key === "ArrowDown" ? i + 1 : e.key === "ArrowUp" ? i - 1 : e.key === "Home" ? 0 : els.length - 1;
+    els[(step + els.length) % els.length]?.focus();
     e.preventDefault();
   }
 </script>
 
 <span class="dd">
-  <button class={triggerClass} onclick={toggle} aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open}>
+  <button class={triggerClass} bind:this={trigger} onclick={toggle} aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open}>
     {#if children}{@render children()}{:else}<Icon name={icon} />{/if}
   </button>
   {#if open}

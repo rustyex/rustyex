@@ -100,7 +100,8 @@
 {:else}
   <div class="dd" use:dragOut={{ url, name, size: info?.size }}>
   <div class="card">
-    <button class="open" onclick={view} aria-label="Preview {name}">
+    <button class="open" onclick={view}>
+      <span class="sr-only">Preview </span>
       <span class="ico"><Icon name={isImg ? "image" : "file"} size={18} /></span>
       <span class="meta">
         <span class="name" title={name}>{info ? name : "Loading..."}</span>

@@ -17,9 +17,10 @@
     class:square
     class:tone={!showImg}
     style:--c={colorFor(id)}
+    data-initials={showImg ? undefined : initials(name)}
     aria-hidden="true"
   >
-    {#if showImg}<img {src} alt="" loading="lazy" referrerpolicy="no-referrer" onerror={() => (failed = true)} />{:else}{initials(name)}{/if}
+    {#if showImg}<img {src} alt="" loading="lazy" referrerpolicy="no-referrer" onerror={() => (failed = true)} />{/if}
   </span>
   {#if info?.glyph}
     <span class="badge" style:--c={info.color} style:width="{badge}px" style:height="{badge}px" role="img" aria-label={info.label} title={info.label}>
@@ -45,6 +46,8 @@
     overflow: hidden;
     user-select: none;
   }
+  /* The initials come from CSS. They are decoration and stay out of the name of a button that holds the avatar. */
+  .avatar.tone::before { content: attr(data-initials); }
   .avatar.square { border-radius: 28%; }
   /* Initials sit on a muted tint of the person color. The text is a deep or light shade of the same color. */
   .avatar.tone {
