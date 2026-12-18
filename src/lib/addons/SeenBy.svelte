@@ -17,7 +17,8 @@
     const seen = rx.seen[message.roomId];
     const msgs = app.messages[message.roomId];
     if (!seen?.length || !msgs) return [];
-    return readersIndex(msgs, seen).get(message.id) ?? [];
+    // The author has read their own message. Webex does not show that, so rustyex leaves it out too.
+    return (readersIndex(msgs, seen).get(message.id) ?? []).filter((r) => r.personId !== message.authorId);
   });
   function person(id: string) {
     const m = (app.members[message.roomId] ?? []).find((x) => x.personId === id);
