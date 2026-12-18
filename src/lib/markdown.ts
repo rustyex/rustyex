@@ -1,5 +1,6 @@
 import { marked } from "marked";
 import DOMPurify from "dompurify";
+import { splitLinks } from "./linkify";
 
 // The id of the signed in person. Set before each render.
 let currentMe: string | null = null;
@@ -49,6 +50,45 @@ function mentionSpan(id: string, label: string, type = "person"): string {
   return '<span data-mention="' + esc(id) + '" data-type="' + type + '">@' + esc(label) + "</span>";
 }
 
+/** Turns web addresses in text nodes into links. Text inside links, code and mentions stays as it is. */
+function linkify(root: DocumentFragment) {
+  const doc = document;
+  const walker = doc.createTreeWalker(root, 4 /* NodeFilter.SHOW_TEXT */);
+  const nodes: Text[] = [];
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const t = n as Text;
+    if (!/https?:\/\/|www\./i.test(t.data)) continue;
+    if (t.parentElement?.closest("a, code, pre, [data-mention]")) continue;
+    nodes.push(t);
+  }
+  for (const t of nodes) {
+    const parts = splitLinks(t.data);
+    if (!parts.some((p) => p.href)) continue;
+    const frag = doc.createDocumentFragment();
+    for (const p of parts) {
+      if (!p.href) { frag.append(p.text); continue; }
+      const a = doc.createElement("a");
+      a.setAttribute("href", p.href);
+      a.setAttribute("target", "_blank");
+      a.setAttribute("rel", "noopener noreferrer nofollow");
+      a.textContent = p.text;
+      frag.append(a);
+    }
+    t.replaceWith(frag);
+  }
+}
+
+/** Sanitizes html and makes plain web addresses clickable. */
+function clean(html: string): string {
+  if (typeof document === "undefined") return DOMPurify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR, ALLOWED_URI_REGEXP: URI });
+  const frag = DOMPurify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR, ALLOWED_URI_REGEXP: URI, RETURN_DOM_FRAGMENT: true });
+  if (!frag) return "";
+  linkify(frag);
+  const box = document.createElement("div");
+  box.append(frag);
+  return box.innerHTML;
+}
+
 const cache = new Map<string, string>();
 function remember(key: string, build: () => string): string {
   const hit = cache.get(key);
@@ -67,7 +107,7 @@ export function renderMarkdown(src: string, meId: string | null = null): string 
       .replace(MENTION_TAG, (_, id: string, name?: string) => mentionSpan(id, name || "person"))
       .replace(ALL_TAG, () => mentionSpan("all", "all", "groupMention"));
     const raw = marked.parse(prepared, { gfm: true, breaks: true, async: false }) as string;
-    return DOMPurify.sanitize(raw, { ALLOWED_TAGS, ALLOWED_ATTR, ALLOWED_URI_REGEXP: URI });
+    return clean(raw);
   });
 }
 
@@ -80,7 +120,7 @@ export function renderHtml(html: string, meId: string | null = null): string {
       const type = /data-object-type="([^"]*)"/.exec(attrs)?.[1] ?? "person";
       return '<span data-mention="' + esc(id) + '" data-type="' + esc(type) + '">' + (inner.trimStart().startsWith("@") ? "" : "@") + inner + "</span>";
     });
-    return DOMPurify.sanitize(prepared, { ALLOWED_TAGS, ALLOWED_ATTR, ALLOWED_URI_REGEXP: URI });
+    return clean(prepared);
   });
 }
 
