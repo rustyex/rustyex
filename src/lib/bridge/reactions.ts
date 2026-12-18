@@ -74,7 +74,36 @@ function collect(obj: Any, out: Map<string, { count: number; id: string | null }
  * "reactionSelfSummary" holds my reactions. "reactionSummary" holds the totals.
  * People that the summary does not name get ids that start with "unknown:".
  */
+/** Turns a person uuid of the conversation service into the REST person id. */
+export function uuidToPersonId(uuid: string): string {
+  return btoa("ciscospark://us/PEOPLE/" + uuid).replace(/=+$/, "");
+}
+
+/**
+ * Reads the named reactions of a summary. Webex sends object.reactions with displayName and users.
+ * Each user has the uuid of the person and the time of the reaction. Null when no summary has this shape.
+ */
+export function parseNamedReactions(children: Any[], myId: string): ReactionView[] | null {
+  const summary = (children ?? []).find((c) => c?.type === "reactionSummary");
+  const list = summary?.activity?.object?.reactions ?? summary?.object?.reactions;
+  if (!Array.isArray(list)) return null;
+  const out: ReactionView[] = [];
+  for (const r of list) {
+    const emoji = EMOJI_BY_NAME.get(r?.displayName);
+    if (!emoji || !Array.isArray(r?.users)) continue;
+    for (const u of r.users) {
+      if (typeof u?.id !== "string") continue;
+      const personId = uuidToPersonId(u.id);
+      const at = typeof u.published === "string" ? Date.parse(u.published) : NaN;
+      out.push({ emoji, personId: personId === myId ? myId : personId, created: Number.isNaN(at) ? 0 : at });
+    }
+  }
+  return out;
+}
+
 export function parseReactionSummary(children: Any[], myId: string, now: number): ReactionView[] {
+  const named = parseNamedReactions(children, myId);
+  if (named) return named;
   const totals = new Map<string, { count: number; id: string | null }>();
   const mine = new Map<string, { count: number; id: string | null }>();
   for (const child of children ?? []) {
@@ -93,6 +122,7 @@ export function parseReactionSummary(children: Any[], myId: string, now: number)
 }
 
 const convoCache = new Map<string, Promise<Any>>();
+
 
 /** Loads the conversation object of a space. The reaction calls need its encryption key. */
 async function conversationOf(sdk: Any, roomId: string): Promise<Any> {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fetchReactions, fetchSeenBy, parseReactionSummary, restIdToUuid, sendReaction, toggleList } from "./reactions";
+import { fetchReactions, fetchSeenBy, parseReactionSummary, restIdToUuid, sendReaction, toggleList, uuidToPersonId } from "./reactions";
 
 describe("reaction toggle", () => {
   it("adds my reaction and removes it on the second click", () => {
@@ -80,5 +80,23 @@ describe("SDK calls", () => {
   it("reads receipts without my own row", async () => {
     const rows = await fetchSeenBy(sdkWith(), "r1", "me");
     expect(rows).toEqual([{ personId: "bob", lastSeenId: "m2", lastSeenAt: Date.parse("2026-01-01T00:00:00.000Z") }]);
+  });
+});
+
+describe("parseNamedReactions", () => {
+  it("names each person of a Webex reaction summary", () => {
+    const me = uuidToPersonId("79b69312-bf74-458e-97c3-b854dd79bde0");
+    const children = [{ type: "reactionSummary", activity: { object: { objectType: "reaction2Summary", reactions: [
+      { displayName: "thumbsup", count: 2, users: [{ id: "79b69312-bf74-458e-97c3-b854dd79bde0", published: "2026-05-06T12:25:17.233Z" }, { id: "aaaa1111-0000-0000-0000-000000000000", published: "2026-05-06T12:26:00.000Z" }] },
+      { displayName: "heart", count: 1, users: [{ id: "aaaa1111-0000-0000-0000-000000000000" }] },
+    ] } } }];
+    const out = parseReactionSummary(children, me, 0);
+    expect(out).toHaveLength(3);
+    expect(out[0]).toEqual({ emoji: "👍", personId: me, created: Date.parse("2026-05-06T12:25:17.233Z") });
+    expect(out[1].personId).toBe(uuidToPersonId("aaaa1111-0000-0000-0000-000000000000"));
+    expect(out[2].emoji).toBe("❤️");
+  });
+  it("builds the REST person id", () => {
+    expect(atob(uuidToPersonId("abc"))).toBe("ciscospark://us/PEOPLE/abc");
   });
 });
