@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MessageView } from "../types";
-import { REWRITE_PRESETS, SUMMARY_RANGES, languageName, rangeSpace, targetLanguage, threadSpace, translationKey } from "./assistLogic";
+import { REWRITE_PRESETS, SUMMARY_RANGES, languageLabel, languageName, rangeSpace, targetLanguage, threadSpace, translationKey } from "./assistLogic";
 
 const NOW = Date.parse("2026-12-17T12:00:00Z");
 const msg = (id: string, minutesAgo: number, text: string, author = "Ana"): MessageView =>
@@ -55,6 +55,13 @@ describe("translation helpers", () => {
     expect(languageName("de-DE")).toBe("German");
     expect(languageName("en")).toBe("English");
     expect(languageName("fr_CH")).toBe("French");
+  });
+
+  it("shows a picker language in the UI language", () => {
+    expect(languageLabel("German", "de")).toBe("Deutsch");
+    expect(languageLabel("French", "de-AT")).toBe("Französisch");
+    expect(languageLabel("German", "en")).toBe("German");
+    expect(languageLabel("Klingon", "de")).toBe("Klingon");
   });
   it("lets a saved choice win over the UI language", () => {
     expect(targetLanguage("Spanish", "de-DE")).toBe("Spanish");

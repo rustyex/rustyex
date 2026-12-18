@@ -12,6 +12,14 @@ export interface HelperVerdict {
 /** The file name that rustyex loads. It matches SDK_FILE_NAME in src-tauri/src/commands/sdk.rs. */
 export const SDK_FILE_NAME = "webex-sdk.js";
 
+/**
+ * True when the helper should check the folder by itself. It checks once when no result is there.
+ * A failed check waits for the button, so a lasting error does not start a loop of checks.
+ */
+export function needsAutoCheck(bundled: boolean, status: SdkFileStatus | null, checking: boolean, error: string | null): boolean {
+  return !bundled && !status && !checking && error === null;
+}
+
 /** Tells the user what the last check found and what to do next. */
 export function sdkHelperVerdict(status: SdkFileStatus | null, checking: boolean, error: string | null = null): HelperVerdict {
   if (error) return { tone: "bad", text: t("logic.sdk.failed", { error }) };

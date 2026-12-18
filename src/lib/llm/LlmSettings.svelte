@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { device, t } from "../i18n.svelte";
+  import { device, intlTag, t } from "../i18n.svelte";
+  import { languageLabel } from "./assistLogic";
   // Settings for the local language model. The download starts only when the user clicks.
   import { onMount } from "svelte";
   import { cancelLlmDownload, downloadLlmModel, llm, refreshLlmModel, removeLlmModel } from "../state/llm.svelte";
@@ -42,8 +43,8 @@
     <div class="line">
       <label for="set-translate">{t("cfg.llm.translateTo")}</label>
       <select id="set-translate" value={translatePref.language} onchange={(e) => setTranslateLanguage(e.currentTarget.value)}>
-        <option value="auto">{t("cfg.llm.appLanguage", { language: currentTranslateLanguage() })}</option>
-        {#each languageChoices as l (l)}<option value={l}>{l}</option>{/each}
+        <option value="auto">{t("cfg.llm.appLanguage", { language: languageLabel(currentTranslateLanguage(), intlTag()) })}</option>
+        {#each languageChoices as l (l)}<option value={l}>{languageLabel(l, intlTag())}</option>{/each}
       </select>
     </div>
     <small class="muted">{t("cfg.llm.translateNote")}</small>

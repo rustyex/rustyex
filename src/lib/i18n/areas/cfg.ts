@@ -284,7 +284,7 @@ export const de: Record<keyof typeof en, string> = {
   "cfg.mcp.arguments": "Argumente",
   "cfg.mcp.result": "Ergebnis",
   "cfg.llm.title": "Lokale Zusammenfassungen",
-  "cfg.llm.intro": "Zusammenfassungen von Transkripten und ungelesenen Nachrichten nutzen das Sprachmodell {model}. Es läuft auf diesem Computer. Text verlässt den {device} nie.",
+  "cfg.llm.intro": "Zusammenfassungen von Transkripten und ungelesenen Nachrichten nutzen das Sprachmodell {model}. Es läuft lokal. Text verlässt diesen {device} nie.",
   "cfg.llm.fileSize": "Die Datei ist {size} groß. Die Lizenz ist",
   "cfg.llm.downloaded": "Heruntergeladen",
   "cfg.llm.removeModel": "Modell entfernen",

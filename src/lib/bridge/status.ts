@@ -31,6 +31,14 @@ export interface FeatureRecord {
 export type StatusSnapshot = Record<SdkFeature, FeatureRecord>;
 
 const MAX_REASON = 80;
+/** A class name of an error. It ends in Error or Exception. */
+const ERROR_NAME = /^(?:[A-Z][A-Za-z0-9]{0,30})?(?:Error|Exception)$/;
+/** The HTTP error classes of the Webex SDK. Their names do not end in Error. */
+const HTTP_ERROR_NAMES = new Set([
+  "BadRequest", "Unauthorized", "PaymentRequired", "Forbidden", "NotFound", "MethodNotAllowed", "NotAcceptable", "RequestTimeout",
+  "Conflict", "Gone", "PreconditionFailed", "TooManyRequests", "InternalServerError", "NotImplemented", "BadGateway",
+  "ServiceUnavailable", "GatewayTimeout", "NetworkOrCORSError",
+]);
 const empty = (): FeatureRecord => ({ okAt: null, failAt: null, reason: null, fails: 0, last: null });
 const fresh = (): StatusSnapshot => Object.fromEntries(SDK_FEATURES.map((f) => [f.id, empty()])) as StatusSnapshot;
 
@@ -56,9 +64,9 @@ export function reasonOf(stage: string, e?: unknown): string {
   const parts = [stage];
   if (e !== undefined && e !== null) {
     const err = e as { name?: unknown; statusCode?: unknown; status?: unknown };
-    // An error name is a class name. Anything else is dropped, because it could carry text.
+    // An error name is a class name such as TypeError or WebexHttpError. Anything else is dropped, because it could carry a name or text.
     const raw = typeof err.name === "string" ? err.name : typeof e === "string" ? "" : "Error";
-    const name = /^[A-Za-z][A-Za-z0-9]{0,39}$/.test(raw) ? raw : "";
+    const name = ERROR_NAME.test(raw) || HTTP_ERROR_NAMES.has(raw) ? raw : "";
     const status = Number(err.statusCode ?? err.status);
     if (name) parts.push(name);
     if (Number.isInteger(status) && status >= 100 && status <= 599) parts.push("HTTP " + status);

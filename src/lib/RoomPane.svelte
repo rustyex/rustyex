@@ -101,7 +101,7 @@
         <button role="tab" class="tab" class:on={tab === t.id} aria-selected={tab === t.id} onclick={() => setTab(t.id)} title={t.label} aria-label={t.label}><span class="ti"><Icon name={t.icon} size={16} /></span><span class="lbl">{t.label}{#if t.id === "pins" && pinsOf(room.id).length > 0}<span class="cnt">{pinsOf(room.id).length}</span>{/if}</span></button>
       {/each}
     </div>
-    <div class="right">
+    <div class="right" class:direct={room.isDirect}>
       {#if !popout}
       {#if room.isDirect}
         <button class="btn" onclick={() => callPerson(room, false)} disabled={inCall} title={tr("menu.audioCall")} aria-label={tr("menu.audioCall")}><Icon name="phone" size={16} /><span class="ml">{tr("menu.audioCall")}</span></button>
@@ -189,6 +189,15 @@
   .ti { display: none; }
   .tab { display: inline-flex; align-items: center; }
   @container (max-width: 640px) { .ml { display: none; } .tabs { margin-left: 0; } .tab { padding: 0 var(--s2); } }
+  /* German tab and button labels are longer, so they give way at a larger width. The title keeps room. */
+  @container (max-width: 920px) { :global(html:lang(de)) .right.direct .ml { display: none; } }
+  @container (max-width: 700px) {
+    :global(html:lang(de)) .av { display: none; }
+    :global(html:lang(de)) .lbl { display: none; }
+    :global(html:lang(de)) .ti { display: inline-flex; }
+    :global(html:lang(de)) .tabs { margin-left: 0; }
+    :global(html:lang(de)) .tab { padding: 0 var(--s3); }
+  }
   @container (max-width: 560px) { .av { display: none; } .lbl { display: none; } .ti { display: inline-flex; } .tab { padding: 0 var(--s3); } }
   @container (max-width: 340px) {
     .titles { display: none; }

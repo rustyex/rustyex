@@ -15,6 +15,8 @@ describe("groupByMessage", () => {
   it("handles an empty list", () => {
     expect(groupByMessage([]).size).toBe(0);
     expect(NO_REACTIONS).toEqual([]);
+    expect(Object.isFrozen(NO_REACTIONS)).toBe(true);
+    expect(() => (NO_REACTIONS as unknown as unknown[]).push(1)).toThrow();
   });
 
   it("groups a large list", () => {

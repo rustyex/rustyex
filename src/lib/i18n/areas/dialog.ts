@@ -204,7 +204,7 @@ export const de: Record<keyof typeof en, string> = {
   "dialog.summary.copied": "Zusammenfassung kopiert.",
   "dialog.summary.copyFailed": "Die Zusammenfassung konnte nicht kopiert werden.",
   "dialog.summary.large": "groß",
-  "dialog.summary.needsModel": "Zusammenfassungen brauchen ein Sprachmodell. Das Modell ist {size} und läuft auf diesem Computer. Text verlässt diesen {device} nie.",
+  "dialog.summary.needsModel": "Zusammenfassungen brauchen ein Sprachmodell. Das Modell ist {size} und läuft lokal. Text verlässt diesen {device} nie.",
   "dialog.summary.needsModelHint": "Einstellungen, Erweitert zeigt Größe und Lizenz. Der Download startet erst, wenn du dort klickst.",
   "dialog.summary.writing": "Schreibe...",
   "dialog.summary.failed": "Die Zusammenfassung ist fehlgeschlagen. {error}",

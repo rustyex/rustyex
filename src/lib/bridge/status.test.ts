@@ -32,6 +32,14 @@ describe("reasonOf", () => {
     expect(reasonOf("Step", { name: "text with spaces abc", status: 0 })).toBe("Step");
     expect(reasonOf("Step", { name: "Error", status: "404" })).toBe("Step Error HTTP 404");
   });
+
+  it("drops a name that is not an error class name", () => {
+    expect(reasonOf("Step", { name: "JaneDoe", status: 403 })).toBe("Step HTTP 403");
+    expect(reasonOf("Step", { name: "secretToken123" })).toBe("Step");
+    expect(reasonOf("Step", { name: "AbortError" })).toBe("Step AbortError");
+    expect(reasonOf("Step", { name: "DOMException" })).toBe("Step DOMException");
+    expect(reasonOf("Step", { name: "TooManyRequests", statusCode: 429 })).toBe("Step TooManyRequests HTTP 429");
+  });
 });
 
 describe("store", () => {

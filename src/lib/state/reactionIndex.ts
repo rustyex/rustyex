@@ -1,8 +1,8 @@
 // Groups the reaction pills of a space by message. A message list reads one entry per message.
 import type { ReactionSummary } from "../types";
 
-/** The shared result for a message without reactions. Do not change it. */
-export const NO_REACTIONS: ReactionSummary[] = [];
+/** The shared result for a message without reactions. It is frozen, so a caller cannot change it for every message. */
+export const NO_REACTIONS: ReactionSummary[] = Object.freeze([]) as unknown as ReactionSummary[];
 
 /** Returns a map from message id to its pills, in the order of the list. */
 export function groupByMessage(list: readonly ReactionSummary[]): Map<string, ReactionSummary[]> {

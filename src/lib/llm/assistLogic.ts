@@ -91,6 +91,24 @@ export function languageName(code: string): string {
   }
 }
 
+/** Codes of the picker languages. The UI shows each name in the app language. */
+const LANGUAGE_CODES: Record<string, string> = {
+  English: "en", German: "de", French: "fr", Spanish: "es", Italian: "it", Portuguese: "pt", Dutch: "nl", Polish: "pl",
+  Turkish: "tr", Russian: "ru", Ukrainian: "uk", Arabic: "ar", Hindi: "hi", Chinese: "zh", Japanese: "ja", Korean: "ko",
+};
+
+/** The name of a picker language in the UI language, for example "Deutsch" for German in a German UI. The model still gets the English name. */
+export function languageLabel(name: string, uiTag: string): string {
+  const code = LANGUAGE_CODES[name];
+  if (!code) return name;
+  try {
+    const label = new Intl.DisplayNames([uiTag], { type: "language" }).of(code);
+    return label ? label.charAt(0).toLocaleUpperCase(uiTag) + label.slice(1) : name;
+  } catch {
+    return name;
+  }
+}
+
 /** Languages in the picker. The first entry follows the UI. */
 export const TRANSLATE_LANGUAGES = [
   "English", "German", "French", "Spanish", "Italian", "Portuguese", "Dutch", "Polish", "Turkish", "Russian",

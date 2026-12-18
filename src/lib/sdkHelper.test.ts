@@ -1,8 +1,22 @@
 import { describe, expect, it } from "vitest";
 import type { SdkFileStatus } from "./api/sdk";
-import { sdkHelperVerdict } from "./sdkHelper";
+import { needsAutoCheck, sdkHelperVerdict } from "./sdkHelper";
 
 const base: SdkFileStatus = { dir: "/d", path: "/d/webex-sdk.js", exists: false, size: null, sha256: null, version: null, valid: false, problem: null, tested: false };
+
+describe("needsAutoCheck", () => {
+  it("checks once when no result is there", () => {
+    expect(needsAutoCheck(false, null, false, null)).toBe(true);
+    expect(needsAutoCheck(false, null, true, null)).toBe(false);
+    expect(needsAutoCheck(false, base, false, null)).toBe(false);
+    expect(needsAutoCheck(true, null, false, null)).toBe(false);
+  });
+
+  it("does not check again after a failed check", () => {
+    expect(needsAutoCheck(false, null, false, "Permission denied")).toBe(false);
+    expect(needsAutoCheck(false, null, false, "")).toBe(false);
+  });
+});
 
 describe("sdkHelperVerdict", () => {
   it("reports a missing file", () => {

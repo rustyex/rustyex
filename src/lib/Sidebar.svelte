@@ -298,7 +298,7 @@
           { label: t("side.createFolder"), icon: "folder", run: startNewFolder },
         ]}
       />
-      <Dropdown label={t("side.sortRooms", { mode: sortLabel(sort.mode) })} icon="list" placement="down-left" items={sortItems} triggerClass="icon-btn sm" />
+      <Dropdown label={t("side.sortRooms", { mode: sortLabel(sort.mode) })} icon="list" placement="down-right" items={sortItems} triggerClass="icon-btn sm" />
     </div>
   </header>
 

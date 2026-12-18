@@ -8,14 +8,14 @@
   import { sdkFile } from "./calls/sdkState.svelte";
   import { refreshSdkFile } from "./calls/sdkFile";
   import { initCalls } from "./calls/service.svelte";
-  import { SDK_FILE_NAME, sdkHelperVerdict } from "./sdkHelper";
+  import { SDK_FILE_NAME, needsAutoCheck, sdkHelperVerdict } from "./sdkHelper";
   import { t } from "./i18n.svelte";
 
   const st = $derived(sdkFile.status);
   const verdict = $derived(sdkHelperVerdict(st, sdkFile.checking, sdkFile.error));
   const folderLabel = $derived(isMac ? t("cfg.helper.openFinder") : OS === "windows" ? t("cfg.helper.openExplorer") : t("cfg.helper.openFolder"));
 
-  $effect(() => { if (!SDK_BUNDLED && !sdkFile.status && !sdkFile.checking) void refreshSdkFile(); });
+  $effect(() => { if (needsAutoCheck(SDK_BUNDLED, sdkFile.status, sdkFile.checking, sdkFile.error)) void refreshSdkFile(); });
 
   async function openFolder() {
     try { await api.sdkOpenFolder(); } catch (e) { notify(errText(e)); }

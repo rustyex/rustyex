@@ -50,9 +50,34 @@ pub fn sdk_dir(app: &AppHandle) -> CmdResult<PathBuf> {
     Ok(app.path().app_data_dir().map_err(err)?.join("sdk"))
 }
 
-/// Reads the file once. Returns its size, its SHA-256 and the first bytes.
-fn hash_file(path: &Path) -> std::io::Result<(u64, String, Vec<u8>)> {
-    let mut file = std::fs::File::open(path)?;
+/// What the check found in the folder.
+enum Found {
+    /// The file with its size, its SHA-256 and its first bytes.
+    Read(u64, String, Vec<u8>),
+    /// A file above MAX_SIZE. It is not read.
+    TooLarge(u64),
+}
+
+/// Opens the file once and reads at most MAX_SIZE + 1 bytes. A missing file is None.
+fn read_file(path: &Path) -> std::io::Result<Option<Found>> {
+    // Windows cannot open a folder as a file. A folder with the file name counts as no file.
+    if path.is_dir() {
+        return Ok(None);
+    }
+    let file = match std::fs::File::open(path) {
+        Ok(f) => f,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e),
+    };
+    let meta = file.metadata()?;
+    if !meta.is_file() {
+        return Ok(None);
+    }
+    if meta.len() > MAX_SIZE {
+        return Ok(Some(Found::TooLarge(meta.len())));
+    }
+    // The limit holds when the file grows during the read. The size check then refuses it.
+    let mut file = file.take(MAX_SIZE + 1);
     let mut hasher = Sha256::new();
     let mut buf = [0u8; 64 * 1024];
     let mut size = 0u64;
@@ -69,8 +94,11 @@ fn hash_file(path: &Path) -> std::io::Result<(u64, String, Vec<u8>)> {
         hasher.update(&buf[..n]);
         size += n as u64;
     }
+    if size > MAX_SIZE {
+        return Ok(Some(Found::TooLarge(size)));
+    }
     let hex = hasher.finalize().iter().map(|b| format!("{b:02x}")).collect();
-    Ok((size, hex, head))
+    Ok(Some(Found::Read(size, hex, head)))
 }
 
 /// Reads the version from the banner at the start of the file.
@@ -102,10 +130,16 @@ fn inspect(size: u64, head: &[u8]) -> Result<String, String> {
 }
 
 /// Reports the SDK file in `dir`. A missing folder or file is not an error.
+/// A file above MAX_SIZE is not read, so a wrong large file does not block the check. It has no SHA-256.
 pub fn status_in(dir: &Path) -> CmdResult<SdkFileStatus> {
     let path = dir.join(SDK_FILE_NAME);
-    let found = if path.is_file() { Some(hash_file(&path).map_err(err)?) } else { None };
-    let verdict = found.as_ref().map(|(size, _, head)| inspect(*size, head));
+    let found = read_file(&path).map_err(err)?;
+    let (size, sha256, verdict) = match found {
+        None => (None, None, None),
+        Some(Found::TooLarge(len)) => (Some(len), None, Some(inspect(len, &[]))),
+        Some(Found::Read(len, hex, head)) => (Some(len), Some(hex), Some(inspect(len, &head))),
+    };
+    let exists = verdict.is_some();
     let (version, problem) = match verdict {
         Some(Ok(v)) => (Some(v), None),
         Some(Err(p)) => (None, Some(p)),
@@ -114,9 +148,9 @@ pub fn status_in(dir: &Path) -> CmdResult<SdkFileStatus> {
     Ok(SdkFileStatus {
         dir: dir.display().to_string(),
         path: path.display().to_string(),
-        exists: found.is_some(),
-        size: found.as_ref().map(|f| f.0),
-        sha256: found.map(|f| f.1),
+        exists,
+        size,
+        sha256,
         valid: version.is_some(),
         tested: version.as_deref() == Some(TESTED_VERSION),
         version,
@@ -242,6 +276,33 @@ mod tests {
         let err = inspect(600_000, b"/*! Webex JS SDK v3.13.1 */ module.exports = {}").unwrap_err();
         assert!(err.contains("browser bundle"));
         assert!(inspect(MAX_SIZE + 1, b"/*! Webex JS SDK v3.13.1 */ exports.Webex").unwrap_err().contains("too large"));
+    }
+
+    #[test]
+    fn large_file_is_refused_without_reading_it() {
+        let dir = temp_dir("large");
+        std::fs::create_dir_all(&dir).unwrap();
+        // A sparse file. It takes no space on the disk.
+        let f = std::fs::File::create(dir.join(SDK_FILE_NAME)).unwrap();
+        f.set_len(MAX_SIZE + 1).unwrap();
+        drop(f);
+        let s = status_in(&dir).unwrap();
+        assert!(s.exists);
+        assert!(!s.valid);
+        assert_eq!(s.size, Some(MAX_SIZE + 1));
+        assert_eq!(s.sha256, None);
+        assert!(s.problem.as_deref().unwrap_or_default().contains("too large"));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn folder_with_the_file_name_counts_as_no_file() {
+        let dir = temp_dir("folder");
+        std::fs::create_dir_all(dir.join(SDK_FILE_NAME)).unwrap();
+        let s = status_in(&dir).unwrap();
+        assert!(!s.exists);
+        assert_eq!(s.problem, None);
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
