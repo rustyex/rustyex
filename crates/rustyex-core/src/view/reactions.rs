@@ -22,6 +22,9 @@ pub struct ReactionSummary {
     pub count: u32,
     /// Ids of the people who reacted, without the ones that Webex does not name.
     pub person_ids: Vec<String>,
+    /// Reaction times in milliseconds since the Unix epoch, in the order of person_ids. Zero means unknown.
+    #[serde(default)]
+    pub times: Vec<i64>,
     pub mine: bool,
 }
 

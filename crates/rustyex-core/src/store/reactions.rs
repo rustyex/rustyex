@@ -23,7 +23,7 @@ impl Store {
         let conn = self.lock();
         let mut stmt = conn.prepare(
             "SELECT r.message_id, r.emoji, r.person_id,
-                    r.person_id = COALESCE((SELECT person_id FROM me), '')
+                    r.person_id = COALESCE((SELECT person_id FROM me), ''), r.created
              FROM reactions r JOIN messages m ON m.id = r.message_id
              WHERE m.room_id = ?1
              ORDER BY r.message_id, MIN(r.created) OVER (PARTITION BY r.message_id, r.emoji), r.emoji, r.created, r.person_id",
@@ -34,11 +34,12 @@ impl Store {
                 r.get::<_, String>(1)?,
                 r.get::<_, String>(2)?,
                 r.get::<_, bool>(3)?,
+                r.get::<_, i64>(4)?,
             ))
         })?;
         let mut out: Vec<ReactionSummary> = Vec::new();
         for row in rows {
-            let (message_id, emoji, person_id, mine) = row?;
+            let (message_id, emoji, person_id, mine, created) = row?;
             let known = !person_id.starts_with("unknown:");
             match out.last_mut() {
                 Some(s) if s.message_id == message_id && s.emoji == emoji => {
@@ -46,6 +47,7 @@ impl Store {
                     s.mine |= mine;
                     if known {
                         s.person_ids.push(person_id);
+                        s.times.push(created);
                     }
                 }
                 _ => out.push(ReactionSummary {
@@ -53,6 +55,7 @@ impl Store {
                     emoji,
                     count: 1,
                     person_ids: if known { vec![person_id] } else { vec![] },
+                    times: if known { vec![created] } else { vec![] },
                     mine,
                 }),
             }
@@ -138,6 +141,7 @@ mod tests {
         assert_eq!(thumbs.count, 3);
         assert!(thumbs.mine);
         assert_eq!(thumbs.person_ids, vec!["bob".to_string(), "me".to_string()]);
+        assert_eq!(thumbs.times, vec![1, 2]);
         let party = list.iter().find(|r| r.emoji == "🎉").unwrap();
         assert!(!party.mine);
         assert_eq!(party.count, 1);

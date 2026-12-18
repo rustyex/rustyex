@@ -15,8 +15,10 @@ function seed(roomId: string) {
   const now = Date.now();
   list.forEach((m, i) => {
     if (i % 5 === 1 && !m.isMine) byMessage.set(m.id, [
-      { emoji: "👍", personId: "u-1", created: now - 9000 },
-      { emoji: "👍", personId: "u-2", created: now - 8000 },
+      { emoji: "👍", personId: "u-1", created: now - 3_600_000 },
+      { emoji: "👍", personId: "u-2", created: now - 25 * 60_000 },
+      { emoji: "👍", personId: "u-4", created: 0 },
+      { emoji: "👍", personId: "unknown:0", created: now - 60_000 },
       { emoji: "❤️", personId: "u-3", created: now - 7000 },
     ]);
     else if (i % 7 === 3) byMessage.set(m.id, [{ emoji: "🎉", personId: "u-5", created: now - 6000 }, { emoji: "🎉", personId: ME.id, created: now - 5000 }]);
@@ -49,8 +51,8 @@ export const reactionsMock: ReactionsApi = {
         if (s) {
           s.count += 1;
           s.mine ||= r.personId === ME.id;
-          if (known) s.personIds.push(r.personId);
-        } else out.push({ messageId, emoji: r.emoji, count: 1, personIds: known ? [r.personId] : [], mine: r.personId === ME.id });
+          if (known) { s.personIds.push(r.personId); s.times.push(r.created); }
+        } else out.push({ messageId, emoji: r.emoji, count: 1, personIds: known ? [r.personId] : [], times: known ? [r.created] : [], mine: r.personId === ME.id });
       }
     }
     return clone(out);

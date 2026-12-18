@@ -83,14 +83,14 @@ export function stopReactions() {
   started.clear();
 }
 
+/** The reactions of one message as a list. Stored times stay. An unnamed person has no time, so it gets zero. */
 function listOf(messageId: string, roomId: string): ReactionView[] {
   const out: ReactionView[] = [];
-  let n = 0;
   for (const s of rx.byRoom[roomId] ?? []) {
     if (s.messageId !== messageId) continue;
     const named = s.personIds.length;
-    for (const id of s.personIds) out.push({ emoji: s.emoji, personId: id, created: Date.now() + n++ });
-    for (let i = named; i < s.count; i++) out.push({ emoji: s.emoji, personId: "unknown:" + i, created: Date.now() + n++ });
+    s.personIds.forEach((id, i) => out.push({ emoji: s.emoji, personId: id, created: s.times?.[i] ?? 0 }));
+    for (let i = named; i < s.count; i++) out.push({ emoji: s.emoji, personId: "unknown:" + i, created: 0 });
   }
   return out;
 }
@@ -120,8 +120,8 @@ export async function toggleReaction(message: MessageView, emoji: string) {
     for (const r of list) {
       const s = out.find((x) => x.emoji === r.emoji);
       const named = !r.personId.startsWith("unknown:");
-      if (s) { s.count += 1; s.mine ||= r.personId === me; if (named) s.personIds.push(r.personId); }
-      else out.push({ messageId: message.id, emoji: r.emoji, count: 1, personIds: named ? [r.personId] : [], mine: r.personId === me });
+      if (s) { s.count += 1; s.mine ||= r.personId === me; if (named) { s.personIds.push(r.personId); s.times.push(r.created); } }
+      else out.push({ messageId: message.id, emoji: r.emoji, count: 1, personIds: named ? [r.personId] : [], times: named ? [r.created] : [], mine: r.personId === me });
     }
     return out;
   };
