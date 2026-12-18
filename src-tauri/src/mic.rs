@@ -126,6 +126,8 @@ impl Microphone for Cpal {
         use std::sync::atomic::{AtomicU32, Ordering};
         use std::sync::{Arc, mpsc};
 
+        #[cfg(target_os = "windows")]
+        crate::audio::anchor_wasapi();
         let device = cpal::default_host()
             .default_input_device()
             .ok_or("No microphone found.")?;

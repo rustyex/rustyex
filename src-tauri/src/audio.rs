@@ -320,6 +320,8 @@ mod cpal_backend {
     impl AudioBackend for Cpal {
         const CAN_SWITCH: bool = false;
         fn list() -> AudioDevices {
+            #[cfg(target_os = "windows")]
+            super::anchor_wasapi();
             let host = cpal::default_host();
             AudioDevices {
                 inputs: collect(
@@ -337,6 +339,35 @@ mod cpal_backend {
             Err(super::NO_SWITCH.into())
         }
     }
+}
+
+/// Creates the WASAPI device enumerator of cpal on a thread that never ends.
+/// cpal keeps one enumerator for the whole process. It initializes COM for each thread and
+/// ends COM when that thread exits. An enumerator from a short lived thread, for example a
+/// blocking pool thread, then points to freed memory, and the next caller crashes.
+/// Call this before any other cpal call.
+#[cfg(target_os = "windows")]
+pub(crate) fn anchor_wasapi() {
+    use cpal::traits::HostTrait;
+    static ANCHOR: std::sync::Once = std::sync::Once::new();
+    ANCHOR.call_once(|| {
+        let (tx, rx) = std::sync::mpsc::channel::<()>();
+        let spawned = std::thread::Builder::new()
+            .name("rustyex-wasapi".into())
+            .spawn(move || {
+                // Asking for the default device creates the enumerator on this thread.
+                let _ = cpal::default_host().default_output_device();
+                let _ = tx.send(());
+                // The thread keeps its COM apartment, and so the enumerator, until the app exits.
+                loop {
+                    std::thread::park();
+                }
+            });
+        if spawned.is_ok() {
+            // A panic in the thread drops tx, so this returns in every case.
+            let _ = rx.recv();
+        }
+    });
 }
 
 /// The platforms without an audio backend list nothing.
