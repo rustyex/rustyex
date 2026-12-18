@@ -3,7 +3,7 @@ import { api } from "../api";
 import { joinMeetingLink } from "../calls/entry";
 import { mergeDraft, parseDeepLink, type DeepRoute } from "../deepLink";
 import { messagePerson } from "../personActions";
-import { app, notify } from "./core.svelte";
+import { app, askConfirm, notify } from "./core.svelte";
 import { loadDrafts } from "./drafts.svelte";
 import { openSearch } from "./overlays.svelte";
 import { refreshRooms, selectRoom } from "./rooms.svelte";
@@ -47,9 +47,17 @@ export async function runRoute(route: DeepRoute) {
       notify("A link filled this draft. Read it and press Enter to send.");
       return;
     }
-    case "join":
-      await joinMeetingLink(route.link, route.title);
+    case "join": {
+      // A link must not start a call alone. The user confirms first.
+      const { link, title } = route;
+      askConfirm({
+        title: "Join a meeting?",
+        body: `A link wants to join "${title}" at ${new URL(link).hostname}.`,
+        label: "Join",
+        run: () => joinMeetingLink(link, title),
+      });
       return;
+    }
     case "search":
       app.searchSeed = route.query;
       openSearch();

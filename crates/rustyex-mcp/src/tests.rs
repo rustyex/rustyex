@@ -472,6 +472,7 @@ async fn bad_arguments_are_refused_before_the_user_is_asked() {
         json!({"space_id": "r1", "email": "a@example.com", "markdown": "Hello"}),
         json!({"space_id": "r1", "markdown": "  "}),
         json!({"email": "not-an-email", "markdown": "Hello"}),
+        json!({"email": "a@example.com", "markdown": "Hello", "parent_id": "m1"}),
     ] {
         let err = f.core.call("send_message", args(bad)).await.unwrap_err();
         assert_eq!(err.kind, ToolErrorKind::Invalid);

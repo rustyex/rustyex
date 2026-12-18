@@ -718,6 +718,10 @@ async fn plan(tool: &str, args: &Args, engine: &Arc<Engine>, offset: i32) -> Too
             if a.markdown.trim().is_empty() {
                 return Err(ToolError::invalid("markdown is empty."));
             }
+            // A direct message has no thread. The approval must not show a thread that the call ignores.
+            if space.is_none() && clean(&a.parent_id).is_some() {
+                return Err(ToolError::invalid("parent_id works only with space_id."));
+            }
             if a.markdown.chars().count() > MAX_MESSAGE_CHARS {
                 return Err(ToolError::invalid(format!(
                     "The message is longer than {MAX_MESSAGE_CHARS} characters."

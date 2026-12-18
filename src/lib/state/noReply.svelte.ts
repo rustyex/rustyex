@@ -118,6 +118,13 @@ export function dismissUnanswered(messageId: string) {
 }
 
 if (typeof window !== "undefined") {
-  setInterval(() => { if (app.phase === "ready") void checkWatches(); }, POLL_MS);
-  setTimeout(() => { if (app.phase === "ready") void checkWatches(); }, 5000);
+  // A popped out window shares the local storage but holds its own copy. Only the main window fires reminders.
+  // Both windows reload the list when the other one changes it.
+  if (!new URLSearchParams(location.search).has("popout")) {
+    setInterval(() => { if (app.phase === "ready") void checkWatches(); }, POLL_MS);
+    setTimeout(() => { if (app.phase === "ready") void checkWatches(); }, 5000);
+  }
+  window.addEventListener("storage", (e) => {
+    if (e.key === WATCH_KEY) watches.list = parseWatches(e.newValue);
+  });
 }

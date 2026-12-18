@@ -173,6 +173,18 @@ impl Host for AppHost {
     }
 }
 
+/// The OAuth login listens on these ports.
+const OAUTH_PORTS: std::ops::RangeInclusive<u16> = 47821..=47823;
+
+/// The server needs a port from 1024 up that the login does not use. The UI checks the same rule,
+/// but the settings file can hold any number.
+pub fn check_port(port: u16) -> Result<(), String> {
+    if port < 1024 || OAUTH_PORTS.contains(&port) {
+        return Err(format!("Port {port} is not allowed. Use a port from 1024 to 65535 that is not 47821 to 47823."));
+    }
+    Ok(())
+}
+
 /// The state of the MCP server. Tauri manages one.
 pub struct McpState {
     app: AppHandle,
@@ -230,9 +242,10 @@ impl McpState {
             }
             *self.error.lock().unwrap() = None;
             if settings.mcp_enabled {
-                let started = match self.tokens.get_or_create() {
-                    Ok(_) => rustyex_mcp::serve(self.core.clone(), self.tokens.clone(), settings.mcp_port).await,
-                    Err(e) => Err(format!("The token is not available. {e}")),
+                let started = match (check_port(settings.mcp_port), self.tokens.get_or_create()) {
+                    (Err(e), _) => Err(e),
+                    (_, Ok(_)) => rustyex_mcp::serve(self.core.clone(), self.tokens.clone(), settings.mcp_port).await,
+                    (_, Err(e)) => Err(format!("The token is not available. {e}")),
                 };
                 match started {
                     Ok(server) => *slot = Some(server),
@@ -324,6 +337,16 @@ mod tests {
 
     fn s(v: &[&str]) -> Vec<String> {
         v.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn the_server_port_has_limits() {
+        assert!(check_port(47830).is_ok());
+        assert!(check_port(1024).is_ok());
+        assert!(check_port(0).is_err());
+        assert!(check_port(80).is_err());
+        assert!(check_port(47821).is_err());
+        assert!(check_port(47823).is_err());
     }
 
     #[test]
