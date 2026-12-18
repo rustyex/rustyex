@@ -13,6 +13,7 @@ The mark is a leaning copper r. A darker copper leg on the left turns it into an
 | `rustyex_favicon_*.png` | Favicon exports at 16, 32, 64 and 256 px. |
 | `rustyex_lockup.svg` | Icon and wordmark for light backgrounds. |
 | `rustyex_lockup_dark.svg` | Icon and wordmark for dark backgrounds. |
+| `src-tauri/icons/tray-template.png` | macOS menu bar icon. Render it from `rustyex_mono.svg` in black with `rsvg-convert -w 36 -h 36`. macOS tints it as a template image. |
 | `source/mark.html` | three.js scene that renders the app icon. Its header comment holds the render command. |
 | `source/concepts.js` | Polygon geometry for the mark. The scene and the SVGs share it. |
 | `Geist_OFL.txt` | License of the Geist font, the SIL Open Font License 1.1. |
