@@ -10,7 +10,7 @@
 <p align="center">Messaging, meetings and calls in one window. A local cache, local search and local AI. Written in Rust.</p>
 
 <p align="center">
-  <a href="https://github.com/rustyex/rustyex/releases/latest"><img alt="Release 0.1.0 preview" src="https://img.shields.io/badge/release-0.1.0%20preview-1f1f23"></a>
+  <a href="https://github.com/rustyex/rustyex/releases/latest"><img alt="Release 0.2.0 preview" src="https://img.shields.io/badge/release-0.2.0%20preview-1f1f23"></a>
   <img alt="Platform macOS" src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-1f1f23">
   <img alt="Built with Rust and Tauri" src="https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri%202-c8693a?logo=rust&logoColor=white">
   <img alt="Svelte 5" src="https://img.shields.io/badge/UI-Svelte%205-1f1f23?logo=svelte&logoColor=ff3e00">
@@ -171,9 +171,18 @@ The app is not signed with an Apple Developer ID yet, so macOS blocks it on the 
 2. Right-click rustyex and choose Open, then confirm.
 3. If macOS still blocks it, open System Settings, Privacy and Security, and select Open Anyway.
 
-### Linux and Windows
+### Windows
 
-CI builds a deb package and an AppImage for Linux and an installer for Windows on every change. These versions are new and less tested than the Mac version. [docs/PLATFORMS.md](docs/PLATFORMS.md) lists what works on each system. [docs/PORTING.md](docs/PORTING.md) has the open problems.
+Download the `x64-setup.exe` from the [releases page](https://github.com/rustyex/rustyex/releases/latest) and run it. The installer is not signed yet, so Windows SmartScreen warns on the first start. Select More info, then Run anyway.
+
+### Linux
+
+The [releases page](https://github.com/rustyex/rustyex/releases/latest) has a deb package and an AppImage for x86-64.
+
+- On Debian and Ubuntu, run `sudo apt install ./rustyex_0.2.0_amd64.deb`.
+- On other systems, make the AppImage executable with `chmod +x rustyex_0.2.0_amd64.AppImage` and start it.
+
+The Linux and Windows versions are new and less tested than the Mac version. [docs/PLATFORMS.md](docs/PLATFORMS.md) lists what works on each system. [docs/PORTING.md](docs/PORTING.md) has the open problems.
 
 ### Build from source
 

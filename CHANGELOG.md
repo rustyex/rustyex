@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- While an outgoing direct call rings, my camera fills the call stage as a preview and the avatar of the other person pulses. A soft 425 Hz ringback tone plays until somebody answers. Settings, Audio and video turns it off, and quiet hours and Do not disturb mute it. The demo shows it with `?demo&call=ringing`.
+
+### Changed
+
+- The camera off icon keeps the shape of the camera icon and cuts its outline around the slash.
+
 ## 0.2.0 preview, 2026-12-18
 
 ### Changed
@@ -7,7 +17,6 @@
 - New logo and the copper glass look. The default color theme Copper takes its accent from the logo. Menus, dialogs, the composer and the room list use a glass material. Avatars without a photo use muted colors, and the numbers in badges sit in the center.
 - On macOS the nav rail is 80 px wide, so the window buttons stay on it in views without the room list.
 - The menu bar item on macOS shows a flat template icon that follows the color of the menu bar.
-- The camera off icon keeps the shape of the camera icon and cuts its outline around the slash.
 - In German, shortcut hints show Leertaste for Space and Strg for Ctrl.
 - rustyex is licensed under MIT only. LICENSE-MIT is now LICENSE, and LICENSE-APACHE is removed.
 
@@ -18,7 +27,6 @@
 ### Added
 
 - Settings, General shows the version and opens the downloads page. rustyex does not update itself.
-- While an outgoing direct call rings, my camera fills the call stage as a preview and the avatar of the other person pulses. A soft 425 Hz ringback tone plays until somebody answers. Settings, Audio and video turns it off, and quiet hours and Do not disturb mute it. The demo shows it with `?demo&call=ringing`.
 - A pushed version tag starts the release builds for Linux, Windows and macOS. The workflow creates a draft release when the tag has none.
 - SECURITY.md explains how to report a security problem privately on GitHub.
 - New screenshots, README and website. The new script scripts/screenshots.mjs captures the main views from demo mode at 1440 by 900 with device scale 2 as PNG and WebP. It covers messaging, a call with a transcript, the week calendar, the inbox, search, the reaction popover, the command palette, settings, the welcome sheet and five color themes. It also builds docs/screenshots/themes.webp, a stack of five windows in different themes. The README has a section with a screenshot for each feature area, a table for the other features, the keyboard shortcuts, privacy, install and the MIT license badge. The website has a hero with the layered theme image, a scroll reveal, a feature grid, sections with framed screenshots, a tour with tabs, a table of more features, keyboard shortcuts, privacy, questions and a light and dark switch. The "Coming soon" layer is off in dev and on in a production build. PUBLIC_COMING_SOON overrides both.
