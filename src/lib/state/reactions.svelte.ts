@@ -53,6 +53,14 @@ async function pullRoom(roomId: string) {
     const ids = (app.messages[roomId] ?? []).filter((m) => !m.parentId).slice(-PULL_LIMIT).map((m) => m.id);
     const rows = await fetchSeenBy(s, roomId, me);
     if (rows) await api.storeSeenBy(roomId, rows);
+    if (rows) {
+      // Counts only. No ids, names or dates go to the log.
+      const known = new Set((app.messages[roomId] ?? []).map((m) => m.id));
+      const withId = rows.filter((r) => r.lastSeenId).length;
+      const matched = rows.filter((r) => r.lastSeenId && known.has(r.lastSeenId)).length;
+      const dated = rows.filter((r) => r.lastSeenAt !== null).length;
+      void import("@tauri-apps/api/core").then(({ invoke }) => invoke("ui_log", { msg: `[seen] readers ${rows.length} withId ${withId} matched ${matched} dated ${dated}` })).catch(() => {});
+    }
     let next = 0;
     const worker = async () => {
       while (next < ids.length) {

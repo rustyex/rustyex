@@ -3,6 +3,7 @@
   import { t as tr } from "../i18n.svelte";
   import { app } from "../state/core.svelte";
   import { reactionsAvailable, rx } from "../state/reactions.svelte";
+  import { readersIndex } from "../state/seenIndex";
   import Avatar from "../Avatar.svelte";
   import PersonLink from "../PersonLink.svelte";
 
@@ -10,12 +11,14 @@
   let open = $state(false);
 
   const room = $derived(app.rooms.find((r) => r.id === message.roomId));
-  /** Who has this message as the newest one that they read. Only my own messages show receipts. */
-  const readers = $derived(
-    reactionsAvailable() && message.isMine && !message.parentId
-      ? (rx.seen[message.roomId] ?? []).filter((s) => s.lastSeenId === message.id)
-      : [],
-  );
+  /** Who has this message as the newest one that they read, as in Webex. */
+  const readers = $derived.by(() => {
+    if (!reactionsAvailable() || message.parentId) return [];
+    const seen = rx.seen[message.roomId];
+    const msgs = app.messages[message.roomId];
+    if (!seen?.length || !msgs) return [];
+    return readersIndex(msgs, seen).get(message.id) ?? [];
+  });
   function person(id: string) {
     const m = (app.members[message.roomId] ?? []).find((x) => x.personId === id);
     if (m) return { name: m.displayName, avatar: m.avatar };
