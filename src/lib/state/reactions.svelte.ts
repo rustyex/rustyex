@@ -7,6 +7,8 @@ import { fetchReactions, fetchSeenBy, restIdToUuid, sendReaction, toggleList, wa
 import type { MessageView, ReactionSummary, ReactionView, SeenView } from "../types";
 import { errText } from "../util";
 import { app, notify } from "./core.svelte";
+import { untrack } from "svelte";
+import { groupByMessage, NO_REACTIONS } from "./reactionIndex";
 
 export const rx: { byRoom: Record<string, ReactionSummary[]>; seen: Record<string, SeenView[]> } = $state({ byRoom: {}, seen: {} });
 
@@ -103,9 +105,25 @@ function listOf(messageId: string, roomId: string): ReactionView[] {
   return out;
 }
 
-/** Reaction pills of one message. */
+/** Pills by message id, per list of a space. A write replaces the whole list, so a new list gets a new index. */
+const pillIndex = new WeakMap<ReactionSummary[], Map<string, ReactionSummary[]>>();
+
+/**
+ * Reaction pills of one message. The caller depends only on the list of the space.
+ * The index is built without tracking, so a message does not depend on every pill of the space.
+ */
 export function reactionsOf(message: MessageView): ReactionSummary[] {
-  return (rx.byRoom[message.roomId] ?? []).filter((s) => s.messageId === message.id);
+  const list = rx.byRoom[message.roomId];
+  if (!list) return NO_REACTIONS;
+  const idx = untrack(() => {
+    let built = pillIndex.get(list);
+    if (!built) {
+      built = groupByMessage(list);
+      pillIndex.set(list, built);
+    }
+    return built;
+  });
+  return idx.get(message.id) ?? NO_REACTIONS;
 }
 
 /** The id of the other person in a direct space. Webex wants it for reactions there. */

@@ -3,7 +3,7 @@
 import { untrack } from "svelte";
 import { app } from "./core.svelte";
 import { setPrefs } from "./spaces.svelte";
-import { setNotifyLevel, notifyLevelOf } from "./prefs.svelte";
+import { setNotifyLevel, notifyLevelOfRoom } from "./prefs.svelte";
 import { checkRule, MAX_RULES, parseRules, planRules, type Rule, type RuleRoom } from "../rules";
 
 const KEY = "rustyex.rules";
@@ -28,7 +28,7 @@ export const rules = $state<{ list: Rule[] }>({ list: parseRules(read(KEY)) });
 let seen = new Set<string>();
 let started = false;
 
-const roomOf = (r: (typeof app.rooms)[number]): RuleRoom => ({ id: r.id, title: r.title, isDirect: r.isDirect, folder: r.folder, muted: r.muted, notify: notifyLevelOf(r.id) });
+const roomOf = (r: (typeof app.rooms)[number]): RuleRoom => ({ id: r.id, title: r.title, isDirect: r.isDirect, folder: r.folder, muted: r.muted, notify: notifyLevelOfRoom(r) });
 
 /** Applies the rules to the given spaces. Applies them to all spaces when ids is null. */
 export async function applyRules(ids: Set<string> | null = null, now = new Date()): Promise<number> {

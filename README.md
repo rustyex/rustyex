@@ -134,6 +134,7 @@ Settings, Advanced has a Webex SDK status section. It shows for each SDK feature
 - Local AI. Transcription with Parakeet and summaries, rewrite and translation with Qwen3 4B. Everything runs on your computer.
 - Desktop. A menu bar item, a global shortcut, Spotlight search, a link scheme for launchers and launch at login.
 - Look and feel. Light and dark themes, color themes, a liquid glass look, density and text size, and accessibility support.
+- Large accounts. The room list renders only the rows near the visible part. With 2000 spaces the longest frame at start is about 89 ms. [docs/PERFORMANCE.md](docs/PERFORMANCE.md) has the measurements.
 
 [docs/PLATFORMS.md](docs/PLATFORMS.md) lists what works on Linux and Windows.
 
@@ -179,7 +180,7 @@ An MCP server inside the app lets AI agents such as Claude Desktop and Claude Co
 
 ## Demo mode and development
 
-Run `pnpm dev` and open http://localhost:1420/?demo in a browser. The app then uses fake data and needs no account. Run `pnpm e2e` for the end-to-end smoke tests of demo mode. Install the browser once with `pnpm exec playwright install chromium`.
+Run `pnpm dev` and open http://localhost:1420/?demo in a browser. The app then uses fake data and needs no account. Open http://localhost:1420/?demo&large=1 for a large account with 2000 spaces, 300 people and one space with 50000 messages. Run `pnpm e2e` for the end-to-end smoke tests of demo mode. Install the browser once with `pnpm exec playwright install chromium`.
 
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) has the demo flags, the checks and the release steps.
 

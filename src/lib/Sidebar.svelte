@@ -19,15 +19,88 @@
   import { activeFilter, applyFilter, canSaveFilter, clearFilter, currentCriteria, deleteFilter, filters, saveCurrentFilter } from "./state/filters.svelte";
   import { createFolder, deleteFolder, renameFolder } from "./state/folders.svelte";
   import { suggestName } from "./state/filters";
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { archivedList, lowIds, roomLow } from "./state/spaceStates.svelte";
   import { favoriteIds, favoritesAvailable, startFavorites } from "./state/favorites.svelte";
+  import { DEFAULT_HEIGHTS, flattenSections, indexAt, offsetsOf, visibleRange, type ListItem } from "./state/roomWindow";
 
   onMount(() => { void loadDrafts(); });
   import { formatShort, plainText } from "./util";
 
   const sort = $derived(currentSort());
   const sections = $derived(buildSections(listedRooms(), app.roomFilter, app.chip, filters.folder, filters.emptyFolders, sort, app.settings, lowIds(), favoriteIds()));
+
+  // ---------- windowing ----------
+  // The list renders only the items near the visible part. A large account has thousands of rooms.
+  // Each kind of item has one height. The rendered items measure it, so density and font size need no constants.
+  const OVERSCAN = 600;
+  let listEl = $state<HTMLElement>();
+  let scrollTop = $state(0);
+  let viewH = $state(900);
+  const kindHeights: Record<string, number> = $state({});
+  const items = $derived(flattenSections(sections, app.collapsed));
+  function measureKey(it: ListItem): string {
+    if (it.kind !== "group") return it.kind;
+    if (it.section.key !== "folders") return it.group.teamId ? "team" : "group";
+    if (renaming?.from === it.group.title) return "form";
+    return it.group.rooms.length === 0 ? "folder-empty" : "folder";
+  }
+  const offsets = $derived(offsetsOf(items, (it) => kindHeights[measureKey(it)] ?? DEFAULT_HEIGHTS[it.kind]));
+  const range = $derived(visibleRange(offsets, scrollTop, viewH, OVERSCAN));
+  const shown = $derived(items.slice(range.start, range.end));
+  let sizes: ResizeObserver | undefined;
+  /**
+   * Reads the height of a rendered item. The tallest item of a kind sets the height of the kind, so two items of one kind
+   * cannot change it back and forth. The heights start again when density, text size or zoom change.
+   * The item at the top of the view keeps its place when a height changes.
+   */
+  function measure(node: HTMLElement) {
+    sizes ??= new ResizeObserver((entries) => {
+      const seen: Record<string, number> = {};
+      for (const e of entries) {
+        const k = (e.target as HTMLElement).dataset.mk;
+        const h = e.borderBoxSize?.[0]?.blockSize ?? (e.target as HTMLElement).offsetHeight;
+        if (k && h > 0) seen[k] = Math.max(seen[k] ?? 0, h);
+      }
+      const grown = Object.entries(seen).filter(([k, h]) => h - (kindHeights[k] ?? 0) > 0.5);
+      if (grown.length === 0) return;
+      const el = listEl;
+      const top = el ? el.scrollTop : 0;
+      const kept = keepTop;
+      keepTop = null;
+      const anchor = kept ? kept.index : top > 0 ? indexAt(offsets, top) : -1;
+      const delta = kept ? kept.delta : anchor >= 0 ? top - offsets[anchor] : 0;
+      for (const [k, h] of grown) kindHeights[k] = h;
+      if (el && anchor >= 0) void tick().then(() => { el.scrollTop = scrollTop = (offsets[anchor] ?? 0) + delta; });
+    });
+    sizes.observe(node);
+    return { destroy: () => sizes?.unobserve(node) };
+  }
+  // A settings write replaces app.settings, so the effect compares the values that change the heights.
+  let sizeKey = "";
+  /** The item at the top of the view before the heights started again. The next measurement scrolls back to it. */
+  let keepTop: { index: number; delta: number } | null = null;
+  $effect(() => {
+    const key = app.settings.density + "|" + app.settings.fontSize + "|" + app.settings.zoom;
+    if (key === sizeKey) return;
+    const first = sizeKey === "";
+    sizeKey = key;
+    if (first) return;
+    untrack(() => {
+      const top = listEl?.scrollTop ?? 0;
+      if (top > 0) { const index = indexAt(offsets, top); keepTop = { index, delta: top - offsets[index] }; }
+      for (const k of Object.keys(kindHeights)) delete kindHeights[k];
+      // Observe the rendered items again, so each reports its new height.
+      for (const node of listEl?.querySelectorAll<HTMLElement>(".vi") ?? []) { sizes?.unobserve(node); sizes?.observe(node); }
+    });
+  });
+  $effect(() => {
+    const el = listEl;
+    if (!el) return;
+    const ro = new ResizeObserver(() => { viewH = el.clientHeight; });
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
   // Favorites load once the SDK state is known. They stay hidden without the SDK.
   $effect(() => { if (app.phase === "ready" && favoritesAvailable()) void startFavorites(); });
   const sortItems = $derived(ROOM_SORTS.map((m) => ({ label: m.label, icon: sort.mode === m.id ? ("check" as const) : undefined, run: () => setRoomSort(m.id) })));
@@ -301,84 +374,87 @@
     {#if folderError}<p class="err" role="alert">{folderError}</p>{/if}
   {/if}
 
-  <nav class="list" aria-label="Room list">
-    {#each sections as section (section.key)}
-      <section>
-        <button class="head" aria-expanded={!app.collapsed[section.key]} onclick={() => toggleSection(section.key)}>
-          {section.title}
-          <span class="chev" class:open={!app.collapsed[section.key]}><Icon name="chevron" size={10} /></span>
+  <nav class="list" aria-label="Room list" bind:this={listEl} onscroll={() => { if (listEl) scrollTop = listEl.scrollTop; }}>
+    <!-- Only the items near the visible part render. Two spacers keep the scroll height of the whole list. -->
+    <div class="spacer" style:height="{offsets[range.start] ?? 0}px"></div>
+    {#each shown as it (it.key)}
+      <div class="vi" data-mk={measureKey(it)} use:measure>
+      {#if it.kind === "head"}
+        <button class="head" aria-expanded={it.open} onclick={() => toggleSection(it.section.key)}>
+          {it.section.title}
+          <span class="chev" class:open={it.open}><Icon name="chevron" size={10} /></span>
         </button>
-        {#if !app.collapsed[section.key]}
-          {#each section.groups as g (g.title)}
-            {#if section.key === "folders" && g.title}
-              {#if renaming?.from === g.title}
-                <form class="inline" onsubmit={submitRename}>
-                  <input id="rename-folder-name" aria-label="Folder name" maxlength="40" bind:value={renaming.value} onkeydown={(e) => { if (e.key === "Escape") { renaming = null; e.stopPropagation(); } }} />
-                  <button class="btn sm" type="submit">Rename</button>
-                </form>
-                {#if folderError}<p class="err" role="alert">{folderError}</p>{/if}
-              {:else}
-                <div class="group folder">
-                  <span class="gname">{g.title}</span>
-                  <span class="gacts">
-                    <button class="icon-btn sm" aria-label="Show only the folder {g.title}" title="Show only this folder" onclick={() => (filters.folder = g.title)}><Icon name="search" size={12} /></button>
-                    <button class="icon-btn sm" aria-label="Rename the folder {g.title}" title="Rename" onclick={() => startRename(g.title)}><Icon name="edit" size={12} /></button>
-                    <button class="icon-btn sm" aria-label="Delete the folder {g.title}" title="Delete the folder. The spaces stay." onclick={() => void deleteFolder(g.title)}><Icon name="close" size={12} /></button>
-                  </span>
-                </div>
-              {/if}
-              {#if g.rooms.length === 0}<p class="emptyf">Empty. Use Move to folder on a space.</p>{/if}
-            {:else if g.title}<div class="group" class:team={!!g.teamId}>{#if g.teamId}<TeamIcon name={g.title} id={g.teamId} size={18} src={teamAvatar(g.teamId)} />{/if}<span class="gname">{g.title}</span></div>{/if}
-            {#each g.rooms as room (room.id)}
-              <div
-                class="rowwrap"
-                data-room-id={room.id}
-                class:dragging={drag?.id === room.id}
-                class:drop-before={drag?.over === room.id && !drag.after}
-                class:drop-after={drag?.over === room.id && drag.after}
-              >
-              <button
-                class="room"
-                class:manual={sort.mode === "manual" && g.rooms.length > 1}
-                class:selected={room.id === app.selectedId && app.view === "messaging"}
-                class:muted={room.muted}
-                class:low={roomLow(room.id)}
-                class:unread={room.unreadCount > 0}
-                aria-current={room.id === app.selectedId ? "true" : undefined}
-                onclick={() => openRoom(room.id)}
-                oncontextmenu={(e) => menu(e, room)}
-                onpointerdown={(e) => dragDown(e, room, g.rooms)}
-                onkeydown={(e) => rowKey(e, room, g.rooms)}
-              >
-                <PersonLink person={room.isDirect ? refFromRoom(room) : null} kind="avatar" roomId={room.id}>{#if isGeneralSpace(room)}<TeamIcon name={room.teamName} id={room.teamId} size={null} src={roomAvatar(room)} />{:else}<Avatar name={displayTitle(room)} id={room.id} src={roomAvatar(room)} square={!room.isDirect} status={room.isDirect ? statusOf(room.personId) : null} />{/if}</PersonLink>
-                <span class="main">
-                  <span class="line1">
-                    <span class="title">{displayTitle(room)}</span>
-                    {#if room.isLocked}<span class="flag" title="Moderated"><Icon name="lock" size={11} /></span>{/if}
-                    {#if room.pinned && section.key !== "pinned"}<span class="flag" title="Pinned"><Icon name="pin" size={11} /></span>{/if}
-                    {#if room.muted}<span class="flag" title="Muted"><Icon name="bell-off" size={11} /></span>{/if}
-                    {#if hasDraft(room.id)}<span class="flag draft" title="Draft" aria-label="Has a draft"><Icon name="edit" size={11} /></span>{/if}
-                    <span class="time">{formatShort(room.lastActivity)}</span>
-                  </span>
-                  <span class="line2">
-                    <span class="prev">{preview(room)}</span>
-                    {#if room.mentionCount > 0}<span class="at" title="{room.mentionCount} mention{room.mentionCount === 1 ? '' : 's'}" aria-label="{room.mentionCount} mentions">@</span>{/if}
-                    {#if room.unreadCount > 0}
-                      {#if room.threadUnread === room.unreadCount}<span class="tflag" title="Unread thread replies"><Icon name="thread" size={13} /></span>{/if}
-                      <span class="badge" class:dot={room.muted} aria-label="{room.unreadCount} unread">{room.muted ? "" : room.unreadCount > 99 ? "99+" : room.unreadCount}</span>
-                    {/if}
-                  </span>
-                </span>
-              </button>
-              <button class="icon-btn sm rowdots" type="button" aria-label="Actions for {displayTitle(room)}" title="Actions" aria-haspopup="menu" onclick={(e) => dots(e, room)}><Icon name="more" size={15} /></button>
-              </div>
-            {/each}
-          {/each}
-        {/if}
-      </section>
-    {:else}
-      <p class="empty muted">No rooms match.</p>
+      {:else if it.kind === "group"}
+        {#if it.section.key === "folders"}
+          {#if renaming?.from === it.group.title}
+            <form class="inline" onsubmit={submitRename}>
+              <input id="rename-folder-name" aria-label="Folder name" maxlength="40" bind:value={renaming.value} onkeydown={(e) => { if (e.key === "Escape") { renaming = null; e.stopPropagation(); } }} />
+              <button class="btn sm" type="submit">Rename</button>
+            </form>
+            {#if folderError}<p class="err" role="alert">{folderError}</p>{/if}
+          {:else}
+            <div class="group folder">
+              <span class="gname">{it.group.title}</span>
+              <span class="gacts">
+                <button class="icon-btn sm" aria-label="Show only the folder {it.group.title}" title="Show only this folder" onclick={() => (filters.folder = it.group.title)}><Icon name="search" size={12} /></button>
+                <button class="icon-btn sm" aria-label="Rename the folder {it.group.title}" title="Rename" onclick={() => startRename(it.group.title)}><Icon name="edit" size={12} /></button>
+                <button class="icon-btn sm" aria-label="Delete the folder {it.group.title}" title="Delete the folder. The spaces stay." onclick={() => void deleteFolder(it.group.title)}><Icon name="close" size={12} /></button>
+              </span>
+            </div>
+          {/if}
+          {#if it.group.rooms.length === 0}<p class="emptyf">Empty. Use Move to folder on a space.</p>{/if}
+        {:else}<div class="group" class:team={!!it.group.teamId}>{#if it.group.teamId}<TeamIcon name={it.group.title} id={it.group.teamId} size={18} src={teamAvatar(it.group.teamId)} />{/if}<span class="gname">{it.group.title}</span></div>{/if}
+      {:else}
+        {@const room = it.room}
+          <div
+            class="rowwrap"
+            data-room-id={room.id}
+            class:dragging={drag?.id === room.id}
+            class:drop-before={drag?.over === room.id && !drag.after}
+            class:drop-after={drag?.over === room.id && drag.after}
+          >
+          <button
+            class="room"
+            class:manual={sort.mode === "manual" && it.group.rooms.length > 1}
+            class:selected={room.id === app.selectedId && app.view === "messaging"}
+            class:muted={room.muted}
+            class:low={roomLow(room.id)}
+            class:unread={room.unreadCount > 0}
+            aria-current={room.id === app.selectedId ? "true" : undefined}
+            onclick={() => openRoom(room.id)}
+            oncontextmenu={(e) => menu(e, room)}
+            onpointerdown={(e) => dragDown(e, room, it.group.rooms)}
+            onkeydown={(e) => rowKey(e, room, it.group.rooms)}
+          >
+            <PersonLink person={room.isDirect ? refFromRoom(room) : null} kind="avatar" roomId={room.id}>{#if isGeneralSpace(room)}<TeamIcon name={room.teamName} id={room.teamId} size={null} src={roomAvatar(room)} />{:else}<Avatar name={displayTitle(room)} id={room.id} src={roomAvatar(room)} square={!room.isDirect} status={room.isDirect ? statusOf(room.personId) : null} />{/if}</PersonLink>
+            <span class="main">
+              <span class="line1">
+                <span class="title">{displayTitle(room)}</span>
+                {#if room.isLocked}<span class="flag" title="Moderated"><Icon name="lock" size={11} /></span>{/if}
+                {#if room.pinned && it.section.key !== "pinned"}<span class="flag" title="Pinned"><Icon name="pin" size={11} /></span>{/if}
+                {#if room.muted}<span class="flag" title="Muted"><Icon name="bell-off" size={11} /></span>{/if}
+                {#if hasDraft(room.id)}<span class="flag draft" title="Draft" aria-label="Has a draft"><Icon name="edit" size={11} /></span>{/if}
+                <span class="time">{formatShort(room.lastActivity)}</span>
+              </span>
+              <span class="line2">
+                <span class="prev">{preview(room)}</span>
+                {#if room.mentionCount > 0}<span class="at" title="{room.mentionCount} mention{room.mentionCount === 1 ? '' : 's'}" aria-label="{room.mentionCount} mentions">@</span>{/if}
+                {#if room.unreadCount > 0}
+                  {#if room.threadUnread === room.unreadCount}<span class="tflag" title="Unread thread replies"><Icon name="thread" size={13} /></span>{/if}
+                  <span class="badge" class:dot={room.muted} aria-label="{room.unreadCount} unread">{room.muted ? "" : room.unreadCount > 99 ? "99+" : room.unreadCount}</span>
+                {/if}
+              </span>
+            </span>
+          </button>
+          <button class="icon-btn sm rowdots" type="button" aria-label="Actions for {displayTitle(room)}" title="Actions" aria-haspopup="menu" onclick={(e) => dots(e, room)}><Icon name="more" size={15} /></button>
+          </div>
+      {/if}
+      </div>
     {/each}
+    <div class="spacer" style:height="{(offsets[items.length] ?? 0) - (offsets[range.end] ?? 0)}px"></div>
+    {#if items.length === 0}
+      <p class="empty muted">No rooms match.</p>
+    {/if}
   </nav>
 </aside>
 
@@ -433,6 +509,9 @@
   .group.folder:hover .gacts, .group.folder:focus-within .gacts { opacity: 1; }
   .emptyf { margin: 0; padding: 2px var(--s2) var(--s2) var(--s6); font-size: 12px; color: var(--fg-muted); }
   .list { flex: 1; overflow-y: auto; padding: 0 var(--s2) var(--s3); }
+  /* Each rendered item holds the margins of its children, so its measured height is its full height. */
+  .vi { display: flow-root; }
+  .spacer { overflow-anchor: none; }
   .head { display: flex; align-items: center; gap: var(--s1); width: 100%; padding: var(--s4) var(--s3) var(--s1); font-size: 12px; font-weight: 500; color: var(--fg-muted); }
   .chev { display: inline-flex; opacity: 0; transition: transform 0.12s, opacity 0.12s; }
   .chev.open { transform: rotate(90deg); }

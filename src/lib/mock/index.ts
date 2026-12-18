@@ -34,6 +34,8 @@ import { mcpMock } from "./mcp";
 import { soundMock } from "./sound";
 import { spotlightMock } from "./spotlight";
 import { deskMock } from "./desk";
+// Side effect. ?demo&large=1 adds the large account for performance tests.
+import "./large";
 
 export const mockApi: Api = {
   ...sessionMock,

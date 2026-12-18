@@ -43,16 +43,23 @@ export const reactionsMock: ReactionsApi = {
     seed(roomId);
     const ids = new Set((store.get(roomId) ?? []).map((m) => m.id));
     const out: Awaited<ReturnType<ReactionsApi["reactionsFor"]>> = [];
+    // A map finds the pill of a message and emoji. A search through out was slow for a long history.
+    const pills = new Map<string, (typeof out)[number]>();
     for (const [messageId, list] of byMessage) {
       if (!ids.has(messageId)) continue;
       for (const r of [...list].sort((a, b) => a.created - b.created)) {
-        const s = out.find((x) => x.messageId === messageId && x.emoji === r.emoji);
+        const key = messageId + " " + r.emoji;
+        const s = pills.get(key);
         const known = !r.personId.startsWith("unknown:");
         if (s) {
           s.count += 1;
           s.mine ||= r.personId === ME.id;
           if (known) { s.personIds.push(r.personId); s.times.push(r.created); }
-        } else out.push({ messageId, emoji: r.emoji, count: 1, personIds: known ? [r.personId] : [], times: known ? [r.created] : [], mine: r.personId === ME.id });
+        } else {
+          const pill = { messageId, emoji: r.emoji, count: 1, personIds: known ? [r.personId] : [], times: known ? [r.created] : [], mine: r.personId === ME.id };
+          pills.set(key, pill);
+          out.push(pill);
+        }
       }
     }
     return clone(out);

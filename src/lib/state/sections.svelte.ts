@@ -44,7 +44,9 @@ export function buildSections(rooms: RoomView[], filter: string, chip: Chip = "a
     const m = new Map<string, RoomView[]>();
     for (const r of items) {
       const k = key(r);
-      m.set(k, [...(m.get(k) ?? []), r]);
+      const list = m.get(k);
+      if (list) list.push(r);
+      else m.set(k, [r]);
     }
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([title, rooms]) => ({ title, rooms }));
   };

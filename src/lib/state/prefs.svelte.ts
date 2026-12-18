@@ -15,6 +15,11 @@ export function notifyLevelOf(roomId: string): NotifyLevel {
   return notifyLevels[roomId] ?? app.rooms.find((r) => r.id === roomId)?.notify ?? "all";
 }
 
+/** The level of a space that the caller already has. A loop over all spaces uses this, so it does not search the list for each one. */
+export function notifyLevelOfRoom(room: { id: string; notify?: NotifyLevel | null }): NotifyLevel {
+  return notifyLevels[room.id] ?? room.notify ?? "all";
+}
+
 export async function loadNotifyLevel(roomId: string) {
   try {
     const p = await api.roomPrefs(roomId);
