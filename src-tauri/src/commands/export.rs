@@ -22,7 +22,6 @@ fn applescript_quote(s: &str) -> String {
 }
 
 /// Keeps a suggested file name safe. Slashes and colons would break the save dialog.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn safe_file_name(s: &str) -> String {
     let cleaned: String = s
         .chars()
@@ -33,6 +32,7 @@ fn safe_file_name(s: &str) -> String {
 }
 
 /// Asks for a place with the macOS save dialog and writes the text there.
+/// Linux and Windows have no dialog yet. They save to the Downloads folder with a unique name.
 /// Returns the saved path, or null when the user cancels.
 #[tauri::command]
 pub async fn save_text_file(suggested_name: String, content: String) -> CmdResult<Option<String>> {
@@ -68,8 +68,19 @@ fn save_with_dialog(name: &str, content: &str) -> CmdResult<Option<String>> {
 }
 
 #[cfg(not(target_os = "macos"))]
-fn save_with_dialog(_name: &str, _content: &str) -> CmdResult<Option<String>> {
-    Err("Export needs the macOS save dialog.".into())
+fn save_with_dialog(name: &str, content: &str) -> CmdResult<Option<String>> {
+    let dir = dirs::download_dir()
+        .or_else(dirs::home_dir)
+        .ok_or("No Downloads folder found.")?;
+    save_in(&dir, name, content).map(Some)
+}
+
+/// Writes the text into a folder under a safe and unique name. Returns the path.
+/// Linux and Windows use it for the Downloads folder.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+fn save_in(dir: &std::path::Path, name: &str, content: &str) -> CmdResult<String> {
+    let path = super::files::save_unique(dir, &safe_file_name(name), content.as_bytes()).map_err(err)?;
+    Ok(path.to_string_lossy().into_owned())
 }
 
 #[cfg(test)]
@@ -79,6 +90,19 @@ mod tests {
     #[test]
     fn quotes_applescript_text() {
         assert_eq!(applescript_quote(r#"a"b\c"#), r#"a\"b\\c"#);
+    }
+
+    #[test]
+    fn saving_in_a_folder_keeps_older_files() {
+        let dir = std::env::temp_dir().join(format!("rustyex-export-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let a = save_in(&dir, "Team: notes.md", "one").unwrap();
+        let b = save_in(&dir, "Team: notes.md", "two").unwrap();
+        assert_ne!(a, b);
+        assert!(a.ends_with("Team- notes.md"));
+        assert_eq!(std::fs::read_to_string(&a).unwrap(), "one");
+        assert_eq!(std::fs::read_to_string(&b).unwrap(), "two");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

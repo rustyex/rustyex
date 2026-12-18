@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DEVICE } from "./platform";
   // The Ask mode of the search panel. A question runs on the local model over the cached messages.
   import { tick } from "svelte";
   import { app, jumpToMessage } from "./state.svelte";
@@ -55,7 +56,7 @@
 
 <div class="body">
   {#if ask.needsModel}
-    <p>Ask needs the local language model. It is {llm.model ? formatBytes(llm.model.sizeBytes) : "large"} and runs on this computer. Text never leaves the Mac.</p>
+    <p>Ask needs the local language model. It is {llm.model ? formatBytes(llm.model.sizeBytes) : "large"} and runs on this computer. Text never leaves the {DEVICE}.</p>
     <p class="muted">Settings, Advanced shows the size and the license. The download starts only when you click there.</p>
     <button class="btn primary" onclick={openModelSettings}>Open Settings</button>
   {:else if ask.searching}
@@ -83,7 +84,7 @@
       </ol>
     {/if}
   {:else}
-    <p class="muted">Ask in your own words. rustyex finds matching messages in the local cache, and the local model answers from them with numbered sources. The model can be wrong, so check the sources. Nothing leaves this Mac. Press <kbd>Esc</kbd> to close.</p>
+    <p class="muted">Ask in your own words. rustyex finds matching messages in the local cache, and the local model answers from them with numbered sources. The model can be wrong, so check the sources. Nothing leaves this {DEVICE}. Press <kbd>Esc</kbd> to close.</p>
   {/if}
 </div>
 

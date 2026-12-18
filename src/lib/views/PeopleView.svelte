@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DEVICE } from "../platform";
   // The People view. Your status and the local contacts list with groups.
   import { app, notify, statusOf } from "../state.svelte";
   import { addGroup, addPersonToContacts, contacts, isContact, refreshContactPresence, removeFromContacts, removeGroup, renameContactGroup, toggleContactGroup } from "../state/contacts.svelte";
@@ -60,7 +61,7 @@
 
     <section class="contacts" aria-label="Contacts">
       <h2>Contacts</h2>
-      <p class="muted note">Your contacts and groups stay on this Mac. Webex does not know them.</p>
+      <p class="muted note">Your contacts and groups stay on this {DEVICE}. Webex does not know them.</p>
       <PersonPicker onpick={pick} exclude={contacts.book.contacts.map((c) => c.id)} label="Add a contact" placeholder="Add a contact by name or email" />
       <div class="tools">
         <input class="filter" bind:value={contacts.query} placeholder="Filter contacts" aria-label="Filter contacts" autocomplete="off" />

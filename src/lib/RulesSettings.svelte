@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DEVICE } from "./platform";
   import { deleteRule, moveRule, newRuleId, rules, saveRule } from "./state/rules.svelte";
   import { ACTION_LABELS, describeRule, type ActionKind, type NameOp, type NotifyValue, type Rule, type SpaceType } from "./rules";
   import Icon from "./Icon.svelte";
@@ -24,7 +25,7 @@
 
 <section class="rules" aria-label="Rules for spaces">
   <h3>Rules for spaces</h3>
-  <small class="muted">Rules run on this Mac when the app starts, when a new space appears and when the day changes. Webex does not know them. A later rule wins over an earlier one.</small>
+  <small class="muted">Rules run on this {DEVICE} when the app starts, when a new space appears and when the day changes. Webex does not know them. A later rule wins over an earlier one.</small>
   {#if rules.list.length === 0 && !draft}
     <p class="muted none">No rules yet.</p>
   {/if}

@@ -33,6 +33,26 @@ export function appDataPath(parts: string[] = [], os: Os = OS): string {
   return [root, ...parts].join(sep);
 }
 
+/** The word for the device in UI text such as "Pins stay on this Mac". "computer" off macOS. */
+export function deviceName(os: Os = OS): string {
+  return os === "macos" ? "Mac" : "computer";
+}
+
+/** The app that shows files. "Reveal in Finder" on macOS, "Show in Explorer" on Windows. */
+export function revealLabel(os: Os = OS): string {
+  return os === "macos" ? "Reveal in Finder" : os === "windows" ? "Show in Explorer" : "Show in folder";
+}
+
+/** Where the user allows the microphone and the camera. */
+export function privacySettings(os: Os = OS): string {
+  return os === "macos" ? "System Settings under Privacy & Security"
+    : os === "windows" ? "the Windows settings under Privacy & security"
+    : "the privacy settings of the system";
+}
+
+/** The device word of this window. */
+export const DEVICE = deviceName();
+
 /** The name of the main modifier, "Cmd" on macOS and "Ctrl" elsewhere. */
 export function modName(os: Os = OS): string {
   return os === "macos" ? "Cmd" : "Ctrl";

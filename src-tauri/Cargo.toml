@@ -47,6 +47,8 @@ objc2-user-notifications = "0.3"
 # to build. Windows uses WASAPI and needs no system library.
 [target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
 cpal = "0.18"
+# A second launch shows the running window. macOS does this through the Dock already.
+tauri-plugin-single-instance = "2.5"
 
 [dev-dependencies]
 wiremock = "0.6"

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DEVICE } from "../platform";
   // Settings for the local language model. The download starts only when the user clicks.
   import { onMount } from "svelte";
   import { cancelLlmDownload, downloadLlmModel, llm, refreshLlmModel, removeLlmModel } from "../state/llm.svelte";
@@ -15,7 +16,7 @@
   <span class="label">Local summaries</span>
   {#if m}
     <small class="muted">
-      Summaries of transcripts and unread messages use the language model {m.label}. It runs on this computer. Text never leaves the Mac.
+      Summaries of transcripts and unread messages use the language model {m.label}. It runs on this computer. Text never leaves the {DEVICE}.
       The file is {formatBytes(m.sizeBytes)}. The license is
       <a href={m.licenseUrl} onclick={(e) => { e.preventDefault(); void openExternal(m.licenseUrl); }}>{m.license}</a>.
     </small>

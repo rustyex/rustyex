@@ -26,32 +26,49 @@ rustyex is built and tested on macOS. This file lists every macOS-only part, the
 - cargo xwin check passes for x86_64-pc-windows-msvc on a Mac. The section Windows cross check has the details.
 - CI on windows-latest stopped in the build script of ort-sys. The section ONNX Runtime on Windows has the cause and the fix.
 
+## State after phase 4
+
+Phase 4 reviewed the diff of phases 1 to 3 and fixed these problems.
+
+- A second launch on Linux and Windows started a second process on the same cache. The close button only hides the window, and GNOME shows no tray, so the hidden window was out of reach. tauri-plugin-single-instance now brings the running window to the front. macOS needs no plugin, because the Dock reopens the running app.
+- Voice clips on Linux never reached the cpal recorder after a denied microphone. Tauri sets no permission handler on WebKitGTK. WebKitGTK most likely denies a request that no handler answers. This is untested. Linux now falls back on every error. Windows keeps a denial, because WebView2 asks the user.
+- Export of a space returned an error off macOS. It now saves to the Downloads folder with a unique name and names the path in the note.
+- The file viewer offered Quick Look and Copy file on all systems. Linux and Windows now show only the actions that work. Copy for the text of a text file stays.
+- The Meetings view offered the Mac calendar on all systems. The section shows on macOS only.
+- A settings file with the window material on would turn the page transparent on an opaque window. The page and the Rust setup ask for the material on macOS only.
+- About 20 UI texts said "this Mac". DEVICE in src/lib/platform.ts gives "Mac" on macOS and "computer" elsewhere. Reveal in Finder and the hints for a denied microphone or camera name the file manager and the settings of each system. The Open System Settings button of the call preview shows on macOS only.
+- The README has a section Platforms with what works on each system.
+
+The review found no secrets in the new log lines. The new warn lines log keyring, cpal and notification errors only.
+
+cargo xwin clippy --workspace --all-targets -- -D warnings passed for x86_64-pc-windows-msvc with the settings from the section Windows cross check. This covers the plugin and the export code. Linux was not checked in phase 4, because the Docker daemon did not run. The Linux code of phase 4 is the same code as on Windows, but the Linux build of tauri-plugin-single-instance is unchecked until CI runs. cargo tree for x86_64-unknown-linux-gnu shows that the plugin brings zbus 5 with async-io. keyring keeps its own zbus 4 with async-io. Neither turns on the tokio feature, so the decision about zbus in the section Decisions still holds.
+
 ## Inventory
 
 | Part | macOS today | Code | Linux plan | Windows plan | State |
 |---|---|---|---|---|---|
 | Secret store | Keychain through keyring with apple-native | crates/rustyex-core/src/auth.rs | Secret Service through keyring with async-secret-service, async-io and crypto-rust | Credential Manager through keyring with windows-native | Done in Cargo.toml. A failed Secret Service gets a hint on Linux. Untested on a real system |
 | Notifications | Tauri notification plugin, plus UNUserNotificationCenter for the inline reply | src-tauri/src/notify.rs, src-tauri/src/reply.rs | Tauri notification plugin with a Reply button. A click and Reply open the message. No text field | Same code as Linux. The plugin shows a toast with a Reply button through tauri-winrt-notification. A click and Reply open the message | Linux done in phase 2. Windows done in phase 3. Untested on a real desktop |
-| Calendar | EventKit through objc2-event-kit | src-tauri/src/calendar.rs | Not available. Returns Unsupported | Not available. Returns Unsupported | Stub in place |
+| Calendar | EventKit through objc2-event-kit | src-tauri/src/calendar.rs, src/lib/MeetingsView.svelte | Not available. Returns Unsupported. The Meetings view hides the section | Same as Linux | Stub in place. Section hidden in phase 4 |
 | Audio device switch | CoreAudio default devices | src-tauri/src/audio.rs | cpal lists the ALSA devices. No switching. The settings show the list read only | cpal lists the WASAPI devices. No switching. The settings show the list read only | Linux and Windows list devices. Switching is an open problem |
 | Microphone capture | getUserMedia in the webview | src/lib/voice, src/lib/calls, src-tauri/src/mic.rs | Voice clips use getUserMedia when WebKitGTK has it. Otherwise cpal records in Rust. Calls still need WebKitGTK media support | WebView2 supports getUserMedia. Voice clips fall back to cpal when the webview capture fails | Voice clip fallback done on Linux and Windows. Calls unverified |
 | Local language model | llama.cpp with Metal | crates/rustyex-llm | llama.cpp on the CPU. Vulkan as an opt-in feature later | llama.cpp on the CPU. Vulkan or CUDA as opt-in later | CPU build configured in Cargo.toml |
 | Transcription | transcribe-rs with ONNX Runtime | crates/rustyex-transcribe | ort downloads its Linux binary | ort downloads its Windows binary. It links DirectML.dll at run time | Compiles. CI needs the folder fix from the section ONNX Runtime on Windows |
 | Window decoration | titleBarStyle Overlay, hiddenTitle, trafficLightPosition, transparent window | src-tauri/tauri.conf.json, src-tauri/tauri.linux.conf.json, src/lib/Sidebar.svelte | Native title bar from tauri.linux.conf.json. Not transparent. The sidebar has no traffic light inset | Native title bar from tauri.windows.conf.json. No traffic light inset. Not transparent | Linux done in phase 2. Windows done in phase 3 |
-| Window material | Liquid Glass and the sidebar material | src-tauri/src/window.rs | No material. The page paints an opaque background | Mica or Acrylic through Tauri effects later | The setting has no effect off macOS |
+| Window material | Liquid Glass and the sidebar material | src-tauri/src/window.rs, src/lib/glass.ts | No material. The page paints an opaque background | Mica or Acrylic through Tauri effects later | The setting is hidden off macOS. Since phase 4 the page and the Rust setup never ask for the material there |
 | macOS private API | Tauri feature macos-private-api and macOSPrivateApi | src-tauri/Cargo.toml, tauri.conf.json | No effect | No effect | Kept as it is |
-| Dock reopen | RunEvent::Reopen | src-tauri/src/window.rs | Tray click shows the window | Tray click shows the window | Gated |
+| Dock reopen | RunEvent::Reopen | src-tauri/src/window.rs | Tray click shows the window. A second launch shows it through tauri-plugin-single-instance | Same as Linux | Gated. Second launch done in phase 4 |
 | Dock badge | set_badge_count | src-tauri/src/notify.rs | Works on Unity style docks only | Needs an overlay icon later | Open problem |
 | Tray | Tauri tray with a menu bar title | src-tauri/src/shell.rs | Needs libayatana-appindicator. The title shows on some desktops | The title is not shown. The tooltip carries the count | Compiles |
-| Quick Look | qlmanage | src-tauri/src/commands/files.rs | Returns an error | Returns an error | Stub |
-| Copy file to clipboard | osascript | src-tauri/src/commands/files.rs | Returns an error | Returns an error | Stub |
-| Save dialog for export | osascript | src-tauri/src/commands/export.rs | tauri-plugin-dialog later | tauri-plugin-dialog later | Returns an error |
+| Quick Look | qlmanage | src-tauri/src/commands/files.rs | Returns an error. The file viewer hides the button | Same as Linux | Stub. Button hidden in phase 4 |
+| Copy file to clipboard | osascript | src-tauri/src/commands/files.rs | Returns an error. The file viewer shows Copy only for text | Same as Linux | Stub. Button hidden in phase 4 |
+| Save dialog for export | osascript | src-tauri/src/commands/export.rs | Saves to the Downloads folder with a unique name. tauri-plugin-dialog later | Same as Linux | Downloads fallback done in phase 4 |
 | Clock settings | defaults read -g | src-tauri/src/diag.rs | The webview locale applies | The webview locale applies | Gated |
 | UI log | ~/Library/Logs/rustyex | src-tauri/src/diag.rs | rustyex/logs in the local data folder | rustyex/logs in the local data folder | Done |
 | Data folder move | Moves dev.rustex.app folders | crates/rustyex-core/src/migrate.rs | Nothing to move | Nothing to move | Gated |
 | Launch at login | Tauri autostart plugin | src-tauri/src/lib.rs | XDG autostart entry | Registry run key | Plugin covers all systems. Untested |
 | Global shortcut | Tauri global shortcut plugin | src-tauri/src/lib.rs | Works on X11. Wayland does not allow global shortcuts | Works | Open problem on Wayland |
-| UI text and keys | Cmd shortcuts and "on this Mac" strings | src/lib/platform.ts, src/lib/keymap.ts, src/lib/hotkey.ts | Ctrl shortcuts and Ctrl hints. Super chords never fire app shortcuts | Same as Linux | Keys done in phase 2. About 20 strings still say "this Mac" |
+| UI text and keys | Cmd shortcuts and "on this Mac" strings | src/lib/platform.ts, src/lib/keymap.ts, src/lib/hotkey.ts | Ctrl shortcuts and Ctrl hints. Super chords never fire app shortcuts. Texts say "this computer" | Same as Linux | Keys done in phase 2. Texts done in phase 4 |
 
 ## Decisions
 
@@ -76,6 +93,9 @@ rustyex is built and tested on macOS. This file lists every macOS-only part, the
 - The frontend picks the Rust recorder through hasNativeRecorder in src/lib/voice/clip.ts. It is true on Linux and Windows.
 - tauri.windows.conf.json repeats the full window entry, like the Linux file. A change to the window in tauri.conf.json must go into all three files.
 - Mock paths come from appDataPath in src/lib/platform.ts. It follows app_data_dir of Tauri on each system.
+- tauri-plugin-single-instance is a dependency on Linux and Windows only. It is the first plugin in the builder, as the plugin requires. Its callback shows the main window.
+- The frontend hides an action that cannot work on the system. A Rust stub that returns an error stays as a second guard.
+- UI texts use DEVICE from src/lib/platform.ts for the word Mac. Texts about macOS only features, such as the Mac calendar, keep the word Mac.
 - Rust code finds the app data, the models, the transcripts and the SDK file through the Tauri path API. The core crate uses the dirs crate for the settings file and the debug token file. Only code that runs on macOS names ~/Library. legacy_folders in migrate.rs builds such paths, but only the macOS folder move calls it.
 
 ## Cross check
@@ -125,10 +145,10 @@ The CI fix creates target/debug/build/deps and target/debug/build/examples as ju
 - Inline reply with a text field exists only on macOS. Linux has a Reply button that opens the message. GNOME shows the button only when the notification is expanded.
 - On Wayland the window may not come to the front after a notification click, because the app has no activation token.
 - Audio device switching on Linux needs PipeWire or PulseAudio. The settings show the devices read only.
-- About 20 UI strings say "this Mac", for example in Login, the pins tab, the rewrite button and the local model texts. They need a neutral word off macOS.
+- Tauri sets no permission handler on WebKitGTK, so WebKitGTK most likely denies every microphone and camera request. Voice clips fall back to cpal. Calls in rustyex need a permission handler through on_permission_request before they can work on Linux.
 - The cpal recorder covers voice clips only. Calls need getUserMedia in WebKitGTK. It always records the default input device and accepts the sample formats f32, i16, i32 and u16.
 - AppImage builds can need NO_STRIP=true on new distributions and APPIMAGE_EXTRACT_AND_RUN=1 without FUSE. Neither has run yet.
-- Export, Quick Look and Copy file return errors. Export should move to tauri-plugin-dialog on all systems.
+- Export saves to the Downloads folder without a dialog off macOS. It should move to tauri-plugin-dialog on all systems. Quick Look and Copy file have no replacement. The file viewer hides them.
 - No signing exists for Linux or Windows. CI builds with --no-bundle only. The deb, AppImage, msi and nsis targets are configured but not built yet.
 - The Windows exe imports DirectML.dll. A local build puts the DLL in target/debug/build, not next to the exe, so the exe can only find the older copy in System32. The msi and nsis bundles do not ship the DLL yet. A bundle resource or a newer ort-sys must fix this before a Windows release.
 - A Windows developer machine needs the same junctions as CI, or cargo build fails in ort-sys. An upgrade to transcribe-rs with ort rc.15 removes this step.

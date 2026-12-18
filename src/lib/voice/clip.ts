@@ -133,3 +133,12 @@ export function pickRecorder(o: { tauri: boolean; os: Os; webAudio: boolean }): 
 export function isPermissionError(e: unknown): boolean {
   return (e as { name?: string } | null)?.name === "NotAllowedError";
 }
+
+/** True when a failed webview recording should retry with the Rust recorder.
+ *  Windows keeps a denied permission, because WebView2 asks the user.
+ *  Linux retries on every error. Tauri sets no permission handler there, so WebKitGTK denies
+ *  the microphone without asking. */
+export function fallBackToNative(os: Os, e: unknown): boolean {
+  if (!hasNativeRecorder(os)) return false;
+  return os === "linux" || !isPermissionError(e);
+}

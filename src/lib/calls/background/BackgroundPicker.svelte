@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DEVICE } from "../../platform";
   // Picks the video background. The choice is saved as the default and applies at once.
   import { app } from "../../state.svelte";
   import Icon from "../../Icon.svelte";
@@ -40,7 +41,7 @@
       <span class="sw" style:background-image="url({customBackground.url})"></span><span class="cap">Yours</span>
     </button>
   {/if}
-  <button type="button" class="add" title="Use an image from this Mac" disabled={busy} onclick={() => fileInput?.click()}>
+  <button type="button" class="add" title={"Use an image from this " + DEVICE} disabled={busy} onclick={() => fileInput?.click()}>
     <span class="sw none"><Icon name="plus" size={16} /></span><span class="cap">{customBackground.url ? "Replace" : "Upload"}</span>
   </button>
   <input bind:this={fileInput} type="file" accept="image/png,image/jpeg,image/webp,image/heic" hidden onchange={onFile} />

@@ -1,4 +1,5 @@
 // Repair of the local data. The panel in Settings, Advanced shows the steps and their results.
+import { DEVICE } from "../platform";
 import { api } from "../api";
 import type { RepairInfo } from "../api/repair";
 import { describeSearch, describeServer, describeUnread } from "../repair";
@@ -61,7 +62,7 @@ export async function runRepair() {
 export function confirmClearCache() {
   app.confirm = {
     title: "Clear the message cache",
-    body: "rustyex deletes all cached messages on this Mac and loads them again from Webex. Search and spaces are empty until that is done. Drafts, saved items and settings stay.",
+    body: `rustyex deletes all cached messages on this ${DEVICE} and loads them again from Webex. Search and spaces are empty until that is done. Drafts, saved items and settings stay.`,
     label: "Clear the cache",
     danger: true,
     run: clearCache,

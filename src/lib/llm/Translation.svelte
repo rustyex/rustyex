@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DEVICE } from "../platform";
   // The translation of one message. It shows below the original and stays in memory only.
   import { hideTranslation, translationOf } from "../state/assist.svelte";
 
@@ -9,7 +10,7 @@
 {#if t}
   <div class="tr" role="region" aria-label="Translation to {t.language}">
     <div class="head muted">
-      <span>Translation to {t.language}, made on this Mac</span>
+      <span>Translation to {t.language}, made on this {DEVICE}</span>
       <button type="button" class="hide" onclick={() => hideTranslation(messageId)} aria-label="Hide the translation">Hide</button>
     </div>
     {#if t.status === "running"}

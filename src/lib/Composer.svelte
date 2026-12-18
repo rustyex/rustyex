@@ -14,7 +14,7 @@
   import { sendHeld } from "./state/outbox.svelte";
   import { shouldHold, undoDelay } from "./state/undoSend";
   import { suggestName } from "./nameSuggest";
-  import { keys, modDown } from "./platform";
+  import { DEVICE, keys, modDown } from "./platform";
   import VoiceRecorder from "./voice/VoiceRecorder.svelte";
   import Waveform from "./voice/Waveform.svelte";
   import { formatClipTime } from "./voice/clip";
@@ -468,7 +468,7 @@
     {#if rw}
       <div class="rewrite" role="region" aria-label="Rewrite of the draft">
         {#if rw.status === "running"}
-          <span class="muted" role="status">Rewriting on this Mac...</span>
+          <span class="muted" role="status">Rewriting on this {DEVICE}...</span>
           <button type="button" class="btn" onclick={discardRewrite}>Cancel</button>
         {:else if rw.status === "error"}
           <span class="err" role="alert">The rewrite failed. {rw.error}</span>
@@ -509,7 +509,7 @@
       <button type="button" class="icon-btn sm" onclick={() => (recordingVoice = !recordingVoice)} aria-pressed={recordingVoice} aria-label="Record a voice clip" title="Record a voice clip"><Icon name="mic" size={15} /></button>
       <button type="button" class="icon-btn sm" onclick={() => (emojiOpen = !emojiOpen)} aria-label="Emoji" title="Emoji" aria-expanded={emojiOpen}><Icon name="smile" size={15} /></button>
       <button type="button" class="icon-btn sm" onclick={startMention} aria-label="Mention" title="Mention"><Icon name="at" size={15} /></button>
-      <button type="button" class="icon-btn sm" disabled={text.trim() === "" || rw?.status === "running"} onclick={() => (rewriteOpen = !rewriteOpen)} aria-label="Rewrite" title="Rewrite the draft on this Mac" aria-haspopup="menu" aria-expanded={rewriteOpen}><Icon name="sparkles" size={15} /></button>
+      <button type="button" class="icon-btn sm" disabled={text.trim() === "" || rw?.status === "running"} onclick={() => (rewriteOpen = !rewriteOpen)} aria-label="Rewrite" title={"Rewrite the draft on this " + DEVICE} aria-haspopup="menu" aria-expanded={rewriteOpen}><Icon name="sparkles" size={15} /></button>
       <span class="grow"></span>
       <span class="hint muted">
         {#if app.settings.sendOnEnter}<kbd>Enter</kbd> sends{:else}<kbd>{keys("Mod+Enter")}</kbd> sends{/if}

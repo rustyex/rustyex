@@ -10,6 +10,7 @@
   import ImageView from "./ImageView.svelte";
   import PdfView from "./PdfView.svelte";
   import { TEXT_MAX, blobType, extOf, prettyText, previewKind, stepIndex, type PreviewKind } from "./kind";
+  import { isMac } from "../platform";
 
   type Load =
     | { status: "loading" }
@@ -184,8 +185,9 @@
         <div class="actions">
           <button class="icon-btn" onclick={() => shown && downloadFile(shown.url, shown.name)} aria-label="Download" title="Download"><Icon name="download" /></button>
           <button class="icon-btn" onclick={openInApp} aria-label="Open in default app" title="Open in default app"><Icon name="external" /></button>
-          <button class="icon-btn" onclick={quickLook} aria-label="Quick Look" title="Quick Look"><Icon name="eye" /></button>
-          <button class="icon-btn" onclick={copy} aria-label="Copy" title="Copy"><Icon name="copy" /></button>
+          <!-- Quick Look and copying a file need macOS. Copying text works everywhere. -->
+          {#if isMac}<button class="icon-btn" onclick={quickLook} aria-label="Quick Look" title="Quick Look"><Icon name="eye" /></button>{/if}
+          {#if isMac || (load.status === "ready" && load.text !== undefined)}<button class="icon-btn" onclick={copy} aria-label="Copy" title="Copy"><Icon name="copy" /></button>{/if}
           <span class="sep" aria-hidden="true"></span>
           <button class="icon-btn" onclick={close} aria-label="Close" title="Close"><Icon name="close" /></button>
         </div>
@@ -204,7 +206,7 @@
               <p>Your organization blocks this file.</p>
             {:else if load.reason === "large"}
               <p>This file is too large to preview.</p>
-              <div class="row"><button class="btn primary" onclick={openInApp}><Icon name="external" size={14} /> Open in default app</button><button class="btn" onclick={quickLook}><Icon name="eye" size={14} /> Quick Look</button></div>
+              <div class="row"><button class="btn primary" onclick={openInApp}><Icon name="external" size={14} /> Open in default app</button>{#if isMac}<button class="btn" onclick={quickLook}><Icon name="eye" size={14} /> Quick Look</button>{/if}</div>
             {:else}
               <p>Could not load the preview.</p>
               <p class="muted small">{load.message}</p>
@@ -229,7 +231,7 @@
             <p>No preview for this file type.</p>
             <div class="row">
               <button class="btn primary" onclick={openInApp}><Icon name="external" size={14} /> Open in default app</button>
-              <button class="btn" onclick={quickLook}><Icon name="eye" size={14} /> Quick Look</button>
+              {#if isMac}<button class="btn" onclick={quickLook}><Icon name="eye" size={14} /> Quick Look</button>{/if}
             </div>
           </div>
         {/if}

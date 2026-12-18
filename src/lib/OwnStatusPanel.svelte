@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DEVICE } from "./platform";
   import { app } from "./state/core.svelte";
   import { mine } from "./state/presence.svelte";
   import { clock, oooPhase, ownStatus, saveOutOfOffice, setStatusText } from "./state/ownStatus.svelte";
@@ -34,7 +35,7 @@
 
 <section class="panel" aria-label="Your status">
   <h2>Your status</h2>
-  <p class="muted note">Webex has no field for a status text or an out of office time in its public API. rustyex keeps both on this Mac and shows them only here.</p>
+  <p class="muted note">Webex has no field for a status text or an out of office time in its public API. rustyex keeps both on this {DEVICE} and shows them only here.</p>
 
   <form class="row" onsubmit={saveText}>
     <label for="st-text">Status text</label>

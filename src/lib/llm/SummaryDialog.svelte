@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DEVICE } from "../platform";
   // Shows a running or finished summary. The text streams in while the model writes.
   import Modal from "../Modal.svelte";
   import { app, notify } from "../state.svelte";
@@ -30,7 +31,7 @@
 {#if job}
   <Modal {title} width={560} onclose={closeSummary}>
     {#if llm.needsModel}
-      <p class="body">Summaries need a language model. The model is {llm.model ? formatBytes(llm.model.sizeBytes) : "large"} and runs on this computer. Text never leaves the Mac.</p>
+      <p class="body">Summaries need a language model. The model is {llm.model ? formatBytes(llm.model.sizeBytes) : "large"} and runs on this computer. Text never leaves the {DEVICE}.</p>
       <p class="body muted">Settings, Advanced shows the size and the license. The download starts only when you click there.</p>
     {:else}
       {#if running}

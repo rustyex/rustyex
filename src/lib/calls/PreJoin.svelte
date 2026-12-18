@@ -3,6 +3,7 @@
   import { api, isTauri } from "../api";
   import { app, notify } from "../state.svelte";
   import { openSettings } from "../settingsTabs.svelte";
+  import { isMac, privacySettings } from "../platform";
   import { call, cancelPreJoin, confirmPreJoin } from "./service.svelte";
   import { openInBrowser } from "./entry";
   import { meterLevel, needsPermission, resolveDevice, splitDevices, type DeviceLists } from "./devices";
@@ -246,7 +247,7 @@
       const { openUrl } = await import("@tauri-apps/plugin-opener");
       await openUrl(SETTINGS_URL);
     } catch {
-      notify("Open System Settings, then Privacy & Security, then Camera and Microphone.");
+      notify(isMac ? "Open System Settings, then Privacy & Security, then Camera and Microphone." : "Allow the camera and microphone in " + privacySettings() + ".");
     }
   }
 
@@ -318,7 +319,7 @@
             <span class="fill" style:width="{Math.round(level * 100)}%"></span>
           </div>
           <button class="link" type="button" onclick={() => openSettings(app, "av")}>Change in Settings</button>
-          <span class="hint muted">{silent ? "No sound heard. A closed laptop lid turns off the built-in microphone. Choose another input in System Settings, Sound, Input. rustyex uses the macOS default input." : "Speak. The bar moves when the microphone hears you."}</span>
+          <span class="hint muted">{silent ? "No sound heard. A closed laptop lid turns off the built-in microphone. " + (isMac ? "Choose another input in System Settings, Sound, Input. rustyex uses the macOS default input." : "Choose another input in the sound settings of the system. rustyex uses the default input.") : "Speak. The bar moves when the microphone hears you."}</span>
         </div>
 
         <label>
@@ -344,7 +345,7 @@
         {#if problem}
           <div class="problem" role="alert">
             <span>{problem}</span>
-            {#if denied}<button class="btn small" onclick={openPrivacy}>Open System Settings</button>{/if}
+            {#if denied && isMac}<button class="btn small" onclick={openPrivacy}>Open System Settings</button>{/if}
           </div>
         {/if}
       </div>

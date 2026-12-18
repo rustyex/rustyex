@@ -129,6 +129,62 @@ All screenshots show demo mode with fake data.
 - Reduce transparency in Settings, Appearance. It also follows the system setting. Every surface turns solid.
 - An optional translucent window. On macOS 26 and newer it uses the Liquid Glass material of AppKit. Older versions use the sidebar material. A second option uses the system accent color. Both are off by default.
 
+## Platforms
+
+rustyex is built and tested on macOS 13 and newer. The Rust code passed clippy and the tests in a Linux container in phase 2 of the port. It passes clippy in a Windows cross check on a Mac. CI is set up for all three systems, but the Linux and Windows jobs have not passed yet. No one has run rustyex on a Linux or Windows desktop yet. [docs/PORTING.md](docs/PORTING.md) has the details and the open problems.
+
+### macOS
+
+Every feature in this README works on macOS.
+
+### Linux
+
+Linux has code for these parts.
+
+- Messaging, search, the local cache, live transcription and the local language model on the CPU.
+- Notifications with a Reply button. Reply opens the message, because Linux notifications have no text field.
+- The list of audio devices. It is read only.
+- Voice clips. rustyex records in Rust through ALSA when WebKitGTK cannot record.
+- The native window frame, the tray item, launch at login and the global shortcut on X11.
+- Export of a space to the Downloads folder.
+- A second launch brings the running window to the front.
+- Secrets in the Secret Service, for example GNOME Keyring or KWallet.
+- Bundle targets for deb and AppImage.
+
+These parts do not work on Linux.
+
+- Meetings from the Mac calendar.
+- A text field for the reply in a notification.
+- Switching the audio devices.
+- Quick Look and copying a file to the clipboard. Copying the text of a text file works.
+- The translucent window.
+- The global shortcut on Wayland.
+- Calls in rustyex depend on the media support of WebKitGTK and are untested.
+
+### Windows
+
+Windows has code for these parts.
+
+- Messaging, search, the local cache, live transcription and the local language model on the CPU.
+- Notifications as toasts with a Reply button. Reply opens the message.
+- The list of audio devices through WASAPI. It is read only.
+- Voice clips. WebView2 records, and rustyex uses its own recorder when WebView2 fails.
+- The native title bar, the tray item, launch at login and the global shortcut.
+- Export of a space to the Downloads folder.
+- A second launch brings the running window to the front.
+- Secrets in the Credential Manager.
+- Bundle targets for msi and NSIS.
+
+These parts do not work on Windows.
+
+- Meetings from the Mac calendar.
+- A text field for the reply in a notification.
+- Switching the audio devices.
+- Quick Look and copying a file to the clipboard. Copying the text of a text file works.
+- The translucent window.
+- A badge with the unread count on the taskbar. The tray tooltip shows the count.
+- The msi and NSIS bundles do not ship DirectML.dll yet. The app imports it, so it may only start where Windows has its own copy.
+
 ## Getting started
 
 ### Download
@@ -190,7 +246,7 @@ Run `pnpm dev` and open http://localhost:1420/?demo in a browser. The app then u
 ## FAQ
 
 **Does it work on Windows or Linux?**
-The app is built and tested on macOS. Linux and Windows have native code for notifications with a Reply button, the audio device list, voice clips and the window frame. Linux has bundle targets for deb and AppImage, Windows for msi and NSIS. cargo clippy and cargo test pass in a Linux container, and cargo check passes in a Windows cross check, see [docs/PORTING.md](docs/PORTING.md). No one has run the app on a Linux desktop or on Windows yet. Calendar, inline reply with a text field, audio device switching, Quick Look and export are macOS only for now.
+Partly. The code builds for Linux and Windows, but no one has run it on a real desktop yet. The section [Platforms](#platforms) lists what works on each system.
 
 **Why do I need my own integration?**
 Webex requires a client secret for the login. A shared secret in an open source app would be public.

@@ -1,6 +1,7 @@
 // Turns errors from the browser and the SDK into readable messages.
 import { invoke } from "@tauri-apps/api/core";
 import type { CallError } from "./model";
+import { privacySettings } from "../platform";
 
 export type ErrorPhase = "init" | "media" | "join" | "share";
 
@@ -43,7 +44,7 @@ export function toCallError(e: unknown, phase: ErrorPhase): CallError {
   if (/NotAllowedError|PermissionDenied|SecurityError/i.test(name)) {
     return {
       code: "denied",
-      message: "rustyex has no access to the camera or microphone. Allow access in System Settings under Privacy & Security, then try again.",
+      message: "rustyex has no access to the camera or microphone. Allow access in " + privacySettings() + ", then try again.",
       detail,
     };
   }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DEVICE } from "./platform";
   import { tick } from "svelte";
   import type { MessageView } from "./types";
   import { renderMessage } from "./markdown";
@@ -297,7 +298,7 @@
     ];
     out.push(messageIsPinned(m.roomId, m.id)
       ? { label: "Unpin", icon: "pin", run: () => act(() => unpinMessage(m.roomId, m.id)) }
-      : { label: "Pin on this Mac", icon: "pin", run: () => act(() => pinMessage(m)) });
+      : { label: "Pin on this " + DEVICE, icon: "pin", run: () => act(() => pinMessage(m)) });
     if (m.text.trim()) {
       out.push(shown[m.id]
         ? { label: "Hide translation", icon: "sparkles", run: () => act(() => hideTranslation(m.id)) }

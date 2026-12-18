@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DEVICE } from "./platform";
   import type { RoomView } from "./types";
   import { pinsOf, unpinMessage } from "./state/pins.svelte";
   import { jumpToMessage } from "./state/rooms.svelte";
@@ -17,7 +18,7 @@
 </script>
 
 <div class="wrap">
-  <p class="note muted"><Icon name="pin" size={13} /> Pins stay on this Mac. Other people in the space do not see them.</p>
+  <p class="note muted"><Icon name="pin" size={13} /> Pins stay on this {DEVICE}. Other people in the space do not see them.</p>
   {#if list.length === 0}
     <p class="empty muted">No pinned messages. Open the menu of a message and choose Pin.</p>
   {:else}

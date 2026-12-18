@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DEVICE } from "./platform";
   import { app, closeThread, requestFocus } from "./state.svelte";
   import MessageList from "./MessageList.svelte";
   import Composer from "./Composer.svelte";
@@ -17,7 +18,7 @@
     <header>
       <h2>Thread</h2>
       <span class="muted">{app.threadMessages.length} {app.threadMessages.length === 1 ? "reply" : "replies"}</span>
-      <button class="icon-btn sum" onclick={() => app.thread && summarizeThread(spaceTitle, app.thread, app.threadMessages)} aria-label="Summarize thread" title="Summarize this thread on this Mac" disabled={app.threadMessages.length === 0}><Icon name="sparkles" /></button>
+      <button class="icon-btn sum" onclick={() => app.thread && summarizeThread(spaceTitle, app.thread, app.threadMessages)} aria-label="Summarize thread" title={"Summarize this thread on this " + DEVICE} disabled={app.threadMessages.length === 0}><Icon name="sparkles" /></button>
       <button class="icon-btn close" onclick={closeThread} aria-label="Close thread" title="Close (Esc)"><Icon name="close" /></button>
     </header>
     <MessageList

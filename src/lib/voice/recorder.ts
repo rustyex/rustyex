@@ -4,7 +4,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { isTauri } from "../api";
 import { OS } from "../platform";
-import { MAX_CLIP_SECONDS, clipFileName, demoToneWav, hasNativeRecorder, isPermissionError, levelFromBytes, pickMimeType, pickRecorder, reducePeaks } from "./clip";
+import { MAX_CLIP_SECONDS, clipFileName, demoToneWav, fallBackToNative, levelFromBytes, pickMimeType, pickRecorder, reducePeaks } from "./clip";
 
 export interface RecordedClip {
   file: File;
@@ -39,7 +39,7 @@ export async function startRecording(
     return await startReal(onLevel, onLimit, micDeviceId);
   } catch (e) {
     // A webview can offer the API and still fail to capture. Linux and Windows then try the Rust recorder.
-    if (hasNativeRecorder(OS) && !isPermissionError(e)) return startNative(onLevel, onLimit);
+    if (fallBackToNative(OS, e)) return startNative(onLevel, onLimit);
     throw e;
   }
 }

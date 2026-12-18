@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DEVICE } from "./platform";
   // The unified inbox. It lists the unread messages of all spaces, newest first.
   import { app, jumpToMessage } from "./state.svelte";
   import { inbox, loadInbox, markAllInboxRead, markInboxRoomRead } from "./state/inbox.svelte";
@@ -26,7 +27,7 @@
     <h1>Inbox</h1>
     <span class="acts">
       <button class="btn" onclick={() => void loadInbox()} disabled={inbox.loading}>{inbox.loading ? "Refreshing..." : "Refresh"}</button>
-      <button class="btn" onclick={() => void summarizeInbox(inbox.items)} disabled={inbox.items.length === 0} title="Summarize the unread messages on this Mac">Summarize unread</button>
+      <button class="btn" onclick={() => void summarizeInbox(inbox.items)} disabled={inbox.items.length === 0} title={"Summarize the unread messages on this " + DEVICE}>Summarize unread</button>
       <button class="btn" onclick={() => void markAllInboxRead()} disabled={inbox.items.length === 0}>Mark all as read</button>
     </span>
   </header>

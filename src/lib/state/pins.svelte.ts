@@ -1,4 +1,5 @@
 // Local pins. They stay on this computer, in local storage. Other people do not see them.
+import { DEVICE } from "../platform";
 import { notify } from "./core.svelte";
 import { addPin, isPinned, makePin, parsePins, removePin, type Pin, type PinMap } from "../pins";
 import type { MessageView } from "../types";
@@ -28,7 +29,7 @@ function put(roomId: string, list: Pin[]) {
 
 export function pinMessage(m: MessageView) {
   put(m.roomId, addPin(pinsOf(m.roomId), makePin(m)));
-  notify("Pinned on this Mac. Other people do not see it.");
+  notify(`Pinned on this ${DEVICE}. Other people do not see it.`);
 }
 
 export function unpinMessage(roomId: string, id: string) {

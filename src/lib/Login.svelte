@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DEVICE } from "./platform";
   import { onMount } from "svelte";
   import { api } from "./api";
   import { app, init, login } from "./state.svelte";
@@ -121,7 +122,7 @@
         <input id="cid" autocomplete="off" spellcheck="false" bind:value={clientId} />
         <label for="csec">Client secret, optional</label>
         <input id="csec" type="password" autocomplete="off" spellcheck="false" bind:value={clientSecret} placeholder="Only when Webex asks for it" />
-        <p class="help">rustyex keeps the secret in its settings file on this Mac.</p>
+        <p class="help">rustyex keeps the secret in its settings file on this {DEVICE}.</p>
         {#if setupError}<p class="error" role="alert">{setupError}</p>{/if}
         <button class="btn primary" type="submit">Save</button>
       </form>

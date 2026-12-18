@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { privacySettings } from "../platform";
   import { onDestroy, onMount } from "svelte";
   import { app } from "../state.svelte";
   import Icon from "../Icon.svelte";
@@ -25,7 +26,7 @@
 
   function micMessage(e: unknown): string {
     const name = (e as { name?: string })?.name;
-    if (name === "NotAllowedError" || name === "SecurityError") return "rustyex has no access to the microphone. Allow access in System Settings under Privacy & Security.";
+    if (name === "NotAllowedError" || name === "SecurityError") return "rustyex has no access to the microphone. Allow access in " + privacySettings() + ".";
     if (name === "NotFoundError") return "No microphone found.";
     return e instanceof Error && e.message ? e.message : "Could not start the recording.";
   }

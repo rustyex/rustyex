@@ -23,4 +23,9 @@ describe("materialWanted", () => {
   it("turns off while transparency is reduced", () => {
     expect(materialWanted(true, true)).toBe(false);
   });
+  it("needs macOS", () => {
+    expect(materialWanted(true, false, "macos")).toBe(true);
+    expect(materialWanted(true, false, "linux")).toBe(false);
+    expect(materialWanted(true, false, "windows")).toBe(false);
+  });
 });

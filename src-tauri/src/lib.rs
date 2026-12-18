@@ -31,7 +31,15 @@ pub fn run() {
     // Moves the folders of the old name before anything opens a file.
     rustyex_core::migrate::migrate_data_folders();
 
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Linux and Windows start a second process on a second launch. The close button only hides
+    // the window, and GNOME shows no tray, so the running window must come back instead.
+    // The plugin must be the first one.
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        notify::show_window(app);
+    }));
+    builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
@@ -70,7 +78,9 @@ pub fn run() {
                     handle.state::<mcp::McpState>().apply(&saved).await;
                 });
             }
-            if settings.window_vibrancy
+            // Only macOS has the material. The window is opaque on Linux and Windows.
+            if cfg!(target_os = "macos")
+                && settings.window_vibrancy
                 && !settings.reduce_transparency
                 && let Err(e) = window::set_vibrancy(app.handle(), true)
             {

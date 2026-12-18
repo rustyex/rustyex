@@ -1,4 +1,5 @@
 // Items of the space menu. Other tasks add items with registerSpaceItems.
+import { DEVICE } from "../platform";
 import { app, copyText, hideDirectRoom, markRoomRead, markRoomUnread, openDetails, openEdit, requestDeleteSpace, requestLeave, selectRoom, setPrefs, setSpaceAnnouncementOnly, setSpaceLocked } from "../state.svelte";
 import type { RoomView } from "../types";
 import { spaceDeepLink } from "../util";
@@ -43,7 +44,7 @@ const coreItems: SpaceItemProvider = (r, { act, showFolders, showNotifications, 
     { label: "Open in split view", icon: "columns", disabled: r.id === app.selectedId, run: () => act(() => openSplit(r.id)) },
     ...(r.isDirect ? [] : [{ label: "Audio drop in", icon: "headphones" as const, disabled: call.status !== "idle", run: () => act(() => void audioDropIn(r)) }]),
     { label: barVisible(r.id) ? "Hide bookmarks bar" : "Show bookmarks bar", icon: "link", run: () => act(() => toggleBar(r.id)) },
-    { label: "Summarize on this Mac", icon: "sparkles", sub: true, run: showSummary },
+    { label: "Summarize on this " + DEVICE, icon: "sparkles", sub: true, run: showSummary },
     { label: "Copy space link", icon: "link", sep: true, run: () => act(() => void copyText(spaceDeepLink(r.id))) },
     { label: "Copy space ID", icon: "copy", run: () => act(() => void copyText(r.id)) },
     { label: "Jump to date", icon: "calendar", sep: true, run: () => act(() => openJumpToDate(r.id)) },

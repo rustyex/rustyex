@@ -7,6 +7,7 @@ import { app, notify } from "./core.svelte";
 import { loadOlderFor, selectRoom } from "./rooms.svelte";
 import { dayStartMs, firstOnOrAfter, reachesDate } from "./jumpDate";
 import { exportFileName, nameMap, toJson, toMarkdown } from "./exportSpace";
+import { isMac } from "../platform";
 
 // ---------- jump to date ----------
 
@@ -62,7 +63,8 @@ export async function exportSpace(room: RoomView, format: "md" | "json") {
     const names = nameMap(await api.roomFiles(room.id).catch(() => []));
     const text = format === "md" ? toMarkdown(room.title, messages, names) : toJson(room.title, room.id, messages, names);
     const saved = await api.saveTextFile(exportFileName(room.title, format), text);
-    if (saved) notify("Exported " + messages.length + (messages.length === 1 ? " message." : " messages."));
+    // Linux and Windows save to the Downloads folder without a dialog, so the path is part of the note.
+    if (saved) notify("Exported " + messages.length + (messages.length === 1 ? " message" : " messages") + (isMac ? "." : " to " + saved + "."));
   } catch (e) {
     notify("Export failed. " + errText(e));
   }

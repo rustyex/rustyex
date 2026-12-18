@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appDataPath, detectOs, keys, modDown, modName } from "./platform";
+import { appDataPath, detectOs, deviceName, keys, modDown, modName, privacySettings, revealLabel } from "./platform";
 
 describe("detectOs", () => {
   it("reads the user agent", () => {
@@ -32,6 +32,24 @@ describe("keys", () => {
     expect(modDown(meta, "linux")).toBe(false);
     expect(modDown(ctrl, "linux")).toBe(true);
     expect(modDown({ metaKey: true, ctrlKey: true }, "windows")).toBe(false);
+  });
+});
+
+describe("deviceName", () => {
+  it("says Mac on macOS only", () => {
+    expect(deviceName("macos")).toBe("Mac");
+    expect(deviceName("linux")).toBe("computer");
+    expect(deviceName("windows")).toBe("computer");
+  });
+});
+
+describe("system names", () => {
+  it("name the file manager and the privacy settings", () => {
+    expect(revealLabel("macos")).toBe("Reveal in Finder");
+    expect(revealLabel("windows")).toBe("Show in Explorer");
+    expect(revealLabel("linux")).toBe("Show in folder");
+    expect(privacySettings("macos")).toBe("System Settings under Privacy & Security");
+    expect(privacySettings("linux")).not.toContain("System Settings");
   });
 });
 

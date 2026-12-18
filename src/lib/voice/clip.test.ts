@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clipFileName, demoToneWav, extForMime, formatClipTime, hasNativeRecorder, isPermissionError, levelFromBytes, peaksFromSamples, pickMimeType, pickRecorder, reducePeaks } from "./clip";
+import { clipFileName, demoToneWav, extForMime, fallBackToNative, formatClipTime, hasNativeRecorder, isPermissionError, levelFromBytes, peaksFromSamples, pickMimeType, pickRecorder, reducePeaks } from "./clip";
 
 describe("pickMimeType", () => {
   it("prefers mp4 over webm", () => {
@@ -76,6 +76,15 @@ describe("pickRecorder", () => {
     expect(hasNativeRecorder("linux")).toBe(true);
     expect(hasNativeRecorder("windows")).toBe(true);
     expect(hasNativeRecorder("macos")).toBe(false);
+  });
+  it("retries in Rust on Linux even after a denial", () => {
+    const denied = { name: "NotAllowedError" };
+    const broken = { name: "NotSupportedError" };
+    expect(fallBackToNative("linux", denied)).toBe(true);
+    expect(fallBackToNative("linux", broken)).toBe(true);
+    expect(fallBackToNative("windows", denied)).toBe(false);
+    expect(fallBackToNative("windows", broken)).toBe(true);
+    expect(fallBackToNative("macos", broken)).toBe(false);
   });
   it("keeps a denied permission", () => {
     expect(isPermissionError({ name: "NotAllowedError" })).toBe(true);

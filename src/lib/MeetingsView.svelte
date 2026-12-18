@@ -19,6 +19,7 @@
   import PersonalRoomCard from "./PersonalRoomCard.svelte";
   import { cal, calendarEvents, disableCalendar, enableCalendar, openCalendarSettings, refreshCalendar } from "./state/calendar.svelte";
   import { accessProblem, PROVIDER_LABEL } from "./state/calendarMeetings";
+  import { isMac } from "./platform";
   import type { CalendarEvent } from "./types";
   import { formatGroupDay, formatTime, dayKey } from "./util";
   import { dialogViews } from "./views";
@@ -228,6 +229,8 @@
         {/each}
       </ul>
     {/each}
+    <!-- Calendar meetings need EventKit, so Linux and Windows skip this section. -->
+    {#if isMac}
     <h2>Mac calendar</h2>
     {#if !cal.enabled}
       <div class="calbox">
@@ -277,6 +280,7 @@
         </ul>
       {/each}
       <button class="btn ghost small off" onclick={disableCalendar}>Turn off calendar meetings</button>
+    {/if}
     {/if}
   </div>
   {/if}

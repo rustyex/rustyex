@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DEVICE } from "./platform";
   import { app, folderNames, loadDetails, setPrefs } from "./state.svelte";
   import { spaceMenuItems } from "./menus/space";
   import Icon from "./Icon.svelte";
@@ -40,7 +41,7 @@
 
 {#snippet summaryPanel()}
   {#if room}
-    <div class="title">Summarize on this Mac</div>
+    <div class="title">Summarize on this {DEVICE}</div>
     <button role="menuitem" disabled={room.unreadCount === 0} onclick={() => act(() => void summarizeUnreadOfRoom(room))}><Icon name="mark-unread" size={14} /> Unread messages</button>
     {#each SUMMARY_RANGES as r (r.id)}
       <button role="menuitem" onclick={() => act(() => void summarizeRangeOfRoom(room, r))}><Icon name="clock" size={14} /> {r.label}</button>

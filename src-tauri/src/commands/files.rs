@@ -101,7 +101,7 @@ fn sanitize_file_name(name: &str) -> String {
 }
 
 /// Writes the bytes to a new file in `dir`. A taken name gets " (1)", " (2)" before the extension.
-fn save_unique(dir: &Path, name: &str, bytes: &[u8]) -> std::io::Result<PathBuf> {
+pub(crate) fn save_unique(dir: &Path, name: &str, bytes: &[u8]) -> std::io::Result<PathBuf> {
     use std::io::Write;
     std::fs::create_dir_all(dir)?;
     let name = sanitize_file_name(name);

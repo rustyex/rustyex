@@ -29,14 +29,13 @@
   import LaunchSettings from "./LaunchSettings.svelte";
   import RepairSettings from "./RepairSettings.svelte";
   import McpSettings from "./McpSettings.svelte";
-  import { isTauri } from "./api";
   import { DEFAULT_HOTKEY } from "./hotkey";
-  import { keys } from "./platform";
+  import { DEVICE, isMac, keys } from "./platform";
   import { DAY_NAMES, DAY_ORDER, quietConfigOf, toggleDay } from "./quietHours";
   import { errText } from "./util";
 
-  // The window material needs macOS. The demo in a browser shows a preview.
-  const canVibrancy = !isTauri || /Mac/.test(navigator.platform || navigator.userAgent);
+  // The window material needs macOS. The browser demo shows a preview unless ?platform= picks another system.
+  const canVibrancy = isMac;
   const quiet = $derived(quietConfigOf(app.settings));
   const hotkey = $derived(app.settings.globalHotkey ?? DEFAULT_HOTKEY);
   /** Registers the shortcut first. Settings keep it only when macOS accepts it. */
@@ -198,7 +197,7 @@
           <input type="checkbox" checked={quiet.enabled} onchange={(e) => updateSettings({ quietHoursEnabled: e.currentTarget.checked })} />
           <span>
             Quiet hours
-            <small class="muted">Mutes notifications and sounds on the chosen days and times, like Do not disturb. The schedule stays on this Mac.</small>
+            <small class="muted">Mutes notifications and sounds on the chosen days and times, like Do not disturb. The schedule stays on this {DEVICE}.</small>
           </span>
         </label>
         <div class="days" role="group" aria-label="Quiet days">
@@ -296,7 +295,7 @@
           <input type="checkbox" checked={linkPreviews.enabled} onchange={(e) => { setLinkPreviews(e.currentTarget.checked); if (!e.currentTarget.checked) clearLinkPreviews(); }} />
           <span>
             Link previews
-            <small class="muted">Off by default. When on, rustyex loads the page of a link in a message to show a small card. The site sees a request from this Mac. Private and local addresses are skipped. Cards stay in memory until you quit.</small>
+            <small class="muted">Off by default. When on, rustyex loads the page of a link in a message to show a small card. The site sees a request from this {DEVICE}. Private and local addresses are skipped. Cards stay in memory until you quit.</small>
           </span>
         </label>
         <div class="row stack">
