@@ -3,6 +3,7 @@
 // Unconfirmed. The shape of the reaction summary that Webex returns. The parser accepts several shapes.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { ReactionView, SeenView } from "../types";
+import { conversationServiceUrl } from "./catalog";
 
 type Any = any;
 
@@ -99,7 +100,8 @@ async function conversationOf(sdk: Any, roomId: string): Promise<Any> {
   let p = convoCache.get(uuid);
   if (!p) {
     p = (async () => {
-      const base: string = await sdk.internal.services.get("conversation");
+      const base = await conversationServiceUrl(sdk);
+      if (!base) throw new Error("conversation service url missing");
       return sdk.internal.conversation.get({ url: base + "/conversations/" + uuid }, { activitiesLimit: 0, participantsLimit: 0 });
     })();
     convoCache.set(uuid, p);

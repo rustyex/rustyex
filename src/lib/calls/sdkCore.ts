@@ -7,6 +7,7 @@ import { createDeviceOnlyAdapter, probeDeviceAdapter, scrubStoredNamespaces } fr
 import { hostHub } from "./model";
 import type { Backend, CallLayout, HostControls, JoinOptions, JoinResult, Participant, RemoteTile, Session, SessionHooks } from "./model";
 import { toCallError } from "./errors";
+import { installHttpShimForTauri } from "../bridge/httpShim";
 import { currentLook, onBackgroundChange, reportBackgroundMissing } from "./background/store.svelte";
 import type { BackgroundLook } from "./background/choice";
 
@@ -617,6 +618,8 @@ export async function ensureWebex(token: string): Promise<Any> {
     updateToken(token);
     return shared.webex;
   }
+  // The webview sends Origin tauri://localhost, which Webex rejects. The shim must run before the SDK loads.
+  await installHttpShimForTauri();
   const factory = await loadFactory();
   // Another caller may have started the instance while the factory loaded.
   const started = shared as { webex: Any; token: string } | null;

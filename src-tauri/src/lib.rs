@@ -99,6 +99,7 @@ pub fn run() {
             // end settings
             // begin linkpreview
             commands::linkpreview::fetch_link_preview,
+            commands::sdkhttp::sdk_http,
             // end linkpreview
             // begin shell
             commands::shell::update_tray,

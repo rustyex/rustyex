@@ -6,9 +6,24 @@
 // The location of the general space id in the team data is not confirmed. The parser tries several places.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { AvatarEntry } from "../api/avatars";
+import { waitForCatalog } from "./catalog";
 import { restIdToUuid } from "./reactions";
 
 type Any = any;
+
+/** A diagnostic sink for the UI log. It gets the stage and a short error text. It never gets a token. */
+let debug: (msg: string) => void = () => {};
+export function setAvatarDebug(f: (msg: string) => void) { debug = f; }
+let debugCount = 0;
+/** Writes at most 20 lines per run. The text drops anything after "Bearer" and keeps 160 characters. */
+function note(stage: string, e: Any) {
+  if (debugCount++ >= 20) return;
+  const status = e?.statusCode ?? e?.status ?? "";
+  const body = e?.body ? JSON.stringify(e.body).slice(0, 200) : "";
+  const msg = (String(e?.message ?? e ?? "").split(/bearer/i)[0].replace(/\s+/g, " ").slice(0, 120) + " " + body).split(/bearer/i)[0];
+  debug(`[avatar] ${stage} failed ${e?.name ?? ""} ${status} ${msg}`);
+}
+export function resetAvatarDebug() { debugCount = 0; }
 
 /** Turns downloaded bytes into a small image as data URL. Null when the bytes are not an image. */
 export type Shrink = (bytes: Uint8Array, mime: string) => Promise<string | null>;
@@ -50,8 +65,12 @@ export interface ConversationInfo {
 
 /** Reads the avatar and the team data from a conversation object. */
 export function parseConversation(conv: Any): ConversationInfo {
-  const a = conv?.avatar;
+  // The avatar is a content object. Its image is the first item of files.items and carries the scr for decryption.
+  // An older shape has url on the avatar itself.
+  const raw = conv?.avatar;
+  const a = raw?.files?.items?.[0] ?? raw;
   const avatar = a && typeof a.url === "string" && a.url ? a : null;
+  if (raw && !avatar) note("avatar shape", { message: "keys " + Object.keys(raw).join(",") + " files " + (raw.files ? Object.keys(raw.files).join(",") : "none") });
   const t = conv?.team;
   let team: ConversationInfo["team"] = null;
   if (t && typeof t === "object") {
@@ -66,9 +85,13 @@ export async function fetchConversation(sdk: Any, roomId: string): Promise<Conve
   const id = decodeRestId(roomId);
   if (!id || id.type !== "ROOM") return null;
   try {
+    // The SDK maps the cluster of the REST id to the conversation service of that cluster. A space of another org can sit in another cluster.
     const conv = await sdk.internal.conversation.get({ id: id.uuid, cluster: id.cluster }, { activitiesLimit: 0 });
-    return conv ? parseConversation(conv) : null;
-  } catch {
+    if (!conv || typeof conv !== "object") { note("conversation.get", { message: "not an object " + typeof conv }); return null; }
+    if (debugCount < 3) { debugCount++; debug(`[avatar] conversation ${typeof conv} ${typeof conv === "string" ? conv.slice(0, 120) : Object.keys(conv).sort().join(",").slice(0, 600)} avatar=${conv.avatar ? Object.keys(conv.avatar).join(",") : "none"} team=${conv.team ? Object.keys(conv.team).join(",") : "none"}`); }
+    return parseConversation(conv);
+  } catch (e) {
+    note("conversation.get", e);
     return null;
   }
 }
@@ -81,7 +104,8 @@ export async function fetchGeneralUuid(sdk: Any, team: NonNullable<ConversationI
     const res = await sdk.request({ uri: team.url });
     const g = res?.body?.generalConversationUuid;
     return typeof g === "string" && g ? g : null;
-  } catch {
+  } catch (e) {
+    note("team request", e);
     return null;
   }
 }
@@ -94,7 +118,8 @@ export async function downloadAvatar(sdk: Any, avatar: NonNullable<ConversationI
     if (!bytes || bytes.length === 0) return null;
     const mime = (typeof file?.type === "string" && file.type) || avatar.mimeType || "image/png";
     return await shrink(bytes, mime);
-  } catch {
+  } catch (e) {
+    note("download", e);
     return null;
   }
 }
@@ -122,6 +147,10 @@ const PARALLEL = 3;
 /** Checks the avatar of every space. A cached avatar with the same url stays. Other avatars load again. */
 export async function syncAvatars(d: AvatarSyncDeps): Promise<AvatarSyncResult> {
   const out: AvatarSyncResult = { checked: 0, updated: 0, removed: 0, failed: 0 };
+  // The cluster map needs the service catalog after login. Without it every lookup fails.
+  await waitForCatalog(d.sdk);
+  // The conversation service wants a registered device.
+  try { if (d.sdk.internal?.device && !d.sdk.internal.device.registered) await d.sdk.internal.device.register(); } catch (e) { note("device register", e); }
   const list = d.rooms.filter((r) => !r.isDirect);
   const teams = new Map<string, Promise<void>>();
   const learnTeam = (teamId: string, team: NonNullable<ConversationInfo["team"]>) => {

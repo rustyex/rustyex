@@ -2,7 +2,7 @@
 // The SDK also names the General space of each team. Without the SDK the title rule of spaceTitle.ts stays.
 import { api, isTauri } from "../api";
 import type { AvatarEntry } from "../api/avatars";
-import { syncAvatars } from "../bridge/avatar";
+import { resetAvatarDebug, setAvatarDebug, syncAvatars } from "../bridge/avatar";
 import { getSdk } from "../bridge/sdk";
 import { shrinkToPng } from "../bridge/shrink";
 import type { RoomView } from "../types";
@@ -31,6 +31,12 @@ export function teamAvatar(teamId: string | null | undefined): string | null {
   return general ? (avatars.byRoom[general.id] ?? null) : null;
 }
 
+/** Writes a line to the UI log in Tauri. */
+function uiLog(msg: string) {
+  if (!isTauri) return;
+  void import("@tauri-apps/api/core").then(({ invoke }) => invoke("ui_log", { msg })).catch(() => {});
+}
+
 function bridgeEnabled(): boolean {
   return app.settings.bridge !== false;
 }
@@ -57,9 +63,13 @@ export async function startAvatars() {
   await loadCache();
   if (!isTauri || !bridgeEnabled() || running || stopped) return;
   running = true;
+  setAvatarDebug(uiLog);
+  resetAvatarDebug();
+  uiLog(`[avatar] start rooms=${app.rooms.length}`);
   try {
     const sdk = await getSdk(await api.accessToken());
-    await syncAvatars({
+    uiLog("[avatar] sdk ready");
+    const res = await syncAvatars({
       sdk,
       rooms: app.rooms.map((r) => ({ id: r.id, teamId: r.teamId, isDirect: r.isDirect })),
       cached,
@@ -70,7 +80,11 @@ export async function startAvatars() {
       onGeneral: (teamId, uuid) => { avatars.generalByTeam[teamId] = uuid; },
       stopped: () => stopped,
     });
-  } catch { /* no SDK file or no session, keep the initials and the title rule */ }
+    uiLog(`[avatar] done checked=${res.checked} updated=${res.updated} removed=${res.removed} failed=${res.failed} general=${Object.keys(avatars.generalByTeam).length}`);
+  } catch (e) {
+    // No SDK file or no session. The initials and the title rule stay.
+    uiLog(`[avatar] no sdk ${String((e as Error)?.name ?? "")} ${String((e as Error)?.message ?? "").split(/bearer/i)[0].slice(0, 160)}`);
+  }
   finally { running = false; }
 }
 

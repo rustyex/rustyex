@@ -72,6 +72,12 @@ describe("fetchConversation and downloadAvatar", () => {
     expect(info?.avatar?.url).toBe("https://f/a");
     expect(sdk.spies.get).toHaveBeenCalledWith({ id: "00000001-0000-0000-0000-000000000000", cluster: "us" }, { activitiesLimit: 0 });
   });
+  it("returns null when the SDK returns something that is not an object", async () => {
+    const sdk = mockSdk({ "00000001-0000-0000-0000-000000000000": "oops" as any });
+    expect(await fetchConversation(sdk, roomId(1))).toBeNull();
+    const none = mockSdk({ "00000001-0000-0000-0000-000000000000": null as any });
+    expect(await fetchConversation(none, roomId(1))).toBeNull();
+  });
   it("returns null for a bad id and for an SDK error", async () => {
     const sdk = mockSdk({});
     expect(await fetchConversation(sdk, "r-1")).toBeNull();
@@ -157,6 +163,17 @@ describe("syncAvatars", () => {
     await syncAvatars(d);
     expect(log.general).toEqual([["t1", GENERAL]]);
     expect(sdk.spies.request).not.toHaveBeenCalled();
+  });
+
+  it("waits for the service catalog before the first lookup", async () => {
+    const order: string[] = [];
+    const sdk: any = mockSdk({ [id1]: conv(null) });
+    sdk.internal.services = { waitForCatalog: vi.fn(async () => { order.push("catalog"); }) };
+    sdk.internal.conversation.get = vi.fn(async () => { order.push("get"); return {}; });
+    const { d } = deps(sdk);
+    await syncAvatars(d);
+    expect(order).toEqual(["catalog", "get"]);
+    expect(sdk.internal.services.waitForCatalog).toHaveBeenCalledWith("postauth", 20);
   });
 
   it("stops when asked to", async () => {

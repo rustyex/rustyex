@@ -3,6 +3,8 @@
 // A failure returns null or false and never throws. The path is unconfirmed against a real account.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { conversationServiceUrl } from "./catalog";
+
 type Any = any;
 
 export interface RemoteFlag {
@@ -41,19 +43,10 @@ export function activityFor(conversationBase: string, roomId: string, messageId:
   return { url: `${target}/activities/${msg.uuid}`, target: { url: target } };
 }
 
-const conversationBase = (sdk: Any): string | null => {
-  try {
-    const url = sdk.internal.services.get("conversation");
-    return typeof url === "string" && url ? url : null;
-  } catch {
-    return null;
-  }
-};
-
 /** Flags a message on the server. Returns the url of the flag, or null. */
 export async function createFlag(sdk: Any, roomId: string, messageId: string): Promise<string | null> {
   try {
-    const base = conversationBase(sdk);
+    const base = await conversationServiceUrl(sdk);
     const activity = base && activityFor(base, roomId, messageId);
     if (!activity) return null;
     const res = await sdk.internal.flag.create(activity);

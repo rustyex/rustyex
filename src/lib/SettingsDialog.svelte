@@ -334,14 +334,15 @@
 
 
 <style>
-  .layout { display: flex; gap: var(--s5); min-height: 340px; }
+  /* The dialog keeps one size for every tab. A long tab scrolls inside the panel. */
+  .layout { display: flex; gap: var(--s5); height: min(520px, calc(100vh - 180px)); }
   .tabs { display: flex; flex-direction: column; gap: var(--s1); flex: none; width: 160px; align-self: flex-start; }
   .tab { text-align: left; padding: var(--s2) var(--s3); border-radius: var(--radius); color: var(--fg-muted); font-weight: 500; transition: color 0.12s; }
   .tab:hover { color: var(--fg); }
   .tab[aria-selected="true"] { color: var(--accent); }
   .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .tabs :global(.pill-ind) { border-radius: var(--radius); background: var(--accent-soft); }
-  .panel { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--s3); }
+  .panel { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--s3); overflow-y: auto; overscroll-behavior: contain; padding-right: var(--s1); scrollbar-gutter: stable; }
   @media (max-width: 560px) {
     .layout { flex-direction: column; gap: var(--s3); }
     .tabs { flex-direction: row; width: auto; align-self: stretch; overflow-x: auto; }

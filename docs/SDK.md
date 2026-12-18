@@ -64,6 +64,12 @@ The loader reads the file through the Tauri asset protocol with a script tag. Th
 
 The SDK loads two helper files from a Cisco CDN when it needs them. These are the end-to-end encryption module and a root certificate list. The CSP allows https and wasm for this. Both are the same in the bundled build.
 
+## HTTP requests of the SDK
+
+The webview adds the header Origin tauri://localhost to every request. Webex answers 400 with an empty body to that origin. The app installs a shim for XMLHttpRequest before the SDK loads. It sends requests to https hosts ending in .wbx2.com, .webex.com, .ciscospark.com and .webexcontent.com through the Tauri command sdk_http. That command uses reqwest and sends no Origin header. The code is in src/lib/bridge/httpShim.ts and src-tauri/src/commands/sdkhttp.rs. Other requests, such as the model download, use the real XMLHttpRequest. Bodies cross the bridge as base64, so a very large upload costs memory.
+
+The Mercury websocket is not covered. The SDK opens it with the WebSocket class of the webview, and WKWebView sends the same Origin header on the handshake. Webex may refuse it as well. If the UI log shows no Mercury events after this change, replace the WebSocket class the same way. The Rust side would open the socket with tokio-tungstenite, check the host list and relay frames through Tauri events. The SDK takes the class from Socket.getWebSocketConstructor, so one replacement class is enough.
+
 ## Video backgrounds
 
 Video backgrounds use the Cisco SDK effect. The effect loads its model from models.intelligence.webex.com and sends the user's access token with the request. The official Webex app does the same. The CSP in src-tauri/tauri.conf.json allows that host for script-src and worker-src. The own MediaPipe code in src/lib/calls/background is unused. It stays for the later SIP path.

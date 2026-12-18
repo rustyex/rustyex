@@ -4,6 +4,7 @@
 // space is unconfirmed. Without it the level stays local and the core marks it not synced.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { NotifyLevel } from "../types";
+import { conversationServiceUrl } from "./catalog";
 
 type Any = any;
 
@@ -33,7 +34,9 @@ export async function pushNotifyLevel(sdk: Any, roomId: string, level: NotifyLev
     const uuid = roomUuid(roomId);
     const conv = sdk?.internal?.conversation;
     if (!uuid || !conv) return false;
-    const url = `${sdk.internal.services.get("conversation")}/conversations/${uuid}`;
+    const base = await conversationServiceUrl(sdk);
+    if (!base) return false;
+    const url = `${base}/conversations/${uuid}`;
     const conversation = await conv.get({ url });
     for (const name of callsFor(level)) {
       if (typeof conv[name] !== "function") return false;
