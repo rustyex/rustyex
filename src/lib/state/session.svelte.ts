@@ -98,6 +98,7 @@ async function demoHooks() {
   if (q.get("session") === "ended") handleEvent({ kind: "sessionEnded" });
   if (q.get("conn") === "offline") setTimeout(() => { app.conn = "offline"; }, 1500);
   if (q.get("replies") === "1") await updateSettings({ showThreadReplies: true });
+  if (q.get("dialog") === "settings") app.dialog = "settings";
   if (q.get("open") === "thread") {
     const parent = (app.messages[app.selectedId ?? ""] ?? []).find((m) => m.replyCount > 0 && m.threadUnread > 0);
     if (parent) await openThread(parent);

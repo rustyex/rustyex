@@ -31,6 +31,7 @@
   import { linkPreviews, setLinkPreviews, clearLinkPreviews } from "./state/linkPreviews.svelte";
   import HotkeyField from "./HotkeyField.svelte";
   import LaunchSettings from "./LaunchSettings.svelte";
+  import VersionSettings from "./VersionSettings.svelte";
   import AttentionSettings from "./AttentionSettings.svelte";
   import RepairSettings from "./RepairSettings.svelte";
   import SdkStatusSettings from "./SdkStatusSettings.svelte";
@@ -144,6 +145,7 @@
           <button class="btn small" onclick={() => { app.dialog = null; openWelcome(); }}>{tr("set.welcomeAgain")}</button>
         </div>
         <small class="muted">{tr("set.welcomeNote")}</small>
+        <VersionSettings />
         {/if}
         {#if settingsNav.tab === "appearance"}
         <div class="row">
