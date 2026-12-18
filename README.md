@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/rustyex/rustyex/releases/latest"><img alt="Release 0.1.0 preview" src="https://img.shields.io/badge/release-0.1.0%20preview-1f1f23"></a>
-  <img alt="Platform macOS" src="https://img.shields.io/badge/platform-macOS-1f1f23?logo=apple&logoColor=white">
+  <img alt="Platform macOS" src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-1f1f23">
   <img alt="Built with Rust and Tauri" src="https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri%202-c8693a?logo=rust&logoColor=white">
   <img alt="Svelte 5" src="https://img.shields.io/badge/UI-Svelte%205-1f1f23?logo=svelte&logoColor=ff3e00">
   <a href="LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/license-MIT-c8693a"></a>
@@ -182,7 +182,7 @@ The app is not signed with an Apple Developer ID yet, so macOS blocks it on the 
 
 ### Linux and Windows
 
-No release builds exist yet. The code builds for both systems, but no one has run it on a real desktop. [docs/PLATFORMS.md](docs/PLATFORMS.md) lists what works on each system. [docs/PORTING.md](docs/PORTING.md) has the open problems.
+CI builds a deb package and an AppImage for Linux and an installer for Windows on every change. These versions are new and less tested than the Mac version. [docs/PLATFORMS.md](docs/PLATFORMS.md) lists what works on each system. [docs/PORTING.md](docs/PORTING.md) has the open problems.
 
 ### Build from source
 
@@ -259,7 +259,7 @@ Run `pnpm dev` and open http://localhost:1420/?demo in a browser. The app then u
 ## FAQ
 
 **Does it work on Windows or Linux?**
-Partly. The code builds for both, but no one has run it on a real desktop yet. See [docs/PLATFORMS.md](docs/PLATFORMS.md).
+Yes. CI builds installers for both on every change. These versions are new and less tested than the Mac version. See [docs/PLATFORMS.md](docs/PLATFORMS.md).
 
 **Why do I need my own integration?**
 Webex requires a client secret for the login. A shared secret in an open source app would be public.

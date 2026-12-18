@@ -72,7 +72,7 @@ const privacy = [
 
 const faq = [
   ['Is rustyex official?', 'No. rustyex is an independent project. It is not affiliated with, endorsed by or sponsored by Cisco. Webex is a trademark of Cisco.'],
-  ['Which systems does it run on?', 'The release build runs on Macs with Apple silicon. The code builds for Linux and Windows, but no one has run it on a real desktop yet.'],
+  ['Which systems does it run on?', 'rustyex runs on macOS with Apple silicon, on Linux and on Windows. Linux comes as a deb package and an AppImage, Windows as an installer. The Linux and Windows versions are new and less tested than the Mac version.'],
   ['Why do I need my own integration?', 'Webex requires a client secret for the login. A shared secret in an open source app would be public. You create an integration at developer.webex.com and paste its client ID and secret into rustyex.'],
   ['Do calls work out of the box?', 'Calls open in the Webex app by default. The default build has no Cisco code. In-app calls, video backgrounds and synced reactions need the Webex JS SDK file, which you add yourself. The SDK carries terms that are not open source.'],
   ['Where is my data stored?', 'Messages sit in a local SQLite database on your computer. The client secret and the token live in the system keychain in release builds.'],
@@ -132,13 +132,13 @@ const faq = [
       <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="wrap">
         <p class="pill reveal">Open source and unofficial</p>
-        <h1 class="reveal"><span>Webex on your desktop.</span><span class="grad">Fast, local and yours.</span></h1>
+        <h1 class="reveal"><span>A fast, native</span><span class="grad">desktop client for Webex.</span></h1>
         <p class="lead reveal">rustyex is a native desktop client for Webex messaging, meetings and calls. Its core is written in Rust. It keeps a local cache of your messages, so spaces open at once and search covers your whole history.</p>
         <div class="cta reveal">
-          <a class="btn primary" href={gh + '/releases/latest'}>Download for macOS</a>
+          <a class="btn primary" href={gh + '/releases/latest'}>Download</a>
           <a class="btn" href={gh}>View on GitHub</a>
         </div>
-        <p class="meta reveal">Version {version} preview · macOS on Apple silicon · Linux and Windows in progress · MIT license</p>
+        <p class="meta reveal">Version {version} preview · macOS, Linux and Windows · MIT license</p>
       </div>
       <div class="hero-shot">
         <img src={shot('themes')} alt="Five rustyex windows in different color themes, stacked with offsets" width="3200" height="2012" fetchpriority="high" decoding="async" />
@@ -260,9 +260,9 @@ const faq = [
       <div class="wrap reveal">
         <img src="/brand/rustyex_icon.svg" alt="" width="72" height="72" />
         <h2>Try rustyex today</h2>
-        <p class="lead">Download the preview for macOS, or build it from source on any system.</p>
+        <p class="lead">Download the preview for macOS, Linux or Windows, or build it from source.</p>
         <div class="cta">
-          <a class="btn primary" href={gh + '/releases/latest'}>Download for macOS</a>
+          <a class="btn primary" href={gh + '/releases/latest'}>Download</a>
           <a class="btn" href={gh + '/blob/main/docs/DEVELOPMENT.md'}>Build from source</a>
         </div>
       </div>
