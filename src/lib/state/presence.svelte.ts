@@ -1,7 +1,7 @@
 import { api, isTauri } from "../api";
 import { getSdk } from "../bridge/sdk";
 import { t } from "../i18n.svelte";
-import { availabilityOf, createLivePresence, createMockPresenceSdk, LONG_TTL_S, setMyStatus, type Availability, type LivePresence } from "../bridge/presence";
+import { availabilityOf, createLivePresence, createMockPresenceSdk, lastSetError, LONG_TTL_S, setMyStatus, type Availability, type LivePresence } from "../bridge/presence";
 import { errText } from "../util";
 import { app, notify } from "./core.svelte";
 import { visibleRooms } from "./sections.svelte";
@@ -19,8 +19,9 @@ export function statusOf(id: string | null | undefined): string | null {
   return (id && app.presence[id]) || null;
 }
 
-export function setPresence(list: { id: string; status: string | null }[]) {
+export function setPresence(list: { id: string; status: string | null }[], source = "live") {
   for (const p of list) {
+    if (p.id === app.me?.id && app.presence[p.id] !== p.status) plog("own " + source + " " + String(p.status));
     if (app.presence[p.id] !== p.status) app.presence[p.id] = p.status;
     if (p.id === app.me?.id && !pending) adoptOwn(p.status);
   }
@@ -74,7 +75,7 @@ export async function setAvailability(mode: Availability, duration: Duration = "
   try {
     if (app.settings.bridge !== false) {
       const sdk = isTauri ? await getSdk(await api.accessToken()) : demoSdk();
-      if (!(await setMyStatus(sdk, mode, ttl))) throw new Error(t("notice.presence.refused"));
+      if (!(await setMyStatus(sdk, mode, ttl, me.id))) { plog("set " + mode + " failed " + (lastSetError ?? "")); throw new Error(t("notice.presence.refused")); }
     }
   } catch (e) {
     applyOwn(before.mode, before.until);
@@ -106,7 +107,7 @@ export async function refreshPresence() {
   const others = visibleRooms().filter((r) => r.isDirect && r.personId).map((r) => r.personId!);
   const ids = [...new Set(app.me ? [app.me.id, ...others] : others)];
   if (ids.length === 0) return;
-  try { setPresence(await api.peopleStatus(ids)); } catch { /* presence is optional */ }
+  try { setPresence(await api.peopleStatus(ids), "people"); } catch { /* presence is optional */ }
   if (live && app.me) await live.track([app.me.id, ...ids]);
 }
 
@@ -159,15 +160,25 @@ const markUse = () => {
 const onVisible = () => { if (!document.hidden) { lastUse = Date.now(); onReturn(); } };
 const USE_EVENTS = ["pointerdown", "keydown", "wheel", "focus"] as const;
 
+/** Writes a short line to the UI log. It holds states only, never ids or names. */
+function plog(msg: string) {
+  if (!isTauri) return;
+  void import("@tauri-apps/api/core").then(({ invoke }) => invoke("ui_log", { msg: "[presence] " + msg })).catch(() => {});
+}
+
 async function heartbeat() {
   const me = app.me;
-  if (!me || !isTauri || app.settings.bridge === false || pending) return;
-  if (mine.mode !== "active" || document.hidden || Date.now() - lastUse > IDLE_MS) return;
-  if (BUSY.has(app.presence[me.id] ?? "")) return;
+  if (!me || !isTauri || app.settings.bridge === false || pending) return plog("skip setup");
+  if (mine.mode !== "active" || document.hidden || Date.now() - lastUse > IDLE_MS) {
+    return plog("skip mode=" + mine.mode + " hidden=" + document.hidden + " idleS=" + Math.round((Date.now() - lastUse) / 1000));
+  }
+  if (BUSY.has(app.presence[me.id] ?? "")) return plog("skip busy=" + app.presence[me.id]);
   try {
     const sdk = await getSdk(await api.accessToken());
-    if (await setMyStatus(sdk, "active", ACTIVE_TTL_S)) app.presence[me.id] = "active";
-  } catch { /* presence is optional */ }
+    const ok = await setMyStatus(sdk, "active", ACTIVE_TTL_S, me.id);
+    if (!ok) plog("heartbeat failed " + (lastSetError ?? ""));
+    if (ok) app.presence[me.id] = "active";
+  } catch (e) { plog("heartbeat sdk " + String((e as Error)?.name ?? "Error").slice(0, 40)); }
 }
 
 function startHeartbeat() {

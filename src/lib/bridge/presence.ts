@@ -54,15 +54,44 @@ export function parseUpdate(data: Any): PresenceUpdate | null {
   return { id, status: fromWebexStatus(raw) };
 }
 
-/** Sets my availability. A ttl in seconds ends it. Returns true when Webex accepted it. */
-export async function setMyStatus(sdk: Any, a: Availability, ttlSeconds?: number): Promise<boolean> {
+/**
+ * Sets my availability. A ttl in seconds ends it. Returns true when Webex accepted it.
+ * The SDK takes the user id from its device, and rustyex does not register a device. The SDK then sends no subject
+ * and Webex answers HTTP 400. So rustyex sends the same request with the uuid from my People API id.
+ */
+export async function setMyStatus(sdk: Any, a: Availability, ttlSeconds?: number, personId?: string): Promise<boolean> {
   try {
-    await sdk.internal.presence.setStatus(toWebexStatus(a), ttlSeconds);
+    const dev = sdk.internal.device;
+    const uid = (typeof dev?.userId === "string" && dev.userId) || (personId ? uuidOf(personId) : null);
+    const status = toWebexStatus(a);
+    if (uid && typeof sdk.request === "function") {
+      const body: Any = { subject: uid, eventType: status, ttl: ttlSeconds };
+      if (status !== "dnd") body.label = uid;
+      await sdk.request({ method: "POST", api: "apheleia", resource: "events", body });
+    } else {
+      await sdk.internal.presence.setStatus(status, ttlSeconds);
+    }
+    lastSetError = null;
     return true;
-  } catch {
+  } catch (e) {
+    const err = e as { name?: unknown; statusCode?: unknown };
+    lastSetError = (typeof err?.name === "string" ? err.name.slice(0, 40) : "Error") + (err?.statusCode ? " HTTP " + String(err.statusCode).slice(0, 3) : "");
     return false;
   }
 }
+
+/** The user uuid inside a People API id, or the id itself when it is a uuid. Null when neither. */
+export function uuidOf(personId: string): string | null {
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (uuid.test(personId)) return personId;
+  try {
+    const last = atob(personId.replace(/-/g, "+").replace(/_/g, "/")).split("/").pop() ?? "";
+    return uuid.test(last) ? last : null;
+  } catch { return null; }
+}
+
+/** Error name and HTTP status of the last failed setMyStatus, or null. It holds no ids or text. */
+export let lastSetError: string | null = null;
 
 export interface LiveDeps {
   getSdk: () => Promise<Any>;

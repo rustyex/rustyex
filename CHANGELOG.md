@@ -3,7 +3,7 @@
 ## Unreleased
 
 - The window shows at once after it was minimized for a while.
-- Your status turns from Away to Available as soon as you use the app again.
+- Your status turns from Away to Available as soon as you use the app again. Webex refused the status reports before, because the SDK sent them without your user id.
 
 ## 0.2.1 preview, 2026-12-18
 

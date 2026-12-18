@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availabilityOf, createLivePresence, createMockPresenceSdk, fromWebexStatus, parseUpdate, setMyStatus, toWebexStatus } from "./presence";
+import { availabilityOf, createLivePresence, createMockPresenceSdk, fromWebexStatus, parseUpdate, setMyStatus, toWebexStatus, uuidOf } from "./presence";
 
 describe("presence bridge", () => {
   it("maps statuses", () => {
@@ -43,5 +43,14 @@ describe("presence bridge", () => {
     const live = createLivePresence({ getSdk: async () => { throw new Error("x"); }, onUpdate: () => {} });
     await live.track(["a"]);
     expect(live.working).toBe(false);
+  });
+});
+
+describe("uuidOf", () => {
+  const uuid = "0d4c7b2e-1a2b-4c3d-8e9f-001122334455";
+  it("reads the uuid from a People API id", () => {
+    expect(uuidOf(btoa("ciscospark://us/PEOPLE/" + uuid))).toBe(uuid);
+    expect(uuidOf(uuid)).toBe(uuid);
+    expect(uuidOf("not an id")).toBeNull();
   });
 });
