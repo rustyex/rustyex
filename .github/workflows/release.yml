@@ -1,0 +1,122 @@
+name: Release
+
+# Builds release installers for Linux, Windows and macOS and uploads them to an existing GitHub release.
+# Create the release first, for example as a draft. Then run this workflow with its tag.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of the release, for example v0.2.0
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Free disk space
+        if: runner.os == 'Linux'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: Install Linux system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libasound2-dev patchelf pkg-config cmake clang xdg-utils file gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      # ort-sys 2.0.0-rc.12 copies DirectML.dll to <target>/<profile>/build and then to its
+      # examples and deps subfolders. Cargo 1.100 puts build script output one level deeper, so
+      # those subfolders do not exist and the build script panics. The junctions point them to
+      # the real deps and examples folders, where the test binaries can load the DLL.
+      - name: Prepare the folders for the ONNX Runtime DLL
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          foreach ($p in 'debug', 'release') {
+            New-Item -ItemType Directory -Force "target/$p/deps", "target/$p/examples", "target/$p/build" | Out-Null
+            foreach ($d in 'deps', 'examples') {
+              $link = "target/$p/build/$d"
+              # A cache restore can bring back a real folder or a broken link. Replace either.
+              $item = Get-Item -LiteralPath $link -Force -ErrorAction SilentlyContinue
+              if ($item -and $item.LinkType) { $item.Delete() }
+              elseif ($item) { Remove-Item -LiteralPath $link -Recurse -Force }
+              try {
+                New-Item -ItemType Junction -Path $link -Target (Resolve-Path "target/$p/$d") -ErrorAction Stop | Out-Null
+              } catch {
+                # A plain folder still stops the panic. Only the DLL placement differs.
+                New-Item -ItemType Directory -Force $link | Out-Null
+              }
+            }
+          }
+
+      - run: pnpm install --frozen-lockfile
+
+      # tauri.windows.conf.json bundles src-tauri/windows-dlls/DirectML.dll next to the exe.
+      # tauri-build stops when the file is missing, so it must exist before the first cargo
+      # call that builds src-tauri. ort-sys downloads the DLL into its cache folder.
+      - name: Stage DirectML.dll for the Windows build
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cargo check --release -p rustyex-transcribe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/stage-directml.mjs
+          if ($LASTEXITCODE -ne 0) {
+            # A cache restore can skip the ort-sys build script while the ort cache folder is empty.
+            # A clean ort-sys build downloads the archive again.
+            cargo clean --release -p ort-sys
+            cargo check --release -p rustyex-transcribe
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            node scripts/stage-directml.mjs
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          if (-not (Test-Path src-tauri/windows-dlls/DirectML.dll)) { throw "src-tauri/windows-dlls/DirectML.dll is missing." }
+
+      - name: Build the Linux packages
+        if: runner.os == 'Linux'
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1
+          NO_STRIP: true
+        run: pnpm tauri build --bundles deb,appimage
+
+      - name: Build the Windows installer
+        if: runner.os == 'Windows'
+        run: pnpm tauri build --bundles nsis
+
+      - name: Build the macOS disk image
+        if: runner.os == 'macOS'
+        run: pnpm tauri build --bundles dmg
+
+      - name: Upload to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          files=(target/release/bundle/deb/*.deb target/release/bundle/appimage/*.AppImage target/release/bundle/nsis/*.exe target/release/bundle/dmg/*.dmg)
+          if [ ${#files[@]} -eq 0 ]; then echo "No installer found."; exit 1; fi
+          gh release upload "${{ inputs.tag }}" "${files[@]}" --clobber

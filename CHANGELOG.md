@@ -1,6 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 preview, 2026-12-18
+
+### Changed
+
+- In German, shortcut hints show Leertaste for Space and Strg for Ctrl.
+- rustyex is licensed under MIT only. LICENSE-MIT is now LICENSE, and LICENSE-APACHE is removed.
+
+### Fixed
+
+- Saved messages failed when the installed SDK file had no flag plugin. rustyex now sends the same requests to the userApps service itself.
 
 ### Added
 
