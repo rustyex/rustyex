@@ -145,3 +145,25 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "7z could not list $($installer.Name)." }
           if (-not ($list | Select-String -SimpleMatch 'DirectML.dll')) { throw "$($installer.Name) holds no DirectML.dll." }
           Write-Output "$($installer.Name) holds DirectML.dll."
+
+  # Smoke tests of demo mode in headless Chromium. They need no Rust build.
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e
+      - name: Upload the traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-test-results
+          path: test-results/
+          retention-days: 7

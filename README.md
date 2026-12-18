@@ -247,6 +247,8 @@ Calls open in the Webex app by default. The default build has no Cisco code. In-
 
 Run `pnpm dev` and open http://localhost:1420/?demo in a browser. The app then uses fake data and needs no account. Add flags to the address to open specific views. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for the list.
 
+Run `pnpm e2e` for the end-to-end smoke tests of demo mode. Playwright starts the vite dev server on a free port and runs 15 tests in headless Chromium. Install the browser once with `pnpm exec playwright install chromium`. The tests cover spaces, sending, the reaction popover, the settings tabs, the room filters, the command palette, inbox triage, snippets, favorites, focus mode, search, threads and the compose and join links. A test fails when the page throws an error.
+
 ## Project layout
 
 - `crates/webex-api` has the REST client and the Mercury websocket for live events.
