@@ -72,7 +72,7 @@
     { id: "integrations", label: "Integrations" },
     { id: "advanced", label: "Advanced" },
   ];
-  const tabEls: Record<string, HTMLElement | undefined> = {};
+  const tabEls = $state<Record<string, HTMLElement | undefined>>({});
   function tabKey(e: KeyboardEvent) {
     const i = TABS.findIndex((t) => t.id === settingsNav.tab);
     const wide = e.key === "ArrowDown" || e.key === "ArrowUp";

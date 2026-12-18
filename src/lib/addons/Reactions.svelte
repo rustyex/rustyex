@@ -67,7 +67,9 @@
   // The popover has a fixed place, so a scroll of the message list closes it.
   $effect(() => {
     if (!openEmoji) return;
-    const onScroll = (e: Event) => { if (!popEl?.contains(e.target as Node)) close(); };
+    // Late layout shifts of the list also scroll it. Ignore scrolls right after the popover opens.
+    const openedAt = performance.now();
+    const onScroll = (e: Event) => { if (performance.now() - openedAt > 1000 && !popEl?.contains(e.target as Node)) close(); };
     window.addEventListener("scroll", onScroll, true);
     return () => window.removeEventListener("scroll", onScroll, true);
   });

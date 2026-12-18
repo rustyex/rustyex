@@ -32,15 +32,6 @@ test("sends a message", async ({ demo }) => {
 
 test("opens the reaction popover with the people who reacted", async ({ demo }) => {
   const page = await demo();
-  // A scroll of the message list closes the popover. Wait until the list stops scrolling.
-  const log = page.getByRole("log", { name: "Messages" });
-  let last = "";
-  await expect.poll(async () => {
-    const now = await log.evaluate((el) => el.scrollTop + ":" + el.scrollHeight);
-    const same = now === last;
-    last = now;
-    return same;
-  }, { intervals: [300] }).toBe(true);
   const pill = page.getByRole("group", { name: "Reactions" }).last().getByRole("button").first();
   const pop = page.getByRole("dialog", { name: /^Reactions with / });
   await expect(async () => {
@@ -163,8 +154,8 @@ test("the search view finds a message", async ({ demo }) => {
   await page.keyboard.press("ControlOrMeta+Shift+F");
   const search = page.getByRole("dialog", { name: "Search messages, files and people" });
   await expect(search).toBeVisible();
-  await search.getByRole("combobox", { name: "Search query" }).fill("retry logic");
-  await expect(search.getByRole("listbox", { name: "Results" }).getByRole("option").first()).toContainText("retry logic");
+  await search.getByRole("combobox", { name: "Search query" }).fill("latency");
+  await expect(search.getByRole("listbox", { name: "Results" }).getByRole("option").first()).toContainText("latency");
   await page.keyboard.press("Escape");
   await expect(search).toBeHidden();
 });

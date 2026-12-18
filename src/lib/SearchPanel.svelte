@@ -266,7 +266,7 @@
           </li>
         {/each}
         {#if files.length > 0}<li class="sec" role="presentation">Files</li>{/if}
-        {#each files as file, k (file.url)}
+        {#each files as file, k (file.url + ":" + k)}
           {@const i = people.length + hits.length + k}
           <li id="hit-{i}" role="option" aria-selected={i === active}>
             <button class:active={i === active} onclick={() => choose({ kind: "file", file })} onpointermove={() => (active = i)} tabindex="-1">
