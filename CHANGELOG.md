@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The SDK install helper in Settings, Advanced shows one command for macOS, Linux or Windows with a copy button. The command downloads the webex package 3.13.1 from npm and writes webex-sdk.js into the SDK folder. It needs no Node or pnpm. docs/SDK.md has the same commands for each system.
+
 ### Added
 
 - While an outgoing direct call rings, my camera fills the call stage as a preview and the avatar of the other person pulses. A soft 425 Hz ringback tone plays until somebody answers. Settings, Audio and video turns it off, and quiet hours and Do not disturb mute it. The demo shows it with `?demo&call=ringing`.

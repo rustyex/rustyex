@@ -17,16 +17,39 @@ The default rustyex build has no Cisco code. At run time it loads the one file t
 
 You need the browser bundle of the `webex` npm package. It is the file `umd/webex.min.js`. It sets the global `Webex`. The first line of the file is `/*! Webex JS SDK v3.13.1 */`.
 
-1. Install Node and pnpm.
-2. Make an empty folder and open it in a terminal.
-3. Run `pnpm init`.
-4. Run `pnpm add webex@3.13.1`. This fetches the SDK from npm under the Cisco terms.
-5. Copy the bundle into the SDK folder of rustyex under the name `webex-sdk.js`.
+Settings, Advanced shows a command for your system with a copy button. It downloads the npm package `webex` 3.13.1 under the Cisco terms and writes `webex-sdk.js` into the SDK folder. You do not need Node or pnpm. The same commands are below.
+
+### macOS
+
+Paste this into Terminal.
 
 ```sh
-mkdir -p "$HOME/Library/Application Support/dev.rustyex.app/sdk"
-cp -L node_modules/webex/umd/webex.min.js "$HOME/Library/Application Support/dev.rustyex.app/sdk/webex-sdk.js"
+mkdir -p "$HOME/Library/Application Support/dev.rustyex.app/sdk" && cd "$HOME/Library/Application Support/dev.rustyex.app/sdk" && curl -fsSL https://registry.npmjs.org/webex/-/webex-3.13.1.tgz | tar -xzO package/umd/webex.min.js > webex-sdk.js
 ```
+
+### Linux
+
+Paste this into a terminal. It needs curl.
+
+```sh
+mkdir -p "$HOME/.local/share/dev.rustyex.app/sdk" && cd "$HOME/.local/share/dev.rustyex.app/sdk" && curl -fsSL https://registry.npmjs.org/webex/-/webex-3.13.1.tgz | tar -xzO package/umd/webex.min.js > webex-sdk.js
+```
+
+If `XDG_DATA_HOME` is set, the folder is `$XDG_DATA_HOME/dev.rustyex.app/sdk`. Settings, Advanced shows the exact folder.
+
+### Windows
+
+Paste this into PowerShell. Windows 10 and 11 include curl.exe and tar.exe.
+
+```powershell
+$d = "$env:APPDATA\dev.rustyex.app\sdk"; New-Item -ItemType Directory -Force $d | Out-Null; Set-Location $d; curl.exe -fsSL -o webex.tgz https://registry.npmjs.org/webex/-/webex-3.13.1.tgz; tar.exe -xzf webex.tgz package/umd/webex.min.js; Move-Item -Force package/umd/webex.min.js webex-sdk.js; Remove-Item -Recurse -Force webex.tgz, package
+```
+
+### By hand
+
+1. Download https://registry.npmjs.org/webex/-/webex-3.13.1.tgz.
+2. Open the archive and take the file `package/umd/webex.min.js`.
+3. Rename it to `webex-sdk.js` and put it into the SDK folder that Settings, Advanced shows.
 
 6. Open rustyex. Go to Settings, then Advanced. The section "Install the Webex SDK file" shows the folder and opens it in Finder or the file manager. Click "Check the file" after you placed the file. Settings, Meetings has "Check again" with the version and the size of the file.
 7. Turn on "Join meetings in rustyex".

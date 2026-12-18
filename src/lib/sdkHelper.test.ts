@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SdkFileStatus } from "./api/sdk";
-import { needsAutoCheck, sdkHelperVerdict } from "./sdkHelper";
+import { needsAutoCheck, sdkHelperVerdict, sdkInstallCommand } from "./sdkHelper";
 
 const base: SdkFileStatus = { dir: "/d", path: "/d/webex-sdk.js", exists: false, size: null, sha256: null, version: null, valid: false, problem: null, tested: false };
 
@@ -46,5 +46,22 @@ describe("sdkHelperVerdict", () => {
     expect(sdkHelperVerdict(null, true).text).toBe("Checking the folder.");
     expect(sdkHelperVerdict(null, false).tone).toBe("idle");
     expect(sdkHelperVerdict(base, false, "denied").tone).toBe("bad");
+  });
+});
+
+describe("sdkInstallCommand", () => {
+  it("builds a shell command with a quoted folder", () => {
+    const c = sdkInstallCommand("macos", "/Users/a b/it's/sdk");
+    expect(c).toContain("mkdir -p '/Users/a b/it'\\''s/sdk'");
+    expect(c).toContain("tar -xzO package/umd/webex.min.js > webex-sdk.js");
+  });
+  it("expands a leading tilde through HOME", () => {
+    expect(sdkInstallCommand("linux", "~/.local/share/x")).toContain(`mkdir -p "$HOME"'/.local/share/x'`);
+  });
+  it("builds a PowerShell command on Windows", () => {
+    const c = sdkInstallCommand("windows", "C:\\Users\\o'k\\sdk");
+    expect(c).toContain("$d = 'C:\\Users\\o''k\\sdk'");
+    expect(c).toContain("curl.exe");
+    expect(c).toContain("Move-Item -Force package/umd/webex.min.js webex-sdk.js");
   });
 });
