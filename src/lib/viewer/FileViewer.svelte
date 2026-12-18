@@ -26,7 +26,11 @@
   let zoomer = $state<{ zoom: (c: "in" | "out" | "reset") => void }>();
   let pressedOutside = false;
 
-  const reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Read at each transition, so a change of the system setting applies at once.
+  const reduced = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Reduced motion swaps the scale for a short cross fade.
+  function panelIn(node: Element) { return reduced() ? fade(node, { duration: 120 }) : scaleT(node, { start: 0.96, duration: 220, easing: cubicOut }); }
+  function panelOut(node: Element) { return reduced() ? fade(node, { duration: 100 }) : scaleT(node, { start: 0.98, duration: 120 }); }
   const v = $derived(app.viewer);
   const count = $derived(v?.items.length ?? 0);
 
@@ -158,7 +162,7 @@
 {#if v && shown}
   <div
     class="backdrop"
-    transition:fade={{ duration: reduced ? 0 : 160 }}
+    transition:fade={{ duration: reduced() ? 120 : 160 }}
     onpointerdown={(e) => (pressedOutside = e.target === e.currentTarget)}
     onclick={(e) => { if (pressedOutside && e.target === e.currentTarget) close(); pressedOutside = false; }}
     role="presentation"
@@ -170,8 +174,8 @@
       aria-modal="true"
       aria-label="Preview of {shown.name}"
       tabindex="-1"
-      in:scaleT={{ start: 0.96, duration: reduced ? 0 : 220, easing: cubicOut }}
-      out:scaleT={{ start: 0.98, duration: reduced ? 0 : 120 }}
+      in:panelIn
+      out:panelOut
     >
       <header>
         <span class="badge" aria-hidden="true"><Icon name={ICONS[shown.kind]} size={18} /><span class="ext">{extOf(shown.name).slice(0, 4)}</span></span>
@@ -219,7 +223,7 @@
           <ImageView src={load.src} name={shown.name} bind:this={zoomer} />
         {:else if load.kind === "video" && load.src}
           <!-- svelte-ignore a11y_media_has_caption -->
-          <video class="media" src={load.src} controls autoplay={!reduced} playsinline></video>
+          <video class="media" src={load.src} controls autoplay={!reduced()} playsinline></video>
         {:else if load.kind === "audio" && load.src}
           <div class="center"><span class="big" aria-hidden="true"><Icon name="mic" size={44} /></span><audio src={load.src} controls></audio></div>
         {:else if load.kind === "text" && load.text !== undefined}
@@ -250,7 +254,7 @@
   .panel { display: flex; flex-direction: column; width: min(1120px, 100%); height: min(880px, 100%); border: 1px solid var(--glass-border); border-radius: 16px; overflow: hidden; outline: none; box-shadow: var(--glass-edge), 0 30px 80px light-dark(rgba(60, 32, 12, 0.28), rgba(0, 0, 0, 0.6)), 0 4px 14px light-dark(rgba(60, 32, 12, 0.1), rgba(0, 0, 0, 0.4)) !important; }
   header { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s3) var(--s3) var(--s4); border-bottom: 1px solid var(--glass-border); }
   .badge { position: relative; display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
-  .badge .ext { position: absolute; bottom: -4px; right: -6px; padding: 0 4px; border-radius: 4px; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; background: var(--accent-grad); color: var(--accent-fg); }
+  .badge .ext { position: absolute; bottom: -4px; right: -6px; padding: 0 4px; border-radius: 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; background: var(--accent-grad); color: var(--accent-fg); }
   .badge .ext:empty { display: none; }
   .title { flex: 1; min-width: 0; }
   h2 { margin: 0; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -269,6 +273,7 @@
   .big.tile .ext { position: absolute; bottom: 14px; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; background: var(--accent-grad); color: var(--accent-fg); }
   .spinner { width: 26px; height: 26px; border-radius: 50%; border: 2.5px solid var(--border-strong); border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
   .media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
   .center audio { width: min(420px, 100%); }
   .text { position: absolute; inset: 0; margin: 0; overflow: auto; padding: var(--s5) var(--s6); font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; color: var(--fg); background: var(--bg-elev); outline: none; }

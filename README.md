@@ -68,7 +68,7 @@ All screenshots show demo mode with fake data.
 - Focus mode. Pick folders and keep your VIP people. While it is on, the room list, the badge, the menu bar count and notifications show only those. Toggle it from the menu bar, the command palette or Cmd+Shift+M. An optional end time turns it off.
 - A menu bar item with the unread count and the next meeting. Its menu has Open, Join, New message, a Quiet hours switch and Quit.
 - A global shortcut that brings rustyex to the front and opens the command palette. The default is Cmd+Shift+Space on macOS and Ctrl+Shift+Space on Linux and Windows. Change it in Settings, General.
-- Presence of your contacts and your own availability with a duration.
+- Presence of your contacts and your own availability with a duration. The avatar menu groups the durations in a submenu for Do not disturb and Away.
 - A line under the message list that shows who types. rustyex receives typing events and never sends them.
 - Name suggestion in direct spaces. After Hi, Hello or Hallo, Tab adds the first name of the other person.
 - A bookmarks bar for each space. You keep links under the header. They stay on your Mac.
@@ -143,7 +143,7 @@ All screenshots show demo mode with fake data.
 - Comfortable and compact density and an adjustable text size.
 - A liquid glass look in the style of macOS 26. The top bar, rail, menus, dialogs, command palette, toasts, composer and call controls are glass. The message list stays solid.
 - Reduce transparency in Settings, Appearance. It also follows the system setting. Every surface turns solid.
-- Accessibility. The app passes the axe-core rules in the demo views, in light and dark themes. Menus, dialogs and tab lists work with the keyboard. The app follows the system settings for reduced motion, reduced transparency and increased contrast. Message lists and toasts announce new content to screen readers.
+- Accessibility. The app passes the axe-core rules in the demo views, in light and dark themes. Menus, dialogs and tab lists work with the keyboard. The app follows the system settings for reduced motion, reduced transparency and increased contrast. Under reduced motion, overlays fade in and nothing moves. Message lists and toasts announce new content to screen readers.
 - An optional translucent window. On macOS 26 and newer it uses the Liquid Glass material of AppKit. Older versions use the sidebar material. A second option uses the system accent color. Both are off by default.
 
 ## Platforms

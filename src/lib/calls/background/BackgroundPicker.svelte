@@ -55,7 +55,7 @@
   button:disabled { opacity: 0.5; cursor: default; }
   .sw { display: grid; place-items: center; width: 56px; height: 34px; border-radius: var(--radius-sm); background: var(--bg-sunken) center / cover no-repeat; border: 1px solid var(--border); color: var(--fg-muted); }
   .sw.blur { background-image: radial-gradient(circle at 50% 60%, #8c96a6 0 22%, transparent 48%), linear-gradient(135deg, #5d6b7d, #a7b0bd 55%, #6f7a88); filter: saturate(0.8); }
-  .cap { font-size: 11px; line-height: 1.2; color: var(--fg-muted); }
+  .cap { font-size: 12px; line-height: 1.2; color: var(--fg-muted); }
   button[aria-checked="true"] .cap { color: var(--accent); font-weight: 650; }
   .small .sw { width: 46px; height: 28px; }
 </style>

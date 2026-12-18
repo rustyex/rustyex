@@ -83,7 +83,7 @@
   .lbl { position: absolute; left: calc(100% + var(--s3)); top: 50%; z-index: 50; padding: var(--s1) var(--s2); border-radius: var(--radius); background: var(--bg-elev); color: var(--fg); border: 1px solid var(--glass-border); box-shadow: 0 4px 14px light-dark(rgba(60, 32, 12, 0.16), rgba(0, 0, 0, 0.45)); font-size: 12px; font-weight: 500; line-height: 1.3; white-space: nowrap; pointer-events: none; opacity: 0; transform: translate(-4px, -50%); transition: opacity 0.12s, transform 0.12s; }
   .item:hover .lbl, .item:focus-visible .lbl { opacity: 1; transform: translate(0, -50%); transition-delay: 0.15s; }
   @media (prefers-reduced-motion: reduce) { .lbl { transition: none; transform: translate(0, -50%); } }
-  .badge { position: absolute; top: -2px; right: -6px; display: inline-grid; place-items: center; line-height: 1; text-box: trim-both cap alphabetic; font-variant-numeric: tabular-nums; box-sizing: border-box; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px; background: var(--danger); color: var(--danger-fg); font-size: 10px; font-weight: 700; }
+  .badge { position: absolute; top: -2px; right: -6px; display: inline-grid; place-items: center; line-height: 1; text-box: trim-both cap alphabetic; font-variant-numeric: tabular-nums; box-sizing: border-box; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px; background: var(--danger); color: var(--danger-fg); font-size: 11px; font-weight: 700; }
   .conn { display: inline-flex; padding: var(--s1); }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fg-muted); }
   .dot.online { background: var(--ok); }

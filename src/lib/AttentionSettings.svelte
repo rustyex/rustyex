@@ -67,7 +67,7 @@
   h3 { margin: var(--s4) 0 var(--s1); font-size: 13px; font-weight: 650; }
   .check { display: flex; align-items: flex-start; gap: var(--s3); cursor: pointer; }
   .check input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--accent); }
-  .check.small { align-items: center; }
+  .check.small { align-items: center; min-height: 24px; }
   .check.small input { margin-top: 0; }
   small { display: block; font-size: 12px; }
   .vips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s1); }

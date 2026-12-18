@@ -416,7 +416,7 @@
   .chip:hover { background: var(--bg-hover); color: var(--fg); }
   .chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
     .chips.saved { padding-top: 0; }
-  .arch-note { font-size: 11px; align-self: center; }
+  .arch-note { font-size: 12px; align-self: center; }
   .room.low .title { opacity: 0.7; }
   .chip.sv { padding: 0; gap: 0; overflow: hidden; }
   .chip.sv:hover { background: var(--bg-hover); color: var(--fg); }
@@ -463,7 +463,7 @@
   .room.muted .title { color: var(--fg-muted); }
   .flag { color: var(--fg-muted); display: inline-flex; }
   .flag.draft { color: var(--accent); }
-  .time { font-size: 11px; color: var(--fg-muted); flex: none; }
+  .time { font-size: 12px; color: var(--fg-muted); flex: none; }
   .badge { display: inline-grid; place-items: center; line-height: 1; text-box: trim-both cap alphabetic; font-variant-numeric: tabular-nums; box-sizing: border-box; min-width: 16px; height: 16px; padding: 0 5px; border-radius: 8px; background: var(--accent); color: var(--accent-fg); font-size: 11px; font-weight: 700; flex: none; box-shadow: none; }
   .badge.dot { min-width: 8px; width: 8px; height: 8px; padding: 0; background: var(--fg-muted); line-height: 8px; }
   .at { display: inline-grid; place-items: center; line-height: 1; width: 16px; height: 16px; border-radius: 50%; background: var(--warn); color: var(--warn-fg); font-size: 11px; font-weight: 700; flex: none; }

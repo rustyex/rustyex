@@ -1,6 +1,10 @@
 <script lang="ts" module>
   import type { IconName } from "./Icon.svelte";
-  export interface MenuItem { label: string; icon?: IconName; run: () => void; danger?: boolean; disabled?: boolean; separatorBefore?: boolean }
+  export interface MenuItem {
+    label: string; icon?: IconName; run: () => void; danger?: boolean; disabled?: boolean; separatorBefore?: boolean;
+    /** Rows of a submenu. Picking the row shows them in place of the list, with a Back row on top. */
+    submenu?: MenuItem[];
+  }
 </script>
 
 <script lang="ts">
@@ -19,17 +23,41 @@
   let open = $state(false);
   let menuEl = $state<HTMLElement>();
   let trigger = $state<HTMLElement>();
+  // The row whose submenu is open. Null shows the top level.
+  let sub = $state<MenuItem | null>(null);
+  // The submenu keeps the width of the top level, so the menu does not jump.
+  let lockW = $state(0);
+  const shown = $derived(sub?.submenu ?? items);
 
   async function toggle() {
-    open = !open;
-    if (open) { await tick(); menuEl?.querySelector<HTMLElement>("button:not(:disabled)")?.focus(); }
+    if (open) { close(); return; }
+    open = true;
+    await tick();
+    menuEl?.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
   }
-  function close() { open = false; }
+  function close() { open = false; sub = null; lockW = 0; }
+  function focusRow(label?: string) {
+    const rows = [...(menuEl?.querySelectorAll<HTMLElement>("button:not(:disabled)") ?? [])];
+    ((label && rows.find((b) => b.dataset.label === label)) || rows.find((b) => !b.classList.contains("back")))?.focus();
+  }
+  async function enter(it: MenuItem) { lockW = menuEl?.offsetWidth ?? 0; sub = it; await tick(); focusRow(); }
+  async function back() { const parent = sub?.label; sub = null; await tick(); focusRow(parent); }
   function closeAndRefocus() { close(); void tick().then(() => trigger?.focus()); }
-  function pick(it: MenuItem) { if (it.disabled) return; close(); it.run(); }
+  function pick(it: MenuItem) {
+    if (it.disabled) return;
+    if (it.submenu) { void enter(it); return; }
+    close();
+    it.run();
+  }
   function keydown(e: KeyboardEvent) {
     if (e.key === "Escape") { e.stopPropagation(); closeAndRefocus(); return; }
     if (e.key === "Tab") { close(); return; }
+    if (e.key === "ArrowLeft" && sub) { e.preventDefault(); void back(); return; }
+    if (e.key === "ArrowRight") {
+      const it = shown.find((i) => i.label === (document.activeElement as HTMLElement | null)?.dataset.label);
+      if (it?.submenu && !it.disabled) { e.preventDefault(); void enter(it); }
+      return;
+    }
     if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
     const els = [...(menuEl?.querySelectorAll<HTMLElement>("button:not(:disabled)") ?? [])];
     const i = els.indexOf(document.activeElement as HTMLElement);
@@ -45,12 +73,20 @@
   </button>
   {#if open}
     <div class="backdrop" role="presentation" onpointerdown={close}></div>
-    <div class="glass menu {placement}" role="menu" aria-label={label} tabindex="-1" bind:this={menuEl} onkeydown={keydown}>
-      {#each items as it (it.label)}
+    <div class="glass menu {placement}" role="menu" aria-label={sub ? sub.label : label} tabindex="-1" bind:this={menuEl} style:min-width={lockW ? lockW + "px" : undefined} onkeydown={keydown}>
+      {#if sub}
+        <button role="menuitem" class="back" onclick={back}>
+          <span class="flip"><Icon name="chevron" size={12} /></span>
+          <span><span class="sr-only">Back from</span> {sub.label}</span>
+        </button>
+        <hr />
+      {/if}
+      {#each shown as it (it.label)}
         {#if it.separatorBefore}<hr />{/if}
-        <button role="menuitem" class:danger={it.danger} disabled={it.disabled} onclick={() => pick(it)}>
+        <button role="menuitem" data-label={it.label} class:danger={it.danger} disabled={it.disabled} aria-haspopup={it.submenu ? "menu" : undefined} onclick={() => pick(it)}>
           {#if it.icon}<Icon name={it.icon} size={15} />{/if}
           <span>{it.label}</span>
+          {#if it.submenu}<span class="chev"><Icon name="chevron" size={12} /></span>{/if}
         </button>
       {/each}
     </div>
@@ -72,5 +108,8 @@
   button[role="menuitem"]:hover:not(:disabled), button[role="menuitem"]:focus-visible { background: var(--bg-hover); }
   button[role="menuitem"]:disabled { opacity: 0.45; cursor: default; }
   button.danger { color: var(--danger); }
+  button.back { font-weight: 600; }
+  .flip { display: inline-flex; transform: scaleX(-1); color: var(--fg-muted); }
+  .chev { margin-left: auto; padding-left: var(--s3); display: inline-flex; color: var(--fg-muted); }
   hr { border: 0; border-top: 1px solid var(--border); margin: var(--s1) 0; width: 100%; }
 </style>

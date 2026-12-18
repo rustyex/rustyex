@@ -377,7 +377,7 @@
   .form { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: var(--s3); }
   label { display: flex; flex-direction: column; gap: var(--s1); }
   .lbl { font-size: 12px; font-weight: 650; color: var(--fg-muted, var(--fg)); }
-  select { width: 100%; padding: var(--s2) var(--s3); border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--bg); color: var(--fg); font: inherit; }
+  select { width: 100%; border-radius: var(--radius); background-color: var(--bg); color: var(--fg); }
   .meterbox { display: flex; flex-direction: column; gap: var(--s1); }
   .meter { height: 8px; border-radius: 4px; background: var(--bg-sunken); border: 1px solid var(--border); overflow: hidden; }
   .fill { display: block; height: 100%; background: var(--ok); transition: width 0.06s linear; }

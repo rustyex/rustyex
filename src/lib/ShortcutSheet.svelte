@@ -48,7 +48,7 @@
 
 <style>
   section + section { margin-top: var(--s4); }
-  h3 { margin: 0 0 var(--s1); font-size: 11px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-muted); }
+  h3 { margin: 0 0 var(--s1); font-size: 12px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-muted); }
   dl { display: grid; grid-template-columns: 1fr auto; margin: 0; }
   dt, dd { margin: 0; padding: 5px 0; border-bottom: 1px solid var(--border); }
   dd { text-align: right; }

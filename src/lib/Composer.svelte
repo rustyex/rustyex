@@ -638,19 +638,19 @@
   .grow { flex: 1; }
   .rewrite { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin: 0 var(--s2) var(--s1); padding: var(--s2) var(--s3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-sunken); font-size: 13px; }
   .rw-body { min-width: 0; flex: 1; }
-  .rw-label { font-size: 11px; margin-bottom: 2px; }
+  .rw-label { font-size: 12px; margin-bottom: 2px; }
   .rw-text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 140px; overflow-y: auto; line-height: 1.45; }
   .rw-actions { display: flex; align-items: center; gap: var(--s2); flex: none; }
   .err { color: var(--danger); }
   .rwpop { left: var(--s2); right: auto; min-width: 180px; }
   .namehint { padding: 0 var(--s3) var(--s1); font-size: 12px; }
-  .hint { font-size: 11px; margin-right: var(--s1); white-space: nowrap; }
+  .hint { font-size: 12px; margin-right: var(--s1); white-space: nowrap; }
   @container (max-width: 420px) { .hint { display: none; } }
   .sendgroup { display: inline-flex; gap: 1px; }
   .send { padding: 0; width: 32px; height: 28px; border-radius: var(--radius) 0 0 var(--radius); }
-  .later { padding: 0; width: 22px; height: 28px; border-radius: 0 var(--radius) var(--radius) 0; }
+  .later { padding: 0; width: 24px; height: 28px; border-radius: 0 var(--radius) var(--radius) 0; }
   .laterpop { position: absolute; right: var(--s2); bottom: calc(100% + var(--s1)); min-width: 260px; padding: var(--s1); border: 1px solid var(--border); border-radius: var(--radius-glass); z-index: 30; animation: pop 0.1s ease-out; }
-  .lh { padding: var(--s1) var(--s2); font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-muted); }
+  .lh { padding: var(--s1) var(--s2); font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-muted); }
   .li { display: flex; justify-content: space-between; gap: var(--s4); width: 100%; padding: 6px var(--s2); border-radius: var(--radius-sm); text-align: left; }
   .li:hover, .li:focus-visible { background: var(--bg-active); }
   .li .muted { font-size: 12px; }

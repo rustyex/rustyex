@@ -360,7 +360,7 @@
   .dh.today { color: var(--accent); }
   .grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: 52px repeat(7, 1fr); position: relative; }
   .hours { position: relative; }
-  .hours span { position: absolute; right: var(--s2); transform: translateY(-50%); font-size: 11px; color: var(--fg-muted); font-variant-numeric: tabular-nums; }
+  .hours span { position: absolute; right: var(--s2); transform: translateY(-50%); font-size: 12px; color: var(--fg-muted); font-variant-numeric: tabular-nums; }
   .day { position: relative; border-left: 1px solid var(--border); background-image: linear-gradient(to bottom, var(--border) 1px, transparent 1px); }
   .day.today { background-color: var(--accent-soft); }
   .nowline { position: absolute; left: 0; right: 0; height: 2px; background: var(--danger); z-index: 2; pointer-events: none; }

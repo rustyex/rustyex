@@ -71,6 +71,7 @@
   .t { display: flex; flex-direction: column; min-width: 0; }
   .t strong { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pulse { display: inline-flex; border-radius: 50%; animation: ringpulse 1.4s ease-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
   @keyframes ringpulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 60%, transparent); } 100% { box-shadow: 0 0 0 14px transparent; } }
   .mtoasts { position: fixed; right: var(--s4); bottom: 96px; z-index: 94; display: flex; flex-direction: column; gap: var(--s2); width: 340px; max-width: calc(100vw - 32px); }
   .mt { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s3) var(--s4); border: 1px solid var(--border-strong); border-radius: var(--radius-glass-lg); animation: pop 0.14s ease-out; }

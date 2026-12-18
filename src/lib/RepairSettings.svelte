@@ -39,7 +39,7 @@
   .actions { display: flex; gap: var(--s2); }
   .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s1); }
   .steps li { display: flex; gap: var(--s3); align-items: baseline; }
-  .state { flex: none; width: 64px; font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.04em; color: var(--fg-muted); }
+  .state { flex: none; width: 72px; font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.04em; color: var(--fg-muted); }
   li.running .state { color: var(--accent); }
   li.done .state { color: var(--ok); }
   li.error .state { color: var(--danger); }

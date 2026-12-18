@@ -327,15 +327,15 @@
   .editor input, .editor select { flex: 1; min-width: 0; }
   .editor label { display: inline-flex; align-items: center; gap: 6px; color: var(--fg-muted); }
   ul { list-style: none; margin: 0; padding: 4px; overflow-y: auto; }
-  .sec { padding: 8px 8px 2px; font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-muted); }
+  .sec { padding: 8px 8px 2px; font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-muted); }
   li button { display: flex; flex-direction: column; gap: 1px; width: 100%; padding: 6px 8px; border-radius: var(--radius); text-align: left; }
   li button.active { background: var(--bg-active); }
   .meta { font-size: 12px; }
   .snip { overflow-wrap: anywhere; }
   .note { margin: 0; padding: 10px 14px; font-size: 12px; }
-  .status { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 14px; border-top: 1px solid var(--border); font-size: 11px; }
+  .status { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 14px; border-top: 1px solid var(--border); font-size: 12px; }
   .remote { display: flex; align-items: center; gap: 10px; padding: 6px 14px; border-top: 1px solid var(--border); font-size: 12px; }
-  .webex { padding: 0 6px; border-radius: 999px; font-size: 10px; color: var(--fg-muted); border: 1px solid var(--border); }
-  .link { background: none; border: 0; padding: 0; color: var(--accent); font-size: 11px; white-space: nowrap; }
+  .webex { padding: 0 6px; border-radius: 999px; font-size: 11px; color: var(--fg-muted); border: 1px solid var(--border); }
+  .link { min-height: 24px; background: none; border: 0; padding: 0; color: var(--accent); font-size: 12px; white-space: nowrap; }
   .link:hover { text-decoration: underline; }
 </style>

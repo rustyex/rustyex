@@ -115,7 +115,7 @@
 <style>
   :global(.menu .current) { color: var(--accent); }
   .sound-list { max-height: min(50vh, 320px); overflow-y: auto; }
-  :global(.menu .title) { padding: 4px 8px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg-muted); }
+  :global(.menu .title) { padding: 4px 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg-muted); }
   :global(.menu form) { padding: 2px 4px; }
   :global(.menu input) { width: 100%; padding: 4px 6px; }
 </style>

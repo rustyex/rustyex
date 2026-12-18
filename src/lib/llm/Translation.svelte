@@ -25,8 +25,8 @@
 
 <style>
   .tr { margin: var(--s1) 0; padding: var(--s1) var(--s3); border-left: 2px solid var(--accent); background: var(--bg-sunken); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: 13px; }
-  .head { display: flex; align-items: center; gap: var(--s3); font-size: 11px; }
-  .hide { margin-left: auto; font-size: 11px; color: var(--fg-muted); text-decoration: underline; }
+  .head { display: flex; align-items: center; gap: var(--s3); font-size: 12px; }
+  .hide { margin-left: auto; font-size: 12px; color: var(--fg-muted); text-decoration: underline; }
   .hide:hover { color: var(--accent); }
   p { margin: 2px 0 0; }
   .txt { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }

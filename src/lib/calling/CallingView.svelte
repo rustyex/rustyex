@@ -99,7 +99,7 @@
   .key:hover { background: var(--bg-hover); }
   .key:active { background: var(--bg-active); }
   .k { font-size: 20px; line-height: 24px; }
-  .s { font-size: 10px; letter-spacing: 0.08em; color: var(--fg-muted); height: 11px; }
+  .s { font-size: 12px; letter-spacing: 0.06em; color: var(--fg-muted); height: 14px; line-height: 14px; }
   .dial { display: flex; align-items: center; justify-content: center; gap: var(--s2); padding: var(--s3); border-radius: var(--radius); background: var(--ok); color: var(--accent-fg); font-weight: 650; }
   .dial:disabled { opacity: 0.45; cursor: default; }
   .call { text-align: center; display: flex; flex-direction: column; gap: var(--s1); padding: var(--s3) 0; }

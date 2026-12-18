@@ -54,8 +54,8 @@
 {/if}
 
 <style>
-  .seen { position: relative; display: flex; justify-content: flex-end; margin-top: 2px; font-size: 11px; color: var(--text-muted); }
-  .group { display: inline-flex; align-items: center; gap: var(--s1); padding: 1px 4px; border-radius: var(--radius-sm); color: inherit; }
+  .seen { position: relative; display: flex; justify-content: flex-end; margin-top: 2px; font-size: 12px; color: var(--text-muted); }
+  .group { display: inline-flex; align-items: center; gap: var(--s1); min-height: 24px; padding: 1px 4px; border-radius: var(--radius-sm); color: inherit; }
   .group:hover { background: var(--bg-hover); }
   .stack { display: inline-flex; }
   .stack :global(.wrap + .wrap) { margin-left: -4px; }

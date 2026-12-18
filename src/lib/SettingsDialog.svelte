@@ -360,6 +360,7 @@
   .row label { font-weight: 500; }
   .row.stack { flex-direction: column; align-items: stretch; gap: var(--s2); }
   select { width: 220px; max-width: 100%; }
+  input[type="range"] { min-height: 24px; }
   .plabel { font-weight: 500; }
   .swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); }
   .swatch-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px; border-radius: var(--radius-lg); color: var(--fg-muted); font-size: 12px; font-weight: 500; transition: background 0.12s, color 0.12s; }

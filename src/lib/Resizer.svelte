@@ -40,6 +40,8 @@
 <style>
   /* The grid gives the handle a column of 0 px. The handle has no line. A soft bar shows on hover and while dragging. */
   .resizer { width: 8px; margin: 0 -4px; cursor: col-resize; position: relative; z-index: 2; touch-action: none; }
+  /* The hit area is 24 px wide. It reaches 2 px into the list and 10 px into the content, so it leaves most of the list scrollbar and the message avatars free. */
+  .resizer::before { content: ""; position: absolute; top: 0; bottom: 0; left: -2px; right: -14px; }
   .resizer::after { content: ""; position: absolute; left: 3px; top: 0; bottom: 0; width: 2px; border-radius: 1px; background: var(--accent); opacity: 0; transition: opacity 0.15s; }
   .resizer:hover::after, .resizer.dragging::after, .resizer:focus-visible::after { opacity: 0.45; }
 </style>

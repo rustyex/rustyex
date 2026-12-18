@@ -30,7 +30,7 @@
   img { width: 80px; flex: none; object-fit: cover; }
   .txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: var(--s2) var(--s3) var(--s2) var(--s3); }
   .card:has(img) .txt { padding-left: 0; }
-  .site { font-size: 11px; }
+  .site { font-size: 12px; }
   .title { font-weight: 600; font-size: 13px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
   .desc { font-size: 12px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
 </style>

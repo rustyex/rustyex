@@ -100,7 +100,7 @@
   .cite { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; margin: 0 1px; vertical-align: baseline; border-radius: 9px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--fg); font-size: 11px; line-height: 1; }
   .cite:hover { background: var(--bg-active); }
   .err { color: var(--danger, #c0392b); }
-  .sec { margin: 10px 0 2px; font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-muted); }
+  .sec { margin: 10px 0 2px; font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-muted); }
   .sources { list-style: none; margin: 0; padding: 0; }
   .sources button { display: flex; gap: 8px; width: 100%; padding: 5px 4px; border-radius: var(--radius); text-align: left; align-items: flex-start; }
   .sources button:hover { background: var(--bg-active); }

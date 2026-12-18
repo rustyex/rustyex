@@ -124,10 +124,10 @@
   ul { list-style: none; margin: 0; padding: 0 4px 4px; overflow-y: auto; }
   li button { display: flex; align-items: center; gap: var(--s2); width: 100%; padding: 6px var(--s2); border-radius: 10px; }
   li button.active { background: var(--bg-active); }
-  .kind { width: 44px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .kind { width: 52px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
   .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hint { font-size: 12px; }
-  .sec { padding: 8px 8px 2px; font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-muted); }
+  .sec { padding: 8px 8px 2px; font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-muted); }
   .none { padding: 10px; }
-  .foot { margin: 0; padding: 6px 12px; border-top: 1px solid var(--border); font-size: 11px; }
+  .foot { margin: 0; padding: 6px 12px; border-top: 1px solid var(--border); font-size: 12px; }
 </style>

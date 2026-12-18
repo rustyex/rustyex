@@ -134,8 +134,8 @@
   .login { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; overflow-y: auto; padding: 24px 0; background: var(--bg-side); }
   .setup { width: min(380px, 90vw); display: flex; flex-direction: column; gap: 8px; }
   ol.help { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
-  .copy { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 3px; padding: 4px 6px; border-radius: 6px; background: var(--bg-sunken); font-size: 11px; word-break: break-all; }
-  .copy .link { flex: none; font-size: 11px; }
+  .copy { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 3px; padding: 4px 6px; border-radius: 6px; background: var(--bg-sunken); font-size: 12px; word-break: break-all; }
+  .copy .link { flex: none; font-size: 12px; }
   form { width: min(380px, 90vw); display: flex; flex-direction: column; gap: 8px; padding: 28px; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px; }
   h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
   p { margin: 0 0 6px; }

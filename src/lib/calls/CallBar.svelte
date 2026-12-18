@@ -47,7 +47,7 @@
   .sharechip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--danger); color: var(--danger-fg); font-size: 12px; font-weight: 650; flex: none; }
   .txchip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.3); color: #fff; font-size: 12px; font-weight: 650; flex: none; }
   .txdot { width: 7px; height: 7px; border-radius: 50%; background: #ff6b6b; animation: pulse 1.6s ease-in-out infinite; }
-  @media (prefers-reduced-motion: reduce) { .txdot { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .txdot, .dot.live { animation: none; } }
   .bar { display: flex; align-items: center; gap: var(--s2); height: 40px; padding: 0 var(--s3); background: var(--ok); color: #fff; flex: none; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.55); flex: none; }
   .dot.live { background: #fff; animation: pulse 1.6s ease-in-out infinite; }

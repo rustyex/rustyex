@@ -82,7 +82,7 @@
   .field:hover { background: light-dark(rgba(60, 40, 24, 0.09), rgba(255, 255, 255, 0.1)); }
   .field:hover { border-color: var(--accent); }
   .ph { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  kbd { flex: none; font-size: 11px; color: var(--fg-muted); }
+  kbd { flex: none; font-size: 12px; color: var(--fg-muted); }
   .join { display: inline-flex; align-items: center; gap: var(--s1); height: 28px; padding: 0 var(--s3); border-radius: 999px; font-size: 12px; white-space: nowrap; transition: background 0.15s, filter 0.15s; }
   .join { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
   .join.running { background: var(--accent); color: var(--accent-fg); }

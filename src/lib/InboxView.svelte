@@ -254,7 +254,7 @@
   .main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .top { display: flex; align-items: baseline; gap: var(--s1); }
   .who { font-weight: 650; }
-  .at { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--warn); color: var(--warn-fg); font-size: 10px; font-weight: 700; }
+  .at { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--warn); color: var(--warn-fg); font-size: 11px; font-weight: 700; }
   .when { margin-left: auto; font-size: 12px; flex: none; }
   .snip { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
   .qr { flex: 1 0 100%; display: flex; gap: var(--s2); padding: 0 var(--s4) var(--s3); }
@@ -262,5 +262,5 @@
   .center { text-align: center; margin-top: var(--s8); }
   .keys { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s4); padding: var(--s2) var(--s4); border-top: 1px solid var(--border); font-size: 12px; color: var(--fg-muted); }
   .hint { display: inline-flex; align-items: center; gap: var(--s1); }
-  kbd { display: inline-grid; place-items: center; min-width: 20px; padding: 1px 5px; border: 1px solid var(--border-strong); border-radius: 5px; background: var(--bg-elev); font: inherit; font-size: 11px; font-weight: 600; color: var(--fg); }
+  kbd { display: inline-grid; place-items: center; min-width: 20px; padding: 1px 5px; border: 1px solid var(--border-strong); border-radius: 5px; background: var(--bg-elev); font: inherit; font-size: 12px; font-weight: 600; color: var(--fg); }
 </style>

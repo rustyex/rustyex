@@ -101,6 +101,6 @@
   .gif:hover, .gif:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .gif img { width: 100%; height: auto; display: block; }
   .msg { margin: var(--s3); text-align: center; color: var(--fg-muted); font-size: 12px; }
-  .foot { display: flex; justify-content: space-between; gap: var(--s2); padding: var(--s1) var(--s3); border-top: 1px solid var(--border); font-size: 11px; color: var(--fg-muted); }
+  .foot { display: flex; justify-content: space-between; gap: var(--s2); padding: var(--s1) var(--s3); border-top: 1px solid var(--border); font-size: 12px; color: var(--fg-muted); }
   .foot strong { font-weight: 600; white-space: nowrap; }
 </style>

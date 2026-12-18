@@ -41,6 +41,9 @@
 
 <style>
   .plink { cursor: pointer; border-radius: var(--radius-sm); }
+  /* The name sits in a line of text. A pseudo-element makes its hit area 24 px high. */
+  .plink.name { position: relative; }
+  .plink.name::before { content: ""; position: absolute; inset: -4px 0; }
   .plink.name:hover { text-decoration: underline; text-underline-offset: 2px; }
   .plink.avatar { display: inline-flex; flex: none; border-radius: 50%; transition: box-shadow 0.12s ease-out; }
   .plink.avatar:hover { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); }

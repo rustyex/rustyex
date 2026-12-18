@@ -2264,11 +2264,11 @@ Fixed in this pass:
 
 Open findings:
 
-1. The reduced motion rule turns off all animation. Apple asks for short cross-fades instead, and color changes that help understanding should stay. The pop keyframe needs an opacity-only version.
+1. Done. The reduced motion rule turns off all animation. Apple asks for short cross-fades instead, and color changes that help understanding should stay. The pop keyframe needs an opacity-only version. Fix: under reduced motion the pop keyframe fades only, transitions keep opacity and color properties, and the file viewer fades in place of the scale. Pulsing dots and the ring of an incoming call stop. Spinners turn slower.
 2. Menus, popovers and the pop keyframe use fixed duration animations. They cannot retarget from the current value. Only the sliding pill and the dialog use the soft curve.
 3. The body size is 14 px and the font stack starts with Inter. Apple uses SF Pro at 13 px on the Mac. Inter is not bundled, so the stack falls back by machine.
-4. About 40 places still use 10 or 11 px text. This is the SF Pro floor, and some of it is secondary text with low contrast.
-5. The availability menu has 17 items. Group it into submenus.
-6. Targets such as the Send later part of the split button are 22 px wide. The resizer is 8 px wide. Extend their hit areas with a pseudo-element.
-7. Native select controls keep the platform look in the dark theme and do not match the glass inputs.
+4. Done. About 40 places still use 10 or 11 px text. This is the SF Pro floor, and some of it is secondary text with low contrast. Fix: text is at least 12 px. Badges and counters stay at 11 px. The 10 px badges moved to 11 px. The initials in the small team icon scale with the icon and count as an icon.
+5. Done. The availability menu has 17 items. Group it into submenus. Fix: Do not disturb and Away open a submenu with the six durations in place of the list. A Back row returns. The arrow keys right and left open and close it. The top level has 10 items with Settings and Log out.
+6. Done. Targets such as the Send later part of the split button are 22 px wide. The resizer is 8 px wide. Extend their hit areas with a pseudo-element. Fix: Send later is 24 px wide. Seen by, Pause indexing in search, the text size slider and the small checkbox rows are 24 px high. The resizer keeps its 8 px box and a pseudo-element makes the hit area 24 px wide. It reaches 2 px into the room list and 10 px into the content, so most of the list scrollbar stays free. It overlaps the message avatars by 2 px. Person names in message headers get a 24 px high hit area from a pseudo-element. Links inside message and help text stay at the line height.
+7. Done. Native select controls keep the platform look in the dark theme and do not match the glass inputs. Fix: select stays a native element and drops the platform look. It has the border, fill and radius of the inputs and a chevron in the muted text color, so it follows both themes.
 8. Rendering in WKWebView is not verified. The screenshots come from headless Chrome.

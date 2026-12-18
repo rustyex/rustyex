@@ -367,6 +367,24 @@ input, textarea, select {
   border-radius: var(--radius-sm);
   padding: var(--s2) var(--s3);
 }
+/* Select stays a native control for the keyboard and screen readers. It drops the platform look and draws its own chevron, so it matches the inputs in both themes. */
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 32px;
+  background-color: var(--bg);
+  background-image: linear-gradient(45deg, transparent 50%, var(--fg-muted) 50%), linear-gradient(135deg, var(--fg-muted) 50%, transparent 50%);
+  background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: border-color 0.12s, background-color 0.12s;
+}
+select:hover:not(:disabled) { border-color: var(--fg-muted); }
+select:disabled { opacity: 0.5; cursor: default; }
+select option { background-color: var(--bg-elev); color: var(--fg); }
+@media (forced-colors: active) { select { -webkit-appearance: auto; appearance: auto; background-image: none; padding-right: var(--s3); } }
 input::placeholder, textarea::placeholder { color: var(--fg-muted); opacity: 0.85; }
 
 input:focus-visible, textarea:focus-visible, select:focus-visible {
@@ -428,7 +446,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible {
 
 kbd {
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   padding: 0 5px;
   border: 1px solid var(--border-strong);
   border-radius: 4px;
@@ -557,8 +575,14 @@ h1, h2, h3 { font-weight: 650; letter-spacing: -0.01em; }
 @keyframes pop { from { opacity: 0; transform: translateY(4px) scale(0.98); } to { opacity: 1; transform: none; } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 
+/* Reduced motion. Nothing moves or scales. Overlays keep a short cross fade, and color and opacity changes stay, because they carry meaning.
+   Loops that pulse turn themselves off in their components. Spinners turn slower. */
 @media (prefers-reduced-motion: reduce) {
-  * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  @keyframes pop { from { opacity: 0; } to { opacity: 1; } }
+  *, *::before, *::after {
+    transition-property: opacity, color, background-color, border-color, outline-color, fill, stroke !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* The system asks for more contrast. Borders and muted text get stronger and the glass turns solid. */
