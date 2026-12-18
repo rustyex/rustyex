@@ -83,7 +83,7 @@ A week calendar lets you schedule, edit and cancel meetings and open recordings,
 </p>
 
 <p align="center">
-  <a href="docs/screenshots/meetings-week.png"><img src="docs/screenshots/meetings-week.webp" alt="The week calendar of the Meetings view" width="600"></a>
+  <a href="docs/screenshots/meetings-week.png"><img src="docs/screenshots/meetings-week.webp" alt="The week calendar of the Meetings view" width="880"></a>
 </p>
 
 ## Themes and look
