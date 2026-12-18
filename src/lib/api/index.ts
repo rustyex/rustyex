@@ -31,6 +31,7 @@ import { repairApi } from "./repair";
 import { calendarApi } from "./calendar";
 import { linkPreviewApi } from "./linkpreview";
 import { mcpApi } from "./mcp";
+import { soundApi } from "./sound";
 import { mockApi } from "../mock";
 import { isTauri } from "./tauri";
 
@@ -66,6 +67,7 @@ const real = {
   ...calendarApi,
   ...linkPreviewApi,
   ...mcpApi,
+  ...soundApi,
 };
 
 export type Api = typeof real;

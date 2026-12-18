@@ -28,6 +28,8 @@ describe("resolveKey", () => {
   });
   it("toggles the split view with Cmd+Backslash", () => {
     expect(resolveKey(ev("\\", { metaKey: true }), typing)).toBe("toggleSplit");
+    expect(resolveKey(ev("M", { metaKey: true, shiftKey: true }), typing)).toBe("toggleFocus");
+    expect(resolveKey(ev("m", { metaKey: true }), typing)).toBeNull();
     expect(resolveKey(ev("\\"), idle)).toBeNull();
   });
   it("maps zoom keys on any layout", () => {

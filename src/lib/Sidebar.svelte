@@ -1,5 +1,7 @@
 <script lang="ts">
   import { app, buildSections, currentSort, matchesChip, openDialog, selectRoom, statusOf, toggleSection, type Chip } from "./state.svelte";
+  import { focusBanner, listedRooms, stopFocus } from "./state/attention.svelte";
+  import { isVipRoom } from "./attention";
   import { ROOM_SORTS } from "./state/roomSort";
   import { moveRoom, setRoomSort, stepRoom } from "./state/roomOrder.svelte";
   import { openPersonMenu, refFromRoom } from "./personActions";
@@ -23,7 +25,7 @@
   import { formatShort, plainText } from "./util";
 
   const sort = $derived(currentSort());
-  const sections = $derived(buildSections(app.rooms, app.roomFilter, app.chip, filters.folder, filters.emptyFolders, sort));
+  const sections = $derived(buildSections(listedRooms(), app.roomFilter, app.chip, filters.folder, filters.emptyFolders, sort, app.settings));
   const sortItems = $derived(ROOM_SORTS.map((m) => ({ label: m.label, icon: sort.mode === m.id ? ("check" as const) : undefined, run: () => setRoomSort(m.id) })));
 
   // Drag and drop in the manual order. Pointer events work in the webview whatever the window does with file drops.
@@ -129,7 +131,11 @@
     { id: "direct", label: "Direct" },
     { id: "spaces", label: "Spaces" },
   ];
-  const chipCount = (c: Chip) => (c === "all" ? 0 : app.rooms.filter((r) => matchesChip(r, c)).length);
+  // The VIP chip sits in its own row. It shows once you have a VIP, or while it is the active filter.
+  const hasVip = $derived(app.rooms.some((r) => isVipRoom(app.settings, r)) || app.chip === "vip");
+  const vipUnread = $derived(app.rooms.filter((r) => isVipRoom(app.settings, r)).reduce((n, r) => n + (r.muted ? 0 : r.unreadCount), 0));
+  const chipLabel = $derived(app.chip === "vip" ? "VIP" : chips.find((c) => c.id === app.chip)?.label);
+  const chipCount = (c: Chip) => (c === "all" ? 0 : app.rooms.filter((r) => matchesChip(r, c, app.settings)).length);
 
   function menu(e: MouseEvent, room: RoomView) {
     e.preventDefault();
@@ -189,12 +195,12 @@
     </div>
     <span class="seg-compact">
       <Dropdown
-        label="Room filter: {chips.find((c) => c.id === app.chip)?.label}"
+        label="Room filter: {chipLabel}"
         placement="down-left"
         triggerClass="seg-trigger"
         items={chips.map((c) => ({ label: c.label, run: () => (app.chip = c.id) }))}
       >
-        <span>{chips.find((c) => c.id === app.chip)?.label}</span><Icon name="chevron" size={12} />
+        <span>{chipLabel}</span><Icon name="chevron" size={12} />
       </Dropdown>
     </span>
     <div class="tools" data-tauri-drag-region>
@@ -225,6 +231,22 @@
         onblur={() => { if (!app.roomFilter) filterOpen = false; }}
         onkeydown={(e) => { if (e.key === "Escape") { app.roomFilter = ""; filterOpen = false; e.stopPropagation(); } }}
       />
+    </div>
+  {/if}
+
+  {#if focusBanner()}
+    <div class="focus-bar" role="status">
+      <Icon name="eye-off" size={13} />
+      <span>{focusBanner()} Showing only your chosen folders and VIPs.</span>
+      <button class="chip" onclick={stopFocus}>Turn off</button>
+    </div>
+  {/if}
+
+  {#if hasVip}
+    <div class="chips" role="group" aria-label="VIP filter">
+      <button class="chip" class:on={app.chip === "vip"} aria-pressed={app.chip === "vip"} onclick={() => (app.chip = app.chip === "vip" ? "all" : "vip")} title="Show direct spaces with your VIP people">
+        <Icon name="star" size={11} />VIP{#if vipUnread > 0}<span class="n">{vipUnread}</span>{/if}
+      </button>
     </div>
   {/if}
 
@@ -369,6 +391,9 @@
   .filter input { width: 100%; padding: 6px var(--s3) 6px 32px; background: color-mix(in srgb, var(--bg-sunken) 75%, transparent); border-color: transparent; border-radius: 999px; }
   .filter input:hover { border-color: var(--border-strong); }
   .mag { position: absolute; left: var(--s4); top: calc(50% - 4px); transform: translateY(-50%); color: var(--fg-muted); display: inline-flex; pointer-events: none; }
+  .focus-bar { display: flex; align-items: center; gap: var(--s2); margin: 0 var(--s3) var(--s2); padding: 6px 8px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-size: 12px; line-height: 1.3; }
+  .focus-bar span { flex: 1; min-width: 0; }
+  .focus-bar .chip { flex: none; background: var(--bg-elev); }
   .chips { display: flex; flex-wrap: wrap; gap: var(--s1); padding: 0 var(--s3) var(--s2); }
   .chip { display: inline-flex; align-items: center; gap: var(--s1); padding: 2px 10px; border-radius: 999px; border: 1px solid var(--glass-border); font-size: 12px; font-weight: 500; color: var(--fg-muted); transition: background 0.12s, color 0.12s; }
   .chip:hover { background: var(--bg-hover); color: var(--fg); }

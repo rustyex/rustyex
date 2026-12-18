@@ -1,8 +1,9 @@
 //! Desktop notifications and the dock badge.
 
+use rustyex_core::attention;
 use rustyex_core::settings::Settings;
 use rustyex_core::store::plain_preview;
-use rustyex_core::{CoreEvent, MeetingView, MessageView, NotifyLevel, Store};
+use rustyex_core::{CoreEvent, MeetingView, MessageView, NotifyLevel, RoomView, Store};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, Once};
 use std::time::{Duration, Instant};
@@ -101,40 +102,125 @@ fn main_window_focused(app: &AppHandle) -> bool {
         .unwrap_or(false)
 }
 
+/// Milliseconds since the Unix epoch.
+fn now_ms() -> i64 {
+    chrono::Utc::now().timestamp_millis()
+}
+
+/// The type of an image by its first bytes. Only PNG and JPEG pass.
+fn image_ext(bytes: &[u8]) -> Option<&'static str> {
+    if bytes.starts_with(&[0x89, b'P', b'N', b'G']) {
+        Some("png")
+    } else if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
+        Some("jpg")
+    } else {
+        None
+    }
+}
+
+/// Largest avatar that a notification loads.
+const MAX_AVATAR: usize = 300 * 1024;
+
+/// Loads the avatar of the sender into a fresh file. The system takes the file for the notification.
+/// Returns None without the network, for a bad image or for any error.
+async fn avatar_file(url: &str) -> Option<std::path::PathBuf> {
+    static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let bytes = crate::linkpreview::fetch_image_bytes(url, MAX_AVATAR).await.ok()?;
+    let ext = image_ext(&bytes)?;
+    let dir = std::env::temp_dir().join("rustyex-notify");
+    std::fs::create_dir_all(&dir).ok()?;
+    prune_avatars(&dir);
+    let n = COUNTER.fetch_add(1, Ordering::Relaxed);
+    let path = dir.join(format!("{}-{n}.{ext}", std::process::id()));
+    std::fs::write(&path, bytes).ok()?;
+    Some(path)
+}
+
+/// Deletes avatar files that are older than one hour.
+fn prune_avatars(dir: &std::path::Path) {
+    let limit = Duration::from_secs(3600);
+    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let old = entry
+            .metadata()
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| t.elapsed().ok())
+            .is_some_and(|age| age > limit);
+        if old {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
+/// Title and body of a message notification.
+fn banner_text(room_title: &str, is_direct: bool, author: &str, preview: &str) -> (String, String) {
+    if is_direct {
+        (author.to_owned(), preview.to_owned())
+    } else {
+        (room_title.to_owned(), format!("{author}: {preview}"))
+    }
+}
+
 /// Shows a desktop notification for a message from someone else.
-/// Skipped when notifications are off, the room is muted, the room level blocks the message
-/// or the window has focus.
+/// Skipped when notifications are off, the room is muted, the room level blocks the message,
+/// Do not disturb is on and the sender is no VIP, focus mode hides the space or the window has focus.
+/// The notification is grouped per space. A mention or a VIP message asks for the time sensitive level.
 pub(crate) fn notify(app: &AppHandle, store: &Store, message: &MessageView) {
-    if message.is_mine
-        || dnd()
-        || !Settings::load().unwrap_or_default().notifications
-        || main_window_focused(app)
-    {
+    let settings = Settings::load().unwrap_or_default();
+    if message.is_mine || !settings.notifications || main_window_focused(app) {
         return;
     }
     let Ok(Some((room_title, is_direct, muted))) = store.room_brief(&message.room_id) else {
         return;
     };
     let level = store.notify_level(&message.room_id).unwrap_or_default();
-    if !level.allows(muted, is_direct, message.mentions_me) {
-        return;
-    }
-    let preview = plain_preview(&message.text, !message.files.is_empty());
-    let (title, body) = if is_direct {
-        (message.author_name.clone(), preview)
-    } else {
-        (room_title, format!("{}: {preview}", message.author_name))
+    let folder = store.room_prefs(&message.room_id).ok().and_then(|p| p.folder);
+    let incoming = attention::Incoming {
+        room_id: &message.room_id,
+        folder: folder.as_deref(),
+        is_direct,
+        muted,
+        level,
+        author_id: Some(&message.author_id),
+        mentions_me: message.mentions_me,
     };
+    let Some(decision) = attention::decide(&settings, now_ms(), dnd(), &incoming) else {
+        return;
+    };
+    let preview = plain_preview(&message.text, !message.files.is_empty());
+    let (title, body) = banner_text(&room_title, is_direct, &message.author_name, &preview);
     let target = crate::reply::Target {
         room_id: message.room_id.clone(),
         message_id: message.id.clone(),
         parent_id: message.parent_id.clone(),
     };
+    let avatar_url = message.author_avatar.clone();
+    let app = app.clone();
+    // The avatar loads in the background, so the event loop never waits for the network.
+    tauri::async_runtime::spawn(async move {
+        let avatar = match avatar_url {
+            Some(url) => avatar_file(&url).await,
+            None => None,
+        };
+        let banner = crate::reply::Banner {
+            title,
+            body,
+            thread_id: decision.thread_id,
+            time_sensitive: decision.time_sensitive,
+            system_sound: crate::sound::use_system_default(&decision.sound),
+            avatar,
+        };
+        post(&app, banner, target, &decision.sound);
+    });
+}
+
+/// Posts the notification and plays the sound of the space.
+fn post(app: &AppHandle, banner: crate::reply::Banner, target: crate::reply::Target, sound: &attention::Sound) {
     // A bundled app posts the notification itself. It has a Reply action and reports a click.
     // Without a bundle, or when the system refuses it, the plugin shows a plain notification.
     let plugin_app = app.clone();
-    let (plugin_title, plugin_body) = (title.clone(), body.clone());
-    let (room_id, message_id) = (message.room_id.clone(), message.id.clone());
+    let (plugin_title, plugin_body) = (banner.title.clone(), banner.body.clone());
+    let (room_id, message_id) = (target.room_id.clone(), target.message_id.clone());
     let show_with_plugin = move || {
         install_focus_hook(&plugin_app);
         match plugin_app
@@ -149,8 +235,11 @@ pub(crate) fn notify(app: &AppHandle, store: &Store, message: &MessageView) {
         }
     };
     let fallback = show_with_plugin.clone();
-    if !crate::reply::show(app, &title, &body, &target, fallback) {
+    if !crate::reply::show(app, &banner, &target, fallback) {
         show_with_plugin();
+    }
+    if !banner.system_sound {
+        crate::sound::play(sound);
     }
 }
 
@@ -188,15 +277,29 @@ pub(crate) fn notify_meeting(app: &AppHandle, meeting: &MeetingView) {
     }
 }
 
+/// True when the unread count of a space belongs in the dock badge and the tray count.
+/// Muted spaces, spaces with notifications off and spaces that focus mode hides stay out.
+fn counts_for_badge(s: &Settings, now: i64, r: &RoomView, level: NotifyLevel) -> bool {
+    if r.muted || level == NotifyLevel::Off {
+        return false;
+    }
+    !attention::focus_active(s, now)
+        || attention::room_in_focus(s, r.folder.as_deref(), r.is_direct, r.person_id.as_deref())
+}
+
 /// Sets the dock badge to the unread count of all rooms that are not muted.
+/// Focus mode keeps only the chosen folders and the direct spaces of VIP people.
 pub(crate) fn update_badge(app: &AppHandle, store: &Store) {
+    let settings = Settings::load().unwrap_or_default();
+    let now = now_ms();
     let total: i64 = store
         .rooms()
         .map(|rooms| {
             rooms
                 .iter()
                 .filter(|r| {
-                    !r.muted && store.notify_level(&r.id).unwrap_or_default() != NotifyLevel::Off
+                    let level = store.notify_level(&r.id).unwrap_or_default();
+                    counts_for_badge(&settings, now, r, level)
                 })
                 .map(|r| i64::from(r.unread_count))
                 .sum()
@@ -238,6 +341,56 @@ mod tests {
             take_recent_meeting(Instant::now() + Duration::from_secs(11)),
             None
         );
+    }
+
+    #[test]
+    fn image_type_comes_from_the_first_bytes() {
+        assert_eq!(image_ext(&[0x89, b'P', b'N', b'G', 1, 2]), Some("png"));
+        assert_eq!(image_ext(&[0xFF, 0xD8, 0xFF, 0xE0]), Some("jpg"));
+        assert_eq!(image_ext(b"GIF89a"), None);
+        assert_eq!(image_ext(b"<svg"), None);
+        assert_eq!(image_ext(&[]), None);
+    }
+
+    #[test]
+    fn direct_notification_shows_the_person_and_a_space_shows_its_title() {
+        assert_eq!(banner_text("Team", true, "Ada", "hi"), ("Ada".into(), "hi".into()));
+        assert_eq!(banner_text("Team", false, "Ada", "hi"), ("Team".into(), "Ada: hi".into()));
+    }
+
+    fn room(folder: Option<&str>, direct: bool, person: Option<&str>, muted: bool) -> RoomView {
+        RoomView {
+            id: "r".into(),
+            title: "t".into(),
+            is_direct: direct,
+            folder: folder.map(str::to_owned),
+            person_id: person.map(str::to_owned),
+            muted,
+            ..serde_json::from_str::<RoomView>(
+                r#"{"id":"r","title":"t","isDirect":false,"teamId":null,"teamName":null,"lastActivity":null,"unreadCount":1,"pinned":false,"muted":false,"folder":null,"avatar":null,"lastMessage":null,"lastAuthor":null,"mentionCount":0,"isLocked":false,"description":null,"threadUnread":0,"personId":null,"personEmail":null,"creatorId":null,"isModerator":false,"myMembershipId":null}"#,
+            )
+            .unwrap()
+        }
+    }
+
+    #[test]
+    fn badge_follows_mute_level_and_focus() {
+        let s = Settings::default();
+        let work = room(Some("Work"), false, None, false);
+        assert!(counts_for_badge(&s, 0, &work, NotifyLevel::All));
+        assert!(!counts_for_badge(&s, 0, &work, NotifyLevel::Off));
+        assert!(!counts_for_badge(&s, 0, &room(None, false, None, true), NotifyLevel::All));
+        let focus = Settings {
+            focus_enabled: true,
+            focus_folders: vec!["Work".into()],
+            vips: [("boss".to_string(), "Boss".to_string())].into(),
+            ..Settings::default()
+        };
+        assert!(counts_for_badge(&focus, 0, &work, NotifyLevel::All));
+        assert!(!counts_for_badge(&focus, 0, &room(Some("Home"), false, None, false), NotifyLevel::All));
+        assert!(counts_for_badge(&focus, 0, &room(None, true, Some("boss"), false), NotifyLevel::All));
+        let over = Settings { focus_until: Some(5), ..focus };
+        assert!(counts_for_badge(&over, 10, &room(Some("Home"), false, None, false), NotifyLevel::All));
     }
 
     #[test]

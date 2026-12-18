@@ -41,7 +41,8 @@
   import CallView from "./lib/calls/CallView.svelte";
   import CallBar from "./lib/calls/CallBar.svelte";
   import IncomingDialog from "./lib/calls/IncomingDialog.svelte";
-  import { muted, startQuietClock, toggleQuietHours } from "./lib/state/quiet.svelte";
+  import { muted, quietClock, startQuietClock, toggleQuietHours } from "./lib/state/quiet.svelte";
+  import { expireFocus, toggleFocus } from "./lib/state/attention.svelte";
   import { onRoomsChanged, startRulesClock } from "./lib/state/rules.svelte";
   import { currentTrayInfo, startTraySync } from "./lib/state/tray.svelte";
   import { joinMeetingLink } from "./lib/calls/entry";
@@ -78,6 +79,7 @@
       if (a.action === "palette") openPalette();
       else if (a.action === "new-message") openDialog("direct");
       else if (a.action === "toggle-quiet") toggleQuietHours();
+      else if (a.action === "toggle-focus") toggleFocus();
       else if (a.action === "join") void joinMeetingLink(a.webLink, a.title);
     });
     return () => { stopClock(); stopRules(); void off.then((f) => f()); };
@@ -165,6 +167,12 @@
     });
   });
 
+  // Focus mode ends at its end time. The Rust side checks the time on its own for notifications and the badge.
+  $effect(() => {
+    void quietClock.now;
+    untrack(expireFocus);
+  });
+
   // Tell the desktop notifications about Do not disturb and quiet hours.
   $effect(() => {
     api.setDnd(muted()).catch(() => {});
@@ -242,6 +250,7 @@
       case "viewMeetings": setView("meetings"); return true;
       case "viewMentions": setView("mentions"); return true;
       case "toggleSplit": toggleSplit(); return true;
+      case "toggleFocus": toggleFocus(); return true;
       case "newSpace": openDialog("createSpace"); return true;
       case "newDirect": openDialog("direct"); return true;
       case "prevRoom": selectRelative(-1); return true;

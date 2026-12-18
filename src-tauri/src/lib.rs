@@ -10,6 +10,7 @@ mod mic;
 mod notify;
 mod reply;
 mod shell;
+mod sound;
 mod state;
 mod window;
 
@@ -164,6 +165,8 @@ pub fn run() {
             commands::prefs::room_prefs,
             commands::prefs::mark_room_prefs_synced,
             commands::prefs::set_dnd,
+            commands::sound::sound_options,
+            commands::sound::preview_sound,
             // end rooms
             // begin messages
             commands::messages::messages,

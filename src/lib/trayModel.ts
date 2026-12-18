@@ -8,6 +8,8 @@ export interface TrayInfo {
   nextLink: string | null;
   quietEnabled: boolean;
   quietActive: boolean;
+  /** Focus mode is on. The unread count already follows it. */
+  focusActive: boolean;
 }
 
 /** The first meeting that has not ended. A meeting that runs now counts, so Join stays available. */
@@ -31,6 +33,7 @@ export function trayInfo(args: {
   now: number;
   quietEnabled: boolean;
   quietActive: boolean;
+  focusActive?: boolean;
   formatTime: (iso: string) => string;
 }): TrayInfo {
   const next = nextMeeting(args.meetings, args.now);
@@ -41,5 +44,6 @@ export function trayInfo(args: {
     nextLink: next?.webLink || null,
     quietEnabled: args.quietEnabled,
     quietActive: args.quietActive,
+    focusActive: args.focusActive === true,
   };
 }

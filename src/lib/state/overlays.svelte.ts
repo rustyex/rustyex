@@ -7,6 +7,7 @@ import { setPrefs, openDetails, openPersonalRoom } from "./spaces.svelte";
 import { split, toggleSplit } from "./split.svelte";
 import { updateSettings, toggleTheme, toggleDensity, toggleSendOnEnter } from "./settings.svelte";
 import { toggleQuietHours, quietEnabled } from "./quiet.svelte";
+import { focusIsActive, startFocus, stopFocus, toggleFocus } from "./attention.svelte";
 import { keys } from "../platform";
 
 // ---------- overlays ----------
@@ -51,6 +52,9 @@ export function actions(): Action[] {
     { id: "replies", title: "Toggle thread replies in timeline", hint: app.settings.showThreadReplies ? "On" : "Off", run: () => void updateSettings({ showThreadReplies: !app.settings.showThreadReplies }) },
     { id: "enter", title: "Toggle send on Enter", hint: app.settings.sendOnEnter ? "On" : "Off", run: toggleSendOnEnter },
     { id: "quiet", title: "Toggle quiet hours", hint: quietEnabled() ? "On" : "Off", run: toggleQuietHours },
+    { id: "focus", title: "Toggle focus mode", hint: focusIsActive() ? "On" : "Off", run: toggleFocus },
+    ...(focusIsActive() ? [] : [{ id: "focus-1h", title: "Start focus mode for 1 hour", run: () => startFocus(60) }]),
+    ...(focusIsActive() ? [{ id: "focus-off", title: "Stop focus mode", run: stopFocus }] : []),
     { id: "search", title: "Search messages", hint: keys("Mod+Shift+F"), run: openSearch },
     { id: "logout", title: "Log out", run: () => void logout() },
   ];

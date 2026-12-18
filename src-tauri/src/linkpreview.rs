@@ -231,6 +231,35 @@ async fn fetch_inner(url: Url, opts: &Options) -> Result<Option<LinkPreview>, St
     }))
 }
 
+/// Downloads a small image for a notification. Returns the bytes. The address check and the size
+/// limit of the link preview apply. Only PNG and JPEG pass, because a notification attachment
+/// needs a known image type.
+pub async fn fetch_image_bytes(raw: &str, max: usize) -> Result<Vec<u8>, String> {
+    let url = Url::parse(raw.trim()).map_err(|e| e.to_string())?;
+    if url.scheme() != "https" {
+        return Err("only https".into());
+    }
+    let opts = Options {
+        timeout: Duration::from_secs(3),
+        max_image: max,
+        ..Options::default()
+    };
+    let work = async {
+        let (resp, _) = get(&url, &opts).await?;
+        if !matches!(content_type(&resp).as_str(), "image/png" | "image/jpeg") {
+            return Err("not a png or jpeg".to_string());
+        }
+        if resp.content_length().is_some_and(|n| n > max as u64) {
+            return Err("image too large".to_string());
+        }
+        let (bytes, cut) = read_limited(resp, max).await?;
+        if cut { Err("image too large".to_string()) } else { Ok(bytes) }
+    };
+    tokio::time::timeout(Duration::from_secs(6), work)
+        .await
+        .map_err(|_| "timeout".to_string())?
+}
+
 async fn fetch_image(url: &Url, opts: &Options) -> Result<String, String> {
     let (resp, _) = get(url, opts).await?;
     let ct = content_type(&resp);

@@ -14,6 +14,7 @@
   import { ownStatus } from "./state/ownStatus.svelte";
   import { calling, prepareDial, telLink } from "./calling";
   import { profileAnchor } from "./profileAnchor.svelte";
+  import { isVipPerson, toggleVip } from "./state/attention.svelte";
 
   /** With Webex Calling the number opens the dial pad. Without it the number stays plain text. */
   function dial(e: Event, value: string) {
@@ -73,6 +74,10 @@
       <div class="names">
         <h3>{profile?.displayName ?? (ref.name || "Loading...")}{#if profile?.personType === "bot"}<span class="tag">Bot</span>{/if}</h3>
         {#if profile?.nickname}<span class="muted">Goes by {profile.nickname}</span>{/if}
+        {#if asRef && !isMe(asRef)}
+          {@const vip = isVipPerson(asRef.id)}
+          <button class="btn sm vip" class:on={vip} aria-pressed={vip} onclick={() => toggleVip(asRef)} title={vip ? "Remove from your VIP people" : "VIP messages get through quiet hours and Do not disturb"}><Icon name="star" size={13} /> {vip ? "VIP" : "Mark as VIP"}</button>
+        {/if}
       </div>
     </div>
     {#if error}<p class="muted">{error}</p>{:else if loading && !profile}<p class="muted">Loading...</p>{/if}
@@ -146,6 +151,8 @@
   dd { margin: 0; display: flex; align-items: center; gap: var(--s1); min-width: 0; }
   .v { overflow-wrap: anywhere; min-width: 0; }
   .tag { margin-left: var(--s2); padding: 1px 6px; border-radius: 4px; background: var(--bg-sunken); color: var(--fg-muted); font-size: 11px; font-weight: 600; vertical-align: middle; }
+  .vip { align-self: flex-start; margin-top: 4px; }
+  .vip.on { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
   .link { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; text-align: left; }
   .link:hover { text-decoration: underline; }
   .tel { color: var(--accent); text-decoration: none; }

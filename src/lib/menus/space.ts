@@ -23,19 +23,22 @@ export interface SpaceMenuCtx {
   showNotifications: () => void;
   /** Show the summary ranges. */
   showSummary: () => void;
+  /** Show the notification sounds. */
+  showSounds: () => void;
 }
 
 export type SpaceItemProvider = (room: RoomView, ctx: SpaceMenuCtx) => MenuItem[];
 
 // Order of the groups follows Webex.
 // 1 Pin, mute, read state, folder. 2 Copy. 3 People, edit, details, lock, hide. 4 Leave and delete.
-const coreItems: SpaceItemProvider = (r, { act, showFolders, showNotifications, showSummary }) => {
+const coreItems: SpaceItemProvider = (r, { act, showFolders, showNotifications, showSounds, showSummary }) => {
   const details = app.details[r.id];
   const iAmModerator = details?.isModerator ?? r.isModerator ?? false;
   const out: MenuItem[] = [
     { label: r.pinned ? "Unpin" : "Pin", icon: "pin", run: () => act(() => void setPrefs(r.id, { pinned: !r.pinned })) },
     { label: r.muted ? "Unmute" : "Mute", icon: "bell-off", run: () => act(() => void setPrefs(r.id, { muted: !r.muted })) },
     { label: "Notifications", icon: "bell", sub: true, run: showNotifications },
+    { label: "Notification sound", icon: "volume", sub: true, run: showSounds },
     { label: "Mark as read", icon: "check", run: () => act(() => void markRoomRead(r.id)) },
     { label: "Mark as unread", icon: "mark-unread", run: () => act(() => void markRoomUnread(r.id)) },
     { label: "Move to folder", icon: "folder", sub: true, run: showFolders },

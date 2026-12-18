@@ -27,6 +27,7 @@
   import { linkPreviews, setLinkPreviews, clearLinkPreviews } from "./state/linkPreviews.svelte";
   import HotkeyField from "./HotkeyField.svelte";
   import LaunchSettings from "./LaunchSettings.svelte";
+  import AttentionSettings from "./AttentionSettings.svelte";
   import RepairSettings from "./RepairSettings.svelte";
   import McpSettings from "./McpSettings.svelte";
   import { DEFAULT_HOTKEY } from "./hotkey";
@@ -214,6 +215,7 @@
           <input id="set-quiet-end" class="time" type="time" value={quiet.end} disabled={!quiet.enabled} onchange={(e) => { if (e.currentTarget.value) updateSettings({ quietEnd: e.currentTarget.value }); }} />
         </div>
         <small class="muted">A range that ends before it starts runs overnight. It belongs to the day on which it starts.</small>
+        <AttentionSettings />
         {/if}
         {#if settingsNav.tab === "av"}
         <div class="row">

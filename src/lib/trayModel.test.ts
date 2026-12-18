@@ -34,7 +34,12 @@ describe("trayUnread", () => {
 describe("trayInfo", () => {
   it("joins the parts", () => {
     const info = trayInfo({ rooms: [{ unreadCount: 4, muted: false }], meetings: [m("a", 5, 35, "Standup") as never], now, quietEnabled: true, quietActive: false, formatTime: () => "10:05" });
-    expect(info).toEqual({ unread: 4, nextTitle: "Standup", nextTime: "10:05", nextLink: "https://x/a", quietEnabled: true, quietActive: false });
+    expect(info).toEqual({ unread: 4, nextTitle: "Standup", nextTime: "10:05", nextLink: "https://x/a", quietEnabled: true, quietActive: false, focusActive: false });
+  });
+  it("passes the focus state on", () => {
+    const base = { rooms: [], meetings: [] as never[], now, quietEnabled: false, quietActive: false, formatTime: () => "" };
+    expect(trayInfo(base).focusActive).toBe(false);
+    expect(trayInfo({ ...base, focusActive: true }).focusActive).toBe(true);
   });
   it("has no meeting fields without a meeting", () => {
     const info = trayInfo({ rooms: [], meetings: [] as never[], now, quietEnabled: false, quietActive: false, formatTime: () => "" });

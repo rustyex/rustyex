@@ -4,6 +4,7 @@ import { callPersonRef, canRemove, copyEmail, isMe, messagePerson, openAddToSpac
 import type { PersonRef } from "../state.svelte";
 import type { MemberView, RoomView } from "../types";
 import { personalRoomItems } from "../personalRoom.svelte";
+import { isVipPerson, toggleVip } from "../state/attention.svelte";
 import type { MenuItem } from "./types";
 
 /** The member row of the person, when I am a moderator of the group space that shows them. */
@@ -29,6 +30,7 @@ const coreItems: PersonItemProvider = (p, room) => {
       { label: "Video call", icon: "video", run: () => void callPersonRef(p, true) },
     );
   }
+  if (!isMe(p)) out.push({ label: isVipPerson(p.id) ? "Remove VIP" : "Mark as VIP", icon: "star", disabled: !p.id, run: () => { app.personMenu = null; toggleVip(p); } });
   if (!isMe(p)) out.push(...personalRoomItems(p.id, p.name, (fn) => { app.personMenu = null; fn(); }));
   out.push({ label: "Copy email", icon: "copy", run: () => void copyEmail(p) });
   const id = p.id;

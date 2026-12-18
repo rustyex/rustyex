@@ -172,13 +172,27 @@ fn handle(response: Response) {
     }
 }
 
+/// What a message notification shows besides the Reply action.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Banner {
+    pub title: String,
+    pub body: String,
+    /// The system groups notifications with the same thread id. It is the space id.
+    pub thread_id: String,
+    /// Asks for the time sensitive level. An app without the entitlement gets the normal level.
+    pub time_sensitive: bool,
+    /// The notification carries the default system sound. When false, it is silent and rustyex plays the sound.
+    pub system_sound: bool,
+    /// An image file of the sender. The system takes the file, so it is a fresh copy for each notification.
+    pub avatar: Option<std::path::PathBuf>,
+}
+
 /// The notification functions of one platform.
 trait ReplyNotifier {
     /// Shows a message notification with a Reply action. Returns false when it cannot.
     fn show(
         app: &AppHandle,
-        title: &str,
-        body: &str,
+        banner: &Banner,
         identifier: &str,
         fallback: impl Fn() + Send + Sync + 'static,
     ) -> bool;
@@ -192,12 +206,11 @@ struct UserNotifications;
 impl ReplyNotifier for UserNotifications {
     fn show(
         _app: &AppHandle,
-        title: &str,
-        body: &str,
+        banner: &Banner,
         identifier: &str,
         fallback: impl Fn() + Send + Sync + 'static,
     ) -> bool {
-        mac::show(title, body, identifier, fallback)
+        mac::show(banner, identifier, fallback)
     }
 }
 
@@ -210,8 +223,7 @@ struct PluginNotifier;
 impl ReplyNotifier for PluginNotifier {
     fn show(
         app: &AppHandle,
-        title: &str,
-        body: &str,
+        banner: &Banner,
         identifier: &str,
         _fallback: impl Fn() + Send + Sync + 'static,
     ) -> bool {
@@ -239,8 +251,8 @@ impl ReplyNotifier for PluginNotifier {
         match app
             .notification()
             .builder()
-            .title(title)
-            .body(body)
+            .title(&banner.title)
+            .body(&banner.body)
             .action_type_id(CATEGORY)
             .extra(TARGET_KEY, identifier)
             .show()
@@ -263,27 +275,26 @@ type Platform = PluginNotifier;
 /// The caller then uses the plugin without actions. `fallback` runs when the system refuses the notification later.
 pub(crate) fn show(
     app: &AppHandle,
-    title: &str,
-    body: &str,
+    banner: &Banner,
     target: &Target,
     fallback: impl Fn() + Send + Sync + 'static,
 ) -> bool {
     let _ = APP.set(app.clone());
-    Platform::show(app, title, body, &encode_target(target), fallback)
+    Platform::show(app, banner, &encode_target(target), fallback)
 }
 
 #[cfg(target_os = "macos")]
 mod mac {
-    use super::{CATEGORY, REPLY_ACTION, classify, handle};
+    use super::{Banner, CATEGORY, REPLY_ACTION, classify, handle};
     use block2::RcBlock;
     use objc2::rc::Retained;
     use objc2::runtime::{AnyObject, NSObjectProtocol, ProtocolObject};
     use objc2::{AnyThread, define_class, msg_send};
-    use objc2_foundation::{NSArray, NSBundle, NSError, NSObject, NSSet, NSString};
+    use objc2_foundation::{NSArray, NSBundle, NSError, NSObject, NSSet, NSString, NSURL};
     use objc2_user_notifications::{
         UNAuthorizationOptions, UNMutableNotificationContent, UNNotificationAction,
-        UNNotificationActionOptions, UNNotificationCategory, UNNotificationCategoryOptions,
-        UNNotificationRequest, UNNotificationResponse, UNNotificationSound,
+        UNNotificationActionOptions, UNNotificationAttachment, UNNotificationCategory,
+        UNNotificationCategoryOptions, UNNotificationInterruptionLevel, UNNotificationRequest, UNNotificationResponse, UNNotificationSound,
         UNTextInputNotificationAction, UNTextInputNotificationResponse, UNUserNotificationCenter,
         UNUserNotificationCenterDelegate,
     };
@@ -365,17 +376,39 @@ mod mac {
         });
     }
 
-    pub(super) fn show(title: &str, body: &str, identifier: &str, fallback: impl Fn() + Send + Sync + 'static) -> bool {
+    pub(super) fn show(banner: &Banner, identifier: &str, fallback: impl Fn() + Send + Sync + 'static) -> bool {
         if !in_bundle() {
             return false;
         }
         let center = UNUserNotificationCenter::currentNotificationCenter();
         install(&center);
         let content = UNMutableNotificationContent::new();
-        content.setTitle(&NSString::from_str(title));
-        content.setBody(&NSString::from_str(body));
+        content.setTitle(&NSString::from_str(&banner.title));
+        content.setBody(&NSString::from_str(&banner.body));
         content.setCategoryIdentifier(&NSString::from_str(CATEGORY));
-        content.setSound(Some(&UNNotificationSound::defaultSound()));
+        if !banner.thread_id.is_empty() {
+            content.setThreadIdentifier(&NSString::from_str(&banner.thread_id));
+        }
+        if banner.time_sensitive {
+            // Without the Time Sensitive Notifications entitlement the system keeps the normal level.
+            content.setInterruptionLevel(UNNotificationInterruptionLevel::TimeSensitive);
+        }
+        if banner.system_sound {
+            content.setSound(Some(&UNNotificationSound::defaultSound()));
+        }
+        if let Some(path) = &banner.avatar {
+            let url = NSURL::fileURLWithPath(&NSString::from_str(&path.to_string_lossy()));
+            // A file that the system refuses leaves the notification without an image.
+            if let Ok(attachment) = unsafe {
+                UNNotificationAttachment::attachmentWithIdentifier_URL_options_error(
+                    &NSString::from_str("avatar"),
+                    &url,
+                    None,
+                )
+            } {
+                content.setAttachments(&NSArray::from_retained_slice(&[attachment]));
+            }
+        }
         let request = UNNotificationRequest::requestWithIdentifier_content_trigger(
             &NSString::from_str(identifier),
             &content,

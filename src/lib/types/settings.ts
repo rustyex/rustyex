@@ -65,4 +65,17 @@ export interface Settings {
   mcpPort?: number;
   /** Mode per MCP tool. A missing tool uses its default. */
   mcpTools?: Record<string, string>;
+  /** VIP people. The key is the person id and the value is the display name. Missing means none. */
+  vips?: Record<string, string>;
+  /** VIP messages get through Do not disturb and quiet hours. Missing means on. */
+  vipThroughQuiet?: boolean;
+  /** Focus mode. While on, the room list, the badge, the tray count and notifications show only the chosen folders and VIPs. */
+  focusEnabled?: boolean;
+  focusFolders?: string[];
+  /** Focus mode also keeps direct spaces with VIP people and their messages. Missing means on. */
+  focusVips?: boolean;
+  /** End of focus mode in ms since the epoch. null or missing means no end. */
+  focusUntil?: number | null;
+  /** Notification sound per space. "default", "none", "system:<name>" or "builtin:<id>". A missing space uses the default. */
+  spaceSounds?: Record<string, string>;
 }

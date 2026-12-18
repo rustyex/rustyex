@@ -2,6 +2,7 @@
 //!
 //! INTERFACE FILE: the public types here are the contract with the Tauri app.
 
+pub mod attention;
 pub mod auth;
 pub mod error;
 pub mod migrate;

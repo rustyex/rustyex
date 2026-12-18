@@ -62,6 +62,10 @@ All screenshots show demo mode with fake data.
 - Reminders on messages with presets and a custom time. A desktop notification fires at the time and the Saved view lists them.
 - Notification levels per space, a dock badge and Do not disturb.
 - Quiet hours. Pick days and a time range in Settings, Notifications. They mute notifications, reminders and the ring tone like Do not disturb, and a moon shows on your avatar. The schedule stays on your Mac.
+- VIP people. Mark a person as VIP in the person menu or the profile card. VIP messages get through quiet hours and Do not disturb when you allow it, and a VIP chip in the room list shows your VIP spaces.
+- Grouped notifications. Notifications group per space and show the sender avatar. A mention or a VIP message asks macOS for the time sensitive level, which needs a signed app with the entitlement.
+- Notification sound per space. The space menu picks a macOS system sound or a built in tone.
+- Focus mode. Pick folders and keep your VIP people. While it is on, the room list, the badge, the menu bar count and notifications show only those. Toggle it from the menu bar, the command palette or Cmd+Shift+M. An optional end time turns it off.
 - A menu bar item with the unread count and the next meeting. Its menu has Open, Join, New message, a Quiet hours switch and Quit.
 - A global shortcut that brings rustyex to the front and opens the command palette. The default is Cmd+Shift+Space on macOS and Ctrl+Shift+Space on Linux and Windows. Change it in Settings, General.
 - Presence of your contacts and your own availability with a duration.

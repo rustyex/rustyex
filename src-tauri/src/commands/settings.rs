@@ -4,7 +4,9 @@
 //! keychain in release builds. The webview only sees SECRET_SAVED when a secret exists.
 
 use super::{CmdResult, err};
+use crate::state::AppState;
 use rustyex_core::{auth, settings::Settings};
+use tauri::{AppHandle, Manager};
 
 /// Stands in for the client secret in the webview. Saving it back changes nothing.
 pub const SECRET_SAVED: &str = "saved-in-keychain";
@@ -34,7 +36,7 @@ pub async fn get_settings() -> CmdResult<Settings> {
 
 /// An empty secret clears the stored one. SECRET_SAVED or no secret keeps it.
 #[tauri::command]
-pub async fn save_settings(mut settings: Settings) -> CmdResult<()> {
+pub async fn save_settings(app: AppHandle, mut settings: Settings) -> CmdResult<()> {
     match settings.oauth_client_secret.as_deref() {
         Some("") => auth::clear_client_secret().map_err(err)?,
         _ => {
@@ -43,5 +45,11 @@ pub async fn save_settings(mut settings: Settings) -> CmdResult<()> {
     }
     settings.oauth_client_secret = None;
     crate::window::set_keep_running(settings.keep_running);
-    settings.save().map_err(err)
+    settings.save().map_err(err)?;
+    // Focus mode changes which spaces count in the dock badge.
+    let engine = app.state::<AppState>().engine.read().await.clone();
+    if let Some(engine) = engine {
+        crate::notify::update_badge(&app, &engine.store);
+    }
+    Ok(())
 }

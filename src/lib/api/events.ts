@@ -6,7 +6,7 @@ import { isTauri } from "./tauri";
 
 /** An action from the menu bar item or the global shortcut. */
 export type AppAction =
-  | { action: "palette" | "new-message" | "toggle-quiet" }
+  | { action: "palette" | "new-message" | "toggle-quiet" | "toggle-focus" }
   | { action: "join"; title: string; webLink: string };
 
 /** The app-action channel. A browser has no menu bar item or global shortcut, so nothing arrives. */

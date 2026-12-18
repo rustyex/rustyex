@@ -2,6 +2,7 @@
   import { app, logout, openDialog, openPersonalRoom, setView, totalMentions, totalThreadUnread, type View } from "./state.svelte";
   import type { IconName } from "./Icon.svelte";
   import Icon from "./Icon.svelte";
+  import { listedRooms } from "./state/attention.svelte";
   import AvailabilityMenu from "./AvailabilityMenu.svelte";
   import { railViews } from "./views";
   import { onMount } from "svelte";
@@ -17,7 +18,7 @@
   // Views that the registry enables come after the built-in ones, in registry order.
   const items = $derived([...builtIn, ...railViews().map((v) => ({ view: v.id, label: v.label, icon: v.icon }))]);
 
-  const unread = $derived(app.rooms.reduce((n, r) => n + (r.unreadCount > 0 && !r.muted ? 1 : 0), 0));
+  const unread = $derived(listedRooms().reduce((n, r) => n + (r.unreadCount > 0 && !r.muted ? 1 : 0), 0));
   const mentions = $derived(totalMentions());
   // The dot stays hidden while the app starts. See connDot.ts.
   const startedAt = Date.now();

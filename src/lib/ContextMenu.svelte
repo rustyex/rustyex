@@ -9,10 +9,26 @@
   import type { NotifyLevel } from "./types";
   import { SUMMARY_RANGES } from "./llm/assistLogic";
   import { summarizeRangeOfRoom, summarizeUnreadOfRoom } from "./state/llm.svelte";
+  import { api } from "./api";
+  import type { SoundOptions } from "./api/sound";
+  import { BUILTIN_SOUNDS, DEFAULT_SOUND, NO_SOUND, systemSoundId, type SoundOption } from "./attention";
+  import { previewSound, setSpaceSound, soundOf } from "./state/attention.svelte";
 
   const menu = $derived(app.menu);
   const room = $derived(app.rooms.find((r) => r.id === menu?.roomId));
-  let view = $state<"main" | "folder" | "notify" | "summary">("main");
+  let view = $state<"main" | "folder" | "notify" | "summary" | "sound">("main");
+  // The sounds load the first time that the sound panel opens.
+  let soundOptions = $state<SoundOptions | null>(null);
+  const soundList = $derived<SoundOption[]>([
+    { id: DEFAULT_SOUND, label: "Default" },
+    { id: NO_SOUND, label: "No sound" },
+    ...(soundOptions?.builtin.map((b) => ({ id: "builtin:" + b.id, label: b.label })) ?? BUILTIN_SOUNDS),
+    ...(soundOptions?.system.map((n) => ({ id: systemSoundId(n), label: n })) ?? []),
+  ]);
+  function showSounds() {
+    view = "sound";
+    if (!soundOptions) void api.soundOptions().then((o) => (soundOptions = o)).catch(() => {});
+  }
   const LEVELS: { level: NotifyLevel; label: string }[] = [
     { level: "all", label: "All messages" },
     { level: "mentions", label: "Mentions only" },
@@ -20,7 +36,7 @@
   ];
   let newFolder = $state("");
 
-  const items = $derived(room ? spaceMenuItems(room, { close, act, showFolders: () => (view = "folder"), showNotifications: () => (view = "notify"), showSummary: () => (view = "summary") }) : []);
+  const items = $derived(room ? spaceMenuItems(room, { close, act, showFolders: () => (view = "folder"), showNotifications: () => (view = "notify"), showSounds, showSummary: () => (view = "summary") }) : []);
 
   $effect(() => {
     if (menu) {
@@ -36,7 +52,7 @@
 </script>
 
 {#if menu && room}
-  <Menu {items} x={menu.x} y={menu.y} label="Actions for {displayTitle(room)}" onclose={close} focusKey={view} rows={view === "main" ? items.length : view === "notify" ? 5 : view === "summary" ? 5 : folderNames().length + 4} panel={view === "folder" ? folderPanel : view === "notify" ? notifyPanel : view === "summary" ? summaryPanel : undefined} />
+  <Menu {items} x={menu.x} y={menu.y} label="Actions for {displayTitle(room)}" onclose={close} focusKey={view} rows={view === "main" ? items.length : view === "notify" ? 5 : view === "summary" ? 5 : view === "sound" ? Math.min(soundList.length, 12) + 3 : folderNames().length + 4} panel={view === "folder" ? folderPanel : view === "notify" ? notifyPanel : view === "summary" ? summaryPanel : view === "sound" ? soundPanel : undefined} />
 {/if}
 
 {#snippet summaryPanel()}
@@ -62,6 +78,21 @@
   {/if}
 {/snippet}
 
+{#snippet soundPanel()}
+  {#if room}
+    <div class="title">Notification sound</div>
+    <div class="sound-list">
+      {#each soundList as s (s.id)}
+        <button role="menuitem" class:current={soundOf(room.id) === s.id} onclick={() => { setSpaceSound(room.id, s.id); void previewSound(s.id); }}>
+          <Icon name={soundOf(room.id) === s.id ? "check" : "volume"} size={14} /> {s.label}
+        </button>
+      {/each}
+    </div>
+    {#if soundOptions && !soundOptions.canPlay}<div class="title">This system plays no custom sounds.</div>{/if}
+    <button role="menuitem" onclick={() => (view = "main")}>Back</button>
+  {/if}
+{/snippet}
+
 {#snippet folderPanel()}
   {#if room}
     <div class="title">Move to folder</div>
@@ -82,6 +113,7 @@
 
 <style>
   :global(.menu .current) { color: var(--accent); }
+  .sound-list { max-height: min(50vh, 320px); overflow-y: auto; }
   :global(.menu .title) { padding: 4px 8px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg-muted); }
   :global(.menu form) { padding: 2px 4px; }
   :global(.menu input) { width: 100%; padding: 4px 6px; }

@@ -27,6 +27,8 @@ pub struct TrayInfo {
     pub quiet_enabled: bool,
     /// Quiet hours are running now.
     pub quiet_active: bool,
+    /// Focus mode is on. The unread count already follows it.
+    pub focus_active: bool,
 }
 
 static LAST_INFO: Mutex<Option<TrayInfo>> = Mutex::new(None);
@@ -59,11 +61,15 @@ pub(crate) fn can_join(info: &TrayInfo) -> bool {
 }
 
 fn tooltip(info: &TrayInfo) -> String {
-    if info.unread > 0 {
+    let mut text = if info.unread > 0 {
         format!("rustyex, {} unread", info.unread)
     } else {
         "rustyex".to_owned()
+    };
+    if info.focus_active {
+        text.push_str(", focus mode");
     }
+    text
 }
 
 /// The registered global shortcut. None when it is off.
@@ -98,11 +104,19 @@ fn build_menu_with(app: &AppHandle, info: &TrayInfo, hotkey: Option<&str>) -> ta
         info.quiet_enabled,
         None::<&str>,
     )?;
+    let focus = CheckMenuItem::with_id(
+        app,
+        "focus",
+        "Focus mode",
+        true,
+        info.focus_active,
+        None::<&str>,
+    )?;
     let quit = MenuItem::with_id(app, "quit", "Quit rustyex", true, None::<&str>)?;
     let sep = || PredefinedMenuItem::separator(app);
     Menu::with_items(
         app,
-        &[&open, &sep()?, &next, &join, &sep()?, &new, &palette, &quiet, &sep()?, &quit],
+        &[&open, &sep()?, &next, &join, &sep()?, &new, &palette, &quiet, &focus, &sep()?, &quit],
     )
 }
 
@@ -134,6 +148,7 @@ fn on_menu(app: &AppHandle, id: &str) {
             action(app, json!({ "action": "palette" }));
         }
         "quiet" => action(app, json!({ "action": "toggle-quiet" })),
+        "focus" => action(app, json!({ "action": "toggle-focus" })),
         "join" => {
             let info = LAST_INFO.lock().ok().and_then(|g| g.clone());
             if let Some(info) = info.filter(can_join) {
@@ -303,5 +318,8 @@ mod tests {
     fn tooltip_counts_unread() {
         assert_eq!(tooltip(&info()), "rustyex");
         assert_eq!(tooltip(&TrayInfo { unread: 4, ..info() }), "rustyex, 4 unread");
+        let focus = TrayInfo { unread: 1, focus_active: true, ..info() };
+        assert_eq!(tooltip(&focus), "rustyex, 1 unread, focus mode");
+        assert!(!info().focus_active);
     }
 }

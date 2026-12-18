@@ -1,7 +1,8 @@
 // Pure logic of saved room filters and folders. The state is in filters.svelte.ts.
 import type { RoomView } from "../types";
+import { isVipRoom, type AttentionSettings } from "../attention";
 
-export type FilterChip = "all" | "unread" | "direct" | "spaces" | "mentions";
+export type FilterChip = "all" | "unread" | "direct" | "spaces" | "mentions" | "vip";
 
 /** The criteria of a room list filter. */
 export interface FilterCriteria {
@@ -26,8 +27,10 @@ export function sameCriteria(a: FilterCriteria, b: FilterCriteria): boolean {
   return a.chip === b.chip && (a.folder ?? null) === (b.folder ?? null) && a.query.trim().toLowerCase() === b.query.trim().toLowerCase();
 }
 
-export function chipMatches(r: RoomView, chip: FilterChip): boolean {
+/** The VIP chip needs the VIP list, so the caller passes the settings. */
+export function chipMatches(r: RoomView, chip: FilterChip, att: AttentionSettings = {}): boolean {
   switch (chip) {
+    case "vip": return isVipRoom(att, r);
     case "unread": return r.unreadCount > 0;
     case "direct": return r.isDirect;
     case "spaces": return !r.isDirect;
@@ -36,14 +39,14 @@ export function chipMatches(r: RoomView, chip: FilterChip): boolean {
   }
 }
 
-export function roomMatches(r: RoomView, c: FilterCriteria): boolean {
+export function roomMatches(r: RoomView, c: FilterCriteria, att: AttentionSettings = {}): boolean {
   const q = c.query.trim().toLowerCase();
-  if (!chipMatches(r, c.chip)) return false;
+  if (!chipMatches(r, c.chip, att)) return false;
   if (c.folder && r.folder !== c.folder) return false;
   return !q || r.title.toLowerCase().includes(q) || (r.teamName ?? "").toLowerCase().includes(q) || (r.folder ?? "").toLowerCase().includes(q);
 }
 
-const CHIP_LABEL: Record<FilterChip, string> = { all: "", unread: "Unread", direct: "Direct", spaces: "Spaces", mentions: "Mentions" };
+const CHIP_LABEL: Record<FilterChip, string> = { all: "", unread: "Unread", direct: "Direct", spaces: "Spaces", mentions: "Mentions", vip: "VIP" };
 
 /** A name for a new filter, built from its criteria. */
 export function suggestName(c: FilterCriteria): string {
@@ -60,7 +63,7 @@ export function cleanName(name: string, taken: string[], current: string | null 
   return n;
 }
 
-const CHIPS: FilterChip[] = ["all", "unread", "direct", "spaces", "mentions"];
+const CHIPS: FilterChip[] = ["all", "unread", "direct", "spaces", "mentions", "vip"];
 
 /** Reads stored filters. Drops entries that are broken. */
 export function parseFilters(json: string | null): SavedFilter[] {

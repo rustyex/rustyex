@@ -61,6 +61,17 @@ pub struct Settings {
     /// Start and end of the quiet hours as "HH:MM" in local time.
     pub quiet_start: String,
     pub quiet_end: String,
+    /// VIP messages get through Do not disturb and quiet hours.
+    pub vip_through_quiet: bool,
+    /// Focus mode. While on, the room list, the badge, the tray count and notifications show
+    /// only the chosen folders and the VIP people.
+    pub focus_enabled: bool,
+    /// Folders that focus mode keeps.
+    pub focus_folders: Vec<String>,
+    /// Focus mode also keeps direct spaces with VIP people and messages from VIP people.
+    pub focus_vips: bool,
+    /// End of focus mode as milliseconds since the Unix epoch. None means it has no end.
+    pub focus_until: Option<i64>,
     /// System wide shortcut that brings the window to the front and opens the command palette.
     /// A Tauri accelerator such as "CommandOrControl+Shift+Space". Empty turns it off.
     pub global_hotkey: String,
@@ -86,6 +97,10 @@ pub struct Settings {
     pub mcp_port: u16,
     /// Mode per MCP tool. "ask", "allow" or "off". A missing tool uses its default.
     pub mcp_tools: std::collections::BTreeMap<String, String>,
+    /// VIP people. The key is the person id and the value is the display name.
+    pub vips: std::collections::BTreeMap<String, String>,
+    /// Notification sound per space. The key is the space id. See `attention::Sound` for the values.
+    pub space_sounds: std::collections::BTreeMap<String, String>,
 }
 
 impl Default for Settings {
@@ -117,6 +132,11 @@ impl Default for Settings {
             quiet_days: vec![0, 1, 2, 3, 4, 5, 6],
             quiet_start: "22:00".into(),
             quiet_end: "07:00".into(),
+            vip_through_quiet: true,
+            focus_enabled: false,
+            focus_folders: Vec::new(),
+            focus_vips: true,
+            focus_until: None,
             global_hotkey: "CommandOrControl+Shift+Space".into(),
             oauth_optional_scopes: Vec::new(),
             keep_running: true,
@@ -128,6 +148,8 @@ impl Default for Settings {
             mcp_enabled: false,
             mcp_port: 47830,
             mcp_tools: std::collections::BTreeMap::new(),
+            vips: std::collections::BTreeMap::new(),
+            space_sounds: std::collections::BTreeMap::new(),
         }
     }
 }
@@ -230,6 +252,13 @@ mod tests {
         assert!(!loaded.mcp_enabled);
         assert_eq!(loaded.mcp_port, 47830);
         assert!(loaded.mcp_tools.is_empty());
+        assert!(loaded.vip_through_quiet);
+        assert!(!loaded.focus_enabled);
+        assert!(loaded.focus_folders.is_empty());
+        assert!(loaded.focus_vips);
+        assert_eq!(loaded.focus_until, None);
+        assert!(loaded.vips.is_empty());
+        assert!(loaded.space_sounds.is_empty());
         let dev = Settings {
             mic_device_id: Some("mic1".into()),
             camera_device_id: Some("cam1".into()),
@@ -254,6 +283,13 @@ mod tests {
             mcp_enabled: true,
             mcp_port: 50123,
             mcp_tools: [("send_message".to_string(), "allow".to_string())].into(),
+            vip_through_quiet: false,
+            focus_enabled: true,
+            focus_folders: vec!["Work".into()],
+            focus_vips: false,
+            focus_until: Some(1_800_000_000_000),
+            vips: [("p1".to_string(), "Ada".to_string())].into(),
+            space_sounds: [("r1".to_string(), "system:Glass".to_string())].into(),
             ..Settings::default()
         };
         dev.save_to(&p).unwrap();
