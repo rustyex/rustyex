@@ -1,4 +1,6 @@
 target/
+# DirectML.dll for the Windows bundle. scripts/stage-directml.mjs copies it here.
+src-tauri/windows-dlls/
 node_modules/
 dist/
 website/node_modules/

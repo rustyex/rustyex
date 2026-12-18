@@ -17,6 +17,9 @@
     "targets": [
       "msi",
       "nsis"
-    ]
+    ],
+    "resources": {
+      "windows-dlls/DirectML.dll": "DirectML.dll"
+    }
   }
 }

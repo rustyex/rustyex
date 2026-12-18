@@ -43,7 +43,22 @@ The review found no secrets in the new log lines. The new warn lines log keyring
 
 cargo xwin clippy --workspace --all-targets -- -D warnings passed for x86_64-pc-windows-msvc with the settings from the section Windows cross check. This covers the plugin and the export code. Linux was not checked in phase 4, because the Docker daemon did not run. The Linux code of phase 4 is the same code as on Windows, but the Linux build of tauri-plugin-single-instance is unchecked until CI runs. cargo tree for x86_64-unknown-linux-gnu shows that the plugin brings zbus 5 with async-io. keyring keeps its own zbus 4 with async-io. Neither turns on the tokio feature, so the decision about zbus in the section Decisions still holds.
 
-## Inventory
+## State after phase 5
+
+- The Windows exe needs one DLL at start, DirectML.dll. ort links ONNX Runtime statically from onnxruntime.lib, so no onnxruntime.dll exists. The archive of ort-sys holds DirectML.dll and onnxruntime.lib only.
+- tauri.windows.conf.json maps src-tauri/windows-dlls/DirectML.dll to DirectML.dll at the resource root. On Windows that is the folder of rustyex.exe in the msi and NSIS bundles. tauri-build also copies it to target/debug next to a dev build.
+- scripts/stage-directml.mjs copies the DLL from the ort cache folder to src-tauri/windows-dlls. That folder is in .gitignore. The script reads the archive hash from dist.txt of ort-sys through cargo metadata. ORT_CACHE_DIR overrides the cache folder.
+- CI builds the NSIS installer on windows-latest and the deb and the AppImage on ubuntu-latest with pnpm tauri build --debug. Each job uploads its bundles as a workflow artifact with 7 days retention. None of this has run yet.
+
+### Windows build steps
+
+tauri-build stops with a path error when src-tauri/windows-dlls/DirectML.dll is missing. This applies to every cargo build of src-tauri for a Windows target, also cargo test, clippy and cargo xwin check on a Mac. Stage the DLL first.
+
+1. Create the junctions from the section ONNX Runtime on Windows. A cross check on a Mac needs the folders from the section Windows cross check.
+2. Run cargo check -p rustyex-transcribe. The ort-sys build script downloads the archive into the ort cache folder.
+3. Run node scripts/stage-directml.mjs. A Mac cross check runs the same command, because the ort cache of the Mac holds the Windows archive too.
+4. When the script says that the cache folder does not exist, run cargo clean -p ort-sys and step 2 again. A restored target folder can skip the build script.
+
 
 | Part | macOS today | Code | Linux plan | Windows plan | State |
 |---|---|---|---|---|---|
@@ -149,8 +164,8 @@ The CI fix creates target/debug/build/deps and target/debug/build/examples as ju
 - The cpal recorder covers voice clips only. Calls need getUserMedia in WebKitGTK. It always records the default input device and accepts the sample formats f32, i16, i32 and u16.
 - AppImage builds can need NO_STRIP=true on new distributions and APPIMAGE_EXTRACT_AND_RUN=1 without FUSE. Neither has run yet.
 - Export saves to the Downloads folder without a dialog off macOS. It should move to tauri-plugin-dialog on all systems. Quick Look and Copy file have no replacement. The file viewer hides them.
-- No signing exists for Linux or Windows. CI builds with --no-bundle only. The deb, AppImage, msi and nsis targets are configured but not built yet.
-- The Windows exe imports DirectML.dll. A local build puts the DLL in target/debug/build, not next to the exe, so the exe can only find the older copy in System32. The msi and nsis bundles do not ship the DLL yet. A bundle resource or a newer ort-sys must fix this before a Windows release.
+- No signing exists for Linux or Windows. CI builds the NSIS installer, the deb and the AppImage as debug builds. The msi target is configured but not built in CI. Whether the AppImage bundles the GStreamer plugins on the runner is untested.
+- The Windows exe imports DirectML.dll. Since phase 5 the msi and NSIS bundles ship it next to the exe as a bundle resource. Whether the installed app starts and loads this copy before the one in System32 is untested.
 - A Windows developer machine needs the same junctions as CI, or cargo build fails in ort-sys. An upgrade to transcribe-rs with ort rc.15 removes this step.
 - Windows toasts use the app identifier as AppUserModelID only for an installed app. A build run from target/debug shows toasts under the PowerShell name. A click on a toast after the app has quit is untested.
 - The Mercury websocket of the SDK still sends the Origin of the webview. On Windows that is http://tauri.localhost. Whether Webex accepts it is unverified.
@@ -171,6 +186,6 @@ The cross check from the section above also passed for x86_64-unknown-linux-gnu 
 
 ## CI
 
-.github/workflows/ci.yml runs on ubuntu-latest, windows-latest and macos-latest. Each job runs pnpm install, pnpm check, pnpm test, cargo test --workspace, cargo clippy --workspace -- -D warnings and pnpm tauri build --debug --no-bundle. Ubuntu installs libwebkit2gtk-4.1-dev, libgtk-3-dev, libayatana-appindicator3-dev, librsvg2-dev, libssl-dev, libasound2-dev, patchelf, pkg-config, cmake and clang.
+.github/workflows/ci.yml runs on ubuntu-latest, windows-latest and macos-latest. Each job runs pnpm install, pnpm check, pnpm test, cargo test --workspace and cargo clippy --workspace -- -D warnings. The macos job then runs pnpm tauri build --debug --no-bundle. The windows job stages DirectML.dll before the first cargo call, runs pnpm tauri build --debug --bundles nsis, uploads the installer as the artifact rustyex-windows-nsis and checks with 7z that the installer holds DirectML.dll. The ubuntu job runs pnpm tauri build --debug --bundles deb,appimage with APPIMAGE_EXTRACT_AND_RUN=1 and NO_STRIP=true and uploads both files as the artifact rustyex-linux. Both artifacts stay for 7 days. Ubuntu installs libwebkit2gtk-4.1-dev, libgtk-3-dev, libayatana-appindicator3-dev, librsvg2-dev, libssl-dev, libasound2-dev, patchelf, pkg-config, cmake, clang, xdg-utils, file and the GStreamer plugin sets base, good and bad. The AppImage needs xdg-utils and the GStreamer plugins.
 
 The ubuntu job ran out of disk while it built llama-cpp-sys-2. It now deletes /usr/share/dotnet, /usr/local/lib/android, /opt/ghc and /opt/hostedtoolcache/CodeQL first. All jobs set CARGO_INCREMENTAL=0 and CARGO_PROFILE_DEV_DEBUG=0 to keep the target folder small. The windows job creates the ort-sys junctions from the section ONNX Runtime on Windows.

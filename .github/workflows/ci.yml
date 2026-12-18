@@ -30,7 +30,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libasound2-dev patchelf pkg-config cmake clang
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libasound2-dev patchelf pkg-config cmake clang xdg-utils file gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad
 
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
@@ -69,8 +69,79 @@ jobs:
           }
 
       - run: pnpm install --frozen-lockfile
+
+      # tauri.windows.conf.json bundles src-tauri/windows-dlls/DirectML.dll next to the exe.
+      # tauri-build stops when the file is missing, so it must exist before the first cargo
+      # call that builds src-tauri. ort-sys downloads the DLL into its cache folder.
+      - name: Stage DirectML.dll for the Windows build
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cargo check -p rustyex-transcribe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/stage-directml.mjs
+          if ($LASTEXITCODE -ne 0) {
+            # A cache restore can skip the ort-sys build script while the ort cache folder is empty.
+            # A clean ort-sys build downloads the archive again.
+            cargo clean -p ort-sys
+            cargo check -p rustyex-transcribe
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            node scripts/stage-directml.mjs
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          if (-not (Test-Path src-tauri/windows-dlls/DirectML.dll)) { throw "src-tauri/windows-dlls/DirectML.dll is missing." }
+
       - run: pnpm check
       - run: pnpm test
       - run: cargo test --workspace
       - run: cargo clippy --workspace -- -D warnings
-      - run: pnpm tauri build --debug --no-bundle
+
+      - name: Build the app
+        if: runner.os == 'macOS'
+        run: pnpm tauri build --debug --no-bundle
+
+      - name: Build the NSIS installer
+        if: runner.os == 'Windows'
+        run: pnpm tauri build --debug --bundles nsis
+
+      # The AppImage tools run without FUSE on the runner. Strip in linuxdeploy fails on
+      # libraries from new distributions, so it stays off.
+      - name: Build the deb and the AppImage
+        if: runner.os == 'Linux'
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1
+          NO_STRIP: true
+        run: pnpm tauri build --debug --bundles deb,appimage
+
+      - name: Upload the Windows installer
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rustyex-windows-nsis
+          path: target/debug/bundle/nsis/*.exe
+          retention-days: 7
+          if-no-files-found: error
+
+      # Also runs after a failed build, so a finished deb still uploads when the AppImage fails.
+      - name: Upload the Linux packages
+        if: runner.os == 'Linux' && !cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rustyex-linux
+          path: |
+            target/debug/bundle/deb/*.deb
+            target/debug/bundle/appimage/*.AppImage
+          retention-days: 7
+          if-no-files-found: warn
+
+      # Runs after the upload, so a failed check still leaves the installer to inspect.
+      - name: Check that the Windows build ships DirectML.dll
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path target/debug/DirectML.dll)) { throw "target/debug/DirectML.dll is missing." }
+          $installer = Get-ChildItem target/debug/bundle/nsis/*.exe | Select-Object -First 1
+          $list = 7z l $installer.FullName
+          if ($LASTEXITCODE -ne 0) { throw "7z could not list $($installer.Name)." }
+          if (-not ($list | Select-String -SimpleMatch 'DirectML.dll')) { throw "$($installer.Name) holds no DirectML.dll." }
+          Write-Output "$($installer.Name) holds DirectML.dll."

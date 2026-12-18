@@ -166,7 +166,7 @@ Linux has code for these parts.
 - Export of a space to the Downloads folder.
 - A second launch brings the running window to the front.
 - Secrets in the Secret Service, for example GNOME Keyring or KWallet.
-- Bundle targets for deb and AppImage.
+- Bundle targets for deb and AppImage. CI builds both as a debug build and keeps them as a workflow artifact for 7 days. This has not run in CI yet.
 
 These parts do not work on Linux.
 
@@ -190,7 +190,7 @@ Windows has code for these parts.
 - Export of a space to the Downloads folder.
 - A second launch brings the running window to the front.
 - Secrets in the Credential Manager.
-- Bundle targets for msi and NSIS.
+- Bundle targets for msi and NSIS. Both ship DirectML.dll next to rustyex.exe. CI builds the NSIS installer as a debug build and keeps it as a workflow artifact for 7 days. This has not run in CI yet. A Windows build needs `node scripts/stage-directml.mjs` first. [docs/PORTING.md](docs/PORTING.md) has the steps.
 
 These parts do not work on Windows.
 
@@ -200,7 +200,6 @@ These parts do not work on Windows.
 - Quick Look and copying a file to the clipboard. Copying the text of a text file works.
 - The translucent window.
 - A badge with the unread count on the taskbar. The tray tooltip shows the count.
-- The msi and NSIS bundles do not ship DirectML.dll yet. The app imports it, so it may only start where Windows has its own copy.
 
 ## Getting started
 
