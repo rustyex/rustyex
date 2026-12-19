@@ -233,7 +233,7 @@ In-app features need the Webex JS SDK, which carries terms that are not open sou
 
 Settings, Advanced has an install helper for the file. It names the folder and the file name, opens the folder in Finder or the file manager and checks the file after you placed it. rustyex never downloads the SDK. Settings, Advanced also has a Webex SDK status section. It shows for each SDK feature whether it is active, not available without the SDK or failed, with the time and a short reason of the last failure. Copy diagnostics copies a plain text report without names, ids, tokens or message text.
 
-[docs/SDK.md](docs/SDK.md) explains how to add the file. [docs/SDK-FEATURES.md](docs/SDK-FEATURES.md) lists the SDK features. [docs/LICENSING.md](docs/LICENSING.md) has the license review. Developers build with the SDK through `RUSTYEX_SDK=bundled`.
+[docs/SDK.md](docs/SDK.md) explains how to add the file. [docs/SDK-FEATURES.md](docs/SDK-FEATURES.md) lists the SDK features. Developers build with the SDK through `RUSTYEX_SDK=bundled`.
 
 ## MCP server
 
@@ -254,7 +254,7 @@ Run `pnpm dev` and open http://localhost:1420/?demo in a browser. The app then u
 - `crates/rustyex-mcp` has the MCP server and the stdio bridge for AI agents.
 - `src-tauri` has the Tauri commands.
 - `src` has the Svelte UI.
-- `docs` has the design document, the licensing review, the benchmark and the brand files.
+- `docs` has the design document, the benchmark and the brand files.
 - `website` has the project website at https://rustyex.com.
 
 ## FAQ
@@ -276,7 +276,7 @@ Open an issue before you start a larger change. Run the checks in [docs/DEVELOPM
 
 rustyex is licensed under the MIT License. See [LICENSE](LICENSE).
 
-The optional Webex JS SDK is Cisco code under Cisco terms and is not part of this license. See [docs/LICENSING.md](docs/LICENSING.md) for the review of third-party code and models.
+The optional Webex JS SDK is Cisco code under Cisco terms and is not part of this license.
 
 ---
 

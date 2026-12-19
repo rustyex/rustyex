@@ -9,7 +9,7 @@ Messaging, files, people and scheduling use the Rust REST client. They work in b
 
 ## Why you install the SDK yourself
 
-The Webex SDK is Cisco code under Cisco terms. Parts of it are proprietary. rustyex does not include it and does not download it. You fetch it from npm yourself. By doing so you accept the Cisco terms for it. See [LICENSING.md](LICENSING.md).
+The Webex SDK is Cisco code under Cisco terms. Parts of it are proprietary. rustyex does not include it and does not download it. You fetch it from npm yourself. By doing so you accept the Cisco terms for it.
 
 The default rustyex build has no Cisco code. At run time it loads the one file that you put into the app data folder.
 
